@@ -4,11 +4,6 @@ project(decade VERSION 0.0.0)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-file(GLOB_RECURSE decade_headers CONFIGURE_DEPENDS src/*.hpp)
-file(GLOB_RECURSE decade_sources CONFIGURE_DEPENDS src/*.cpp)
-
-add_executable(decade ${decade_sources} ${decade_headers})
-
 # --- Dependencies -------------------------------------------------------------
 
 find_package(ZLIB REQUIRED)
@@ -28,21 +23,41 @@ pkg_check_modules(ICU REQUIRED icu-uc icu-i18n)
 
 add_subdirectory(external/graphics-engine)
 
-# --- Executable -----------------------------------------------------------
+# --- Link time optimisation ----------------------------------------------------
 
-target_compile_features(decade PRIVATE cxx_std_26)
-set_target_properties(decade PROPERTIES CXX_EXTENSIONS OFF)
-set_target_properties(decade PROPERTIES AUTOMOC ON)
+# Stands before the targets, because they take the setting over when created.
+# A sanitizer build goes without: it merges the units, and the check of the
+# initialisation order needs them apart.
+include(CheckIPOSupported)
+check_ipo_supported(RESULT decade_ipo_supported)
+if(decade_ipo_supported AND NOT CMAKE_CXX_FLAGS MATCHES "-fsanitize")
+	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO ON)
+endif()
 
-target_include_directories(decade PRIVATE src)
+# --- Library ------------------------------------------------------------------
 
-target_include_directories(decade SYSTEM PRIVATE
+# Everything but the entry point, compiled once for the program and the tests.
+file(GLOB_RECURSE decade_headers CONFIGURE_DEPENDS src/*.hpp)
+file(GLOB_RECURSE decade_sources CONFIGURE_DEPENDS src/*.cpp)
+list(REMOVE_ITEM decade_sources ${CMAKE_CURRENT_SOURCE_DIR}/src/application/main.cpp)
+
+add_library(decade_components STATIC ${decade_sources} ${decade_headers})
+
+target_compile_features(decade_components PUBLIC cxx_std_26)
+set_target_properties(decade_components PROPERTIES CXX_EXTENSIONS OFF)
+set_target_properties(decade_components PROPERTIES AUTOMOC ON)
+
+target_include_directories(decade_components PUBLIC src)
+
+# SYSTEM keeps foreign warnings and clang-tidy findings out of the -Werror gate.
+target_include_directories(decade_components SYSTEM PUBLIC
 	${EPOXY_INCLUDE_DIRS}
 	${ICU_INCLUDE_DIRS}
 	external/csv2/include
 )
 
-target_link_libraries(decade PRIVATE
+target_link_libraries(decade_components PUBLIC
 	Qt6::Widgets
 	Qt6::OpenGLWidgets
 	Qt6::PrintSupport
@@ -58,7 +73,13 @@ target_link_libraries(decade PRIVATE
 	${ICU_LIBRARIES}
 )
 
-target_compile_definitions(decade PRIVATE GLM_ENABLE_EXPERIMENTAL)
+target_compile_definitions(decade_components PUBLIC GLM_ENABLE_EXPERIMENTAL)
+
+# --- Executable ---------------------------------------------------------------
+
+add_executable(decade src/application/main.cpp)
+set_target_properties(decade PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(decade PRIVATE decade_components)
 
 # --- Compiler -----------------------------------------------------------
 
@@ -68,55 +89,49 @@ cmake_print_variables(
 	CMAKE_CXX_COMPILER_VERSION
 )
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-	target_compile_options(decade PRIVATE
-		-Wall
-		-Wextra
-		-Wpedantic
-		-Wshadow
-		-Wnon-virtual-dtor
-		-Woverloaded-virtual
-		-Wold-style-cast
-		-Wcast-align
-		-Wnull-dereference
-		-Wdouble-promotion
-		-Wformat=2
-		-Wmisleading-indentation
-		-Wimplicit-fallthrough
-		-Wconversion
-		-Wsign-conversion
-		-Wzero-as-null-pointer-constant
-		-Wundef
-		-Wfloat-conversion
-		-Werror
+set(decade_warnings
+	-Wall
+	-Wextra
+	-Wpedantic
+	-Wshadow
+	-Wnon-virtual-dtor
+	-Woverloaded-virtual
+	-Wold-style-cast
+	-Wcast-align
+	-Wnull-dereference
+	-Wdouble-promotion
+	-Wformat=2
+	-Wmisleading-indentation
+	-Wimplicit-fallthrough
+	-Wconversion
+	-Wsign-conversion
+	-Wzero-as-null-pointer-constant
+	-Wundef
+	-Wfloat-conversion
+	-Werror
+)
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+	list(APPEND decade_warnings
+		-Wlogical-op
+		-Wduplicated-cond
+		-Wduplicated-branches
+		-Wuseless-cast
+	)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+	list(APPEND decade_warnings
+		-Wunreachable-code
+		-Wextra-semi
 	)
 
-	if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-		target_compile_options(decade PRIVATE
-			-Wlogical-op
-			-Wduplicated-cond
-			-Wduplicated-branches
-			-Wuseless-cast
-		)
-	endif()
-
-	if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-		target_compile_options(decade PRIVATE
-			-Wunreachable-code
-			-Wextra-semi
-		)
-	endif()
+	# Clang grades #embed as an extension, and a header the tests include carries it.
+	target_compile_options(decade_components PUBLIC -Wno-c23-extensions)
 endif()
 
-# --- IPOSupported -----------------------------------------------------------
-
-include(CheckIPOSupported)
-check_ipo_supported(RESULT decade_ipo_supported)
-if(decade_ipo_supported)
-	set_target_properties(decade PROPERTIES
-		INTERPROCEDURAL_OPTIMIZATION_RELEASE ON
-		INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO ON)
-endif()
+target_compile_options(decade_components PRIVATE ${decade_warnings})
+target_compile_options(decade PRIVATE ${decade_warnings})
 
 option(DECADE_BUILD_TESTS "Build the unit tests (tests/ mirrors src/)" ON)
 if(DECADE_BUILD_TESTS)
@@ -147,8 +162,6 @@ add_custom_target(sanitize-address
 
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-
-	target_compile_options(decade PRIVATE -Wno-c23-extensions)
 
 	# The driver has to match the compiler that configured this directory.
 	# A distribution carries several LLVM majors side by side, and the
