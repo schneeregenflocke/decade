@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 
 #include <fstream>
-#include <iterator>
 #include <optional>
 #include <string>
 #include <vector>
@@ -80,22 +79,16 @@ void WriteFile(const std::string& path, const std::string& content) {
   stream << content;
 }
 
-std::string ReadFile(const std::string& path) {
-  std::ifstream stream(path);
-  return {std::istreambuf_iterator<char>(stream),
-          std::istreambuf_iterator<char>()};
-}
-
 }  // namespace
 
-// Regression: a broken project file (or the old format deliberately no longer
-// readable) must neither throw an exception into the caller nor half-overwrite
-// the stores — the error gets reported, the state stays.
+// Regression: a broken project file must neither throw an exception into the
+// caller nor half-overwrite the stores — the error gets reported, the state
+// stays.
 TEST(ProjectIoTest, CorruptFileReportsErrorAndLeavesStoresUntouched) {
   ProjectStores stores;
   SeedProject(stores);
-  const std::string path = TempFilePath("decade_corrupt.xml");
-  WriteFile(path, "this is not a boost serialization archive");
+  const std::string path = TempFilePath("decade_corrupt.json");
+  WriteFile(path, "this is not a project");
 
   const auto error = Load(path, stores);
 
@@ -107,21 +100,21 @@ TEST(ProjectIoTest, CorruptFileReportsErrorAndLeavesStoresUntouched) {
 
 TEST(ProjectIoTest, MissingFileReportsError) {
   ProjectStores stores;
-  const auto error = Load(TempFilePath("decade_does_not_exist.xml"), stores);
+  const auto error = Load(TempFilePath("decade_does_not_exist.json"), stores);
   EXPECT_TRUE(error.has_value());
 }
 
 TEST(ProjectIoTest, UnwritablePathReportsError) {
   ProjectStores stores;
   SeedProject(stores);
-  const auto error = Save("/nonexistent-dir/decade_out.xml", stores);
+  const auto error = Save("/nonexistent-dir/decade_out.json", stores);
   EXPECT_TRUE(error.has_value());
 }
 
 TEST(ProjectIoTest, RoundTripSucceedsWithoutError) {
   ProjectStores source;
   SeedProject(source);
-  const std::string path = TempFilePath("decade_roundtrip.xml");
+  const std::string path = TempFilePath("decade_roundtrip.json");
 
   ASSERT_FALSE(Save(path, source).has_value());
 
@@ -139,7 +132,7 @@ TEST(ProjectIoTest, RoundTripKeepsThePngExportConfig) {
   config.SetMsaaSamples(4);
   config.SetFilePath("out/a.png");
   source.png_export.ReceivePngExportConfig(config);
-  const std::string path = TempFilePath("decade_png_export.xml");
+  const std::string path = TempFilePath("decade_png_export.json");
 
   ASSERT_FALSE(Save(path, source).has_value());
 
@@ -150,24 +143,33 @@ TEST(ProjectIoTest, RoundTripKeepsThePngExportConfig) {
   EXPECT_EQ(target.png_export.Get().FilePath(), "out/a.png");
 }
 
-// Older project files may break (AGENTS.md, "Project files break between
-// versions"): one written before the PNG export settings no longer loads.
-TEST(ProjectIoTest, AFileWithoutPngExportFailsAndLeavesStoresUntouched) {
-  ProjectStores source;
-  const std::string path = TempFilePath("decade_without_png_export.xml");
-  ASSERT_FALSE(Save(path, source).has_value());
-  std::string content = ReadFile(path);
-  const auto begin = content.find("<png_export");
-  const auto end = content.find("</png_export>");
-  ASSERT_NE(begin, std::string::npos);
-  ASSERT_NE(end, std::string::npos);
-  content.erase(begin, end + std::string("</png_export>").size() - begin);
-  WriteFile(path, content);
-  ProjectStores target;
-  SeedProject(target);
+// Whatever JSON a file holds, it is a project only when it says so: otherwise
+// any object would load as an empty project.
+TEST(ProjectIoTest, FilesOfAnotherFormatLeaveStoresUntouched) {
+  for (const std::string content :
+       {"{}", "[]", R"({"format_version": 2})", R"({"format_version": "1"})",
+        R"({"format_version": 1})", "<?xml version=\"1.0\"?>"}) {
+    ProjectStores stores;
+    SeedProject(stores);
+    const std::string path = TempFilePath("decade_other_format.json");
+    WriteFile(path, content);
 
-  const auto error = Load(path, target);
+    EXPECT_TRUE(Load(path, stores).has_value()) << content;
+    EXPECT_EQ(stores.date_entries.Get().Items().size(), 1U) << content;
+  }
+}
 
-  ASSERT_TRUE(error.has_value());
-  EXPECT_EQ(target.date_entries.Get().Items().size(), 1U);
+TEST(ProjectIoTest, AbsentSectionsLoadAsDefaults) {
+  ProjectStores stores;
+  SeedProject(stores);
+  const std::string path = TempFilePath("decade_sparse.json");
+  WriteFile(path, R"({"format_version": 1, "from_the_future": [1, 2],
+                      "page_setup": {"size": [297, 210]}})");
+
+  const auto error = Load(path, stores);
+
+  ASSERT_FALSE(error.has_value()) << *error;
+  EXPECT_TRUE(stores.date_entries.Get().Items().empty());
+  EXPECT_EQ(stores.page_setup.Get().Size()[0], 297.0F);
+  EXPECT_EQ(stores.png_export.Get().Dpi(), PngExportConfig::kDefaultDpi);
 }

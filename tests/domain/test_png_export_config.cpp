@@ -29,14 +29,14 @@ TEST(PngExportConfigTest, MsaaSamplesStayWithinTheirRange) {
 }
 
 TEST(PngExportConfigTest, DefaultPathSitsBesideTheProjectFile) {
-  EXPECT_EQ(DefaultPngFilePath("/p/plan.xml"), "/p/plan.png");
+  EXPECT_EQ(DefaultPngFilePath("/p/plan.json"), "/p/plan.png");
   EXPECT_EQ(DefaultPngFilePath(""), "");
 }
 
 TEST(PngExportConfigTest, AnEmptyFieldResolvesToTheDefaultPath) {
   const PngExportConfig config;
 
-  EXPECT_EQ(config.ResolvedFilePath("/p/plan.xml"), "/p/plan.png");
+  EXPECT_EQ(config.ResolvedFilePath("/p/plan.json"), "/p/plan.png");
   EXPECT_EQ(config.ResolvedFilePath(""), "");
 }
 
@@ -44,14 +44,14 @@ TEST(PngExportConfigTest, ARelativePathResolvesAgainstTheProjectFile) {
   PngExportConfig config;
   config.SetFilePath("out/a.png");
 
-  EXPECT_EQ(config.ResolvedFilePath("/p/plan.xml"), "/p/out/a.png");
+  EXPECT_EQ(config.ResolvedFilePath("/p/plan.json"), "/p/out/a.png");
 }
 
 TEST(PngExportConfigTest, AnAbsolutePathStaysAsWritten) {
   PngExportConfig config;
   config.SetFilePath("/abs/a.png");
 
-  EXPECT_EQ(config.ResolvedFilePath("/p/plan.xml"), "/abs/a.png");
+  EXPECT_EQ(config.ResolvedFilePath("/p/plan.json"), "/abs/a.png");
 }
 
 // Without a project file a relative path has no anchor but the process's

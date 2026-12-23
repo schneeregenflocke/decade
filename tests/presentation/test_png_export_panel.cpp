@@ -179,7 +179,7 @@ TEST(PngExportPanelTest, EditingThePathReportsIt) {
 TEST(PngExportPanelTest, TheProjectFileSetsThePlaceholder) {
   PngExportPanel panel(nullptr);
 
-  panel.ReceiveProjectFilePath("/home/x/plan.xml");
+  panel.ReceiveProjectFilePath("/home/x/plan.json");
 
   EXPECT_EQ(panel.findChild<QLineEdit*>("file_path")->placeholderText(),
             "/home/x/plan.png");
@@ -223,10 +223,10 @@ TEST(PngExportPanelTest, TheBrowseButtonRequestsAFileChoice) {
 
 TEST(PngExportPanelTest, AnotherProjectClearsTheSavedLine) {
   PngExportPanel panel(nullptr);
-  panel.ReceiveProjectFilePath("/home/x/plan.xml");
+  panel.ReceiveProjectFilePath("/home/x/plan.json");
   panel.ShowSaved("/home/x/plan.png", QTime(14, 32, 5));
 
-  panel.ReceiveProjectFilePath("/home/x/other.xml");
+  panel.ReceiveProjectFilePath("/home/x/other.json");
 
   EXPECT_EQ(LabelText(panel, "saved"), "");
 }
@@ -234,10 +234,10 @@ TEST(PngExportPanelTest, AnotherProjectClearsTheSavedLine) {
 // Saving the project publishes its path again; the export still stands.
 TEST(PngExportPanelTest, TheSameProjectKeepsTheSavedLine) {
   PngExportPanel panel(nullptr);
-  panel.ReceiveProjectFilePath("/home/x/plan.xml");
+  panel.ReceiveProjectFilePath("/home/x/plan.json");
   panel.ShowSaved("/home/x/plan.png", QTime(14, 32, 5));
 
-  panel.ReceiveProjectFilePath("/home/x/plan.xml");
+  panel.ReceiveProjectFilePath("/home/x/plan.json");
 
   EXPECT_EQ(LabelText(panel, "saved"), "Saved: /home/x/plan.png, 14:32:05");
 }

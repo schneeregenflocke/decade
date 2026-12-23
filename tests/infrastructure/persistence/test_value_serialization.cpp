@@ -1,11 +1,11 @@
 #include <gtest/gtest.h>
 
-#include <boost/archive/xml_iarchive.hpp>
-#include <boost/archive/xml_oarchive.hpp>
-#include <boost/serialization/nvp.hpp>
-#include <boost/serialization/vector.hpp>
-#include <sstream>
+#include <QtCore/QByteArray>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <glm/vec4.hpp>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "domain/band_part.hpp"
@@ -16,25 +16,35 @@
 #include "domain/date_category.hpp"
 #include "domain/date_entry.hpp"
 #include "domain/date_period.hpp"
+#include "domain/page_setup_config.hpp"
 #include "domain/png_export_config.hpp"
+#include "domain/shape_configuration.hpp"
+#include "domain/title_config.hpp"
+#include "infrastructure/persistence/json_fields.hpp"
 #include "infrastructure/persistence/value_serialization.hpp"
 
 namespace {
 
+using persistence::json_fields::FormatError;
+
+QJsonObject Parse(std::string_view json) {
+  return QJsonDocument::fromJson(
+             QByteArray(json.data(), static_cast<qsizetype>(json.size())))
+      .object();
+}
+
+template <typename Value>
+Value Read(std::string_view json) {
+  Value value;
+  persistence::FromJson(Parse(json), value);
+  return value;
+}
+
+// Through the text and not the object alone, so the number formatting counts.
 template <typename Value>
 Value RoundTrip(const Value& value) {
-  std::ostringstream out;
-  {
-    boost::archive::xml_oarchive oarchive(out);
-    oarchive << boost::serialization::make_nvp("value", value);
-  }
-  Value loaded{};
-  std::istringstream in(out.str());
-  {
-    boost::archive::xml_iarchive iarchive(in);
-    iarchive >> boost::serialization::make_nvp("value", loaded);
-  }
-  return loaded;
+  return Read<Value>(
+      QJsonDocument(persistence::ToJson(value)).toJson().toStdString());
 }
 
 }  // namespace
@@ -58,29 +68,85 @@ TEST(ValueSerializationTest, InvalidDateIsEmptyString) {
           .IsValid());
 }
 
-TEST(ValueSerializationTest, DateEntriesRoundTrip) {
-  std::vector<DateEntry> entries(1);
-  entries[0].SetDateInterval(
+// Every round trip below moves each field off its default: a key that reads
+// differently than it writes would otherwise pass as the default.
+
+TEST(ValueSerializationTest, DateEntryRoundTrip) {
+  DateEntry entry;
+  entry.SetDateInterval(
       DatePeriod(Date::FromYmd(1998, 9, 23), Date::FromYmd(1998, 11, 25)));
-  entries[0].SetCategory(2);
+  entry.SetCategory(2);
 
-  const auto loaded = RoundTrip(entries);
+  const auto loaded = RoundTrip(entry);
 
-  ASSERT_EQ(loaded.size(), 1U);
-  EXPECT_EQ(loaded[0].GetDateInterval(), entries[0].GetDateInterval());
-  EXPECT_EQ(loaded[0].GetCategory(), 2);
+  EXPECT_EQ(loaded.GetDateInterval(), entry.GetDateInterval());
+  EXPECT_EQ(loaded.GetCategory(), 2);
 }
 
-TEST(ValueSerializationTest, DateCategoriesRoundTrip) {
-  std::vector<DateCategory> categories;
-  categories.emplace_back("Gruppe äöü");
-  categories.back().SetNumber(3);
+TEST(ValueSerializationTest, DateCategoryRoundTrip) {
+  DateCategory category("Gruppe äöü");
+  category.SetNumber(3);
 
-  const auto loaded = RoundTrip(categories);
+  const auto loaded = RoundTrip(category);
 
-  ASSERT_EQ(loaded.size(), 1U);
-  EXPECT_EQ(loaded[0].GetName(), "Gruppe äöü");
-  EXPECT_EQ(loaded[0].GetNumber(), 3);
+  EXPECT_EQ(loaded.GetName(), "Gruppe äöü");
+  EXPECT_EQ(loaded.GetNumber(), 3);
+}
+
+TEST(ValueSerializationTest, PageSetupConfigRoundTrip) {
+  PageSetupConfig config;
+  config.SetSize({297.0F, 210.5F});
+  config.SetMargins({1.1F, 2.2F, 3.3F, 4.4F});
+  config.SetOrientation(1);
+
+  const auto loaded = RoundTrip(config);
+
+  EXPECT_EQ(loaded.Size(), config.Size());
+  EXPECT_EQ(loaded.Margins(), config.Margins());
+  EXPECT_EQ(loaded.Orientation(), 1);
+}
+
+TEST(ValueSerializationTest, TitleConfigRoundTrip) {
+  TitleConfig config;
+  config.SetAreaHeight(12.3F);
+  config.SetFontSizePoints(17.5F);
+  config.SetTitleText("Zeile \"eins\"\nZeile <zwei>");
+  config.SetTextColor({0.1F, 0.2F, 0.3F, 0.4F});
+
+  const auto loaded = RoundTrip(config);
+
+  EXPECT_EQ(loaded.AreaHeight(), 12.3F);
+  EXPECT_EQ(loaded.FontSizePoints(), 17.5F);
+  EXPECT_EQ(loaded.TitleText(), config.TitleText());
+  EXPECT_EQ(loaded.TextColor(), config.TextColor());
+}
+
+TEST(ValueSerializationTest, ShapeConfigSetRoundTrip) {
+  const ShapeConfiguration fixed(
+      std::string(ShapeConfigSet::kDayShapesKey), false, false, 0.7F,
+      ShapeConfiguration::OutlineColorValue{{0.1F, 0.2F, 0.3F, 0.4F}},
+      ShapeConfiguration::FillColorValue{{0.5F, 0.6F, 0.7F, 0.8F}});
+  ShapeConfigSet set;
+  ASSERT_TRUE(set.UpdateConfiguration(fixed));
+  set.SyncToDateCategories(2);
+  ASSERT_TRUE(set.SetCategoryColor(1, {0.9F, 0.8F, 0.7F}));
+
+  const auto loaded = RoundTrip(set);
+
+  const ShapeConfiguration day =
+      loaded.GetShapeConfiguration(ShapeConfigSet::kDayShapesKey);
+  EXPECT_FALSE(day.OutlineVisible());
+  EXPECT_FALSE(day.FillVisible());
+  EXPECT_EQ(day.LineWidthDisabled(), 0.7F);
+  EXPECT_EQ(day.OutlineColorDisabled(), fixed.OutlineColorDisabled());
+  EXPECT_EQ(day.FillColorDisabled(), fixed.FillColorDisabled());
+  EXPECT_EQ(loaded.FixedConfigurations().size(),
+            set.FixedConfigurations().size());
+  ASSERT_EQ(loaded.CategoryConfigurations().size(), 2U);
+  EXPECT_EQ(loaded.GetDynamicConfiguration(1).Key(),
+            set.GetDynamicConfiguration(1).Key());
+  EXPECT_EQ(loaded.GetDynamicConfiguration(1).FillColorDisabled(),
+            set.GetDynamicConfiguration(1).FillColorDisabled());
 }
 
 TEST(ValueSerializationTest, CalendarConfigRoundTrip) {
@@ -89,6 +155,7 @@ TEST(ValueSerializationTest, CalendarConfigRoundTrip) {
   config.SetFitYearsToEntries(false);
   config.SetShowsAnnualCoverage(false);
   config.SetView(CalendarView::kAllYearsInOneRow);
+  config.SetBandProportions({1.0F, 2.0F, 3.0F, 4.0F, 5.0F, 6.0F, 7.0F});
   CalendarSizing sizing;
   sizing.SetFixesWidth(true);
   sizing.SetFixedWidths(
@@ -106,6 +173,7 @@ TEST(ValueSerializationTest, CalendarConfigRoundTrip) {
   EXPECT_FALSE(loaded.IsFitYearsToEntries());
   EXPECT_FALSE(loaded.ShowsAnnualCoverage());
   EXPECT_EQ(loaded.View(), CalendarView::kAllYearsInOneRow);
+  EXPECT_EQ(loaded.GetBandProportions(), config.GetBandProportions());
   EXPECT_TRUE(loaded.Sizing().FixesWidth());
   EXPECT_FLOAT_EQ(loaded.Sizing().FixedWidths().day, 0.5F);
   EXPECT_FLOAT_EQ(loaded.Sizing().FixedWidths().row_labels, 12.0F);
@@ -117,39 +185,6 @@ TEST(ValueSerializationTest, CalendarConfigRoundTrip) {
   EXPECT_FLOAT_EQ(loaded.Sizing().FixedHeights().legend, 7.0F);
 }
 
-// A project saved before the views existed carries class version 1 and no
-// view element; it has to load with a year per row.
-TEST(ValueSerializationTest, CalendarConfigVersionOneLaysOutAYearPerRow) {
-  std::istringstream in(
-      R"(<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
-<!DOCTYPE boost_serialization>
-<boost_serialization signature="serialization::archive" version="20">
-<value class_id="0" tracking_level="0" version="1">
-	<first_year>1998</first_year>
-	<last_year>2003</last_year>
-	<fit_years_to_entries>0</fit_years_to_entries>
-	<spacing_proportions>
-		<count>3</count>
-		<item_version>0</item_version>
-		<item>1</item>
-		<item>2</item>
-		<item>1</item>
-	</spacing_proportions>
-	<shows_annual_coverage>1</shows_annual_coverage>
-</value>
-</boost_serialization>
-)");
-  CalendarConfig loaded;
-  loaded.SetView(CalendarView::kAllYearsInOneRow);
-  {
-    boost::archive::xml_iarchive iarchive(in);
-    iarchive >> boost::serialization::make_nvp("value", loaded);
-  }
-
-  EXPECT_EQ(loaded.LastYear(), 2003);
-  EXPECT_EQ(loaded.View(), CalendarView::kYearPerRow);
-}
-
 TEST(ValueSerializationTest, UnknownViewNumberFallsBackToAYearPerRow) {
   EXPECT_EQ(persistence::serialization_detail::CalendarViewFromNumber(1),
             CalendarView::kAllYearsInOneRow);
@@ -159,120 +194,90 @@ TEST(ValueSerializationTest, UnknownViewNumberFallsBackToAYearPerRow) {
             CalendarView::kYearPerRow);
 }
 
-// A project saved before the switch existed carries class version 0 and no
-// shows_annual_coverage element; it has to load with the coverage shown.
-TEST(ValueSerializationTest, CalendarConfigVersionZeroShowsAnnualCoverage) {
-  std::istringstream in(
-      R"(<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
-<!DOCTYPE boost_serialization>
-<boost_serialization signature="serialization::archive" version="20">
-<value class_id="0" tracking_level="0" version="0">
-	<first_year>1998</first_year>
-	<last_year>2003</last_year>
-	<fit_years_to_entries>0</fit_years_to_entries>
-	<spacing_proportions>
-		<count>3</count>
-		<item_version>0</item_version>
-		<item>1</item>
-		<item>2</item>
-		<item>1</item>
-	</spacing_proportions>
-</value>
-</boost_serialization>
-)");
-  CalendarConfig loaded;
-  loaded.SetShowsAnnualCoverage(false);
-  {
-    boost::archive::xml_iarchive iarchive(in);
-    iarchive >> boost::serialization::make_nvp("value", loaded);
-  }
-
-  EXPECT_EQ(loaded.LastYear(), 2003);
-  EXPECT_TRUE(loaded.ShowsAnnualCoverage());
-}
-
-// An earlier layout split a band into one part of content alone; its three
-// proportions would leave the layout without the parts it draws into.
-TEST(ValueSerializationTest, ProportionsOfAnEarlierLayoutKeepTheDefaults) {
-  std::istringstream in(
-      R"(<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
-<!DOCTYPE boost_serialization>
-<boost_serialization signature="serialization::archive" version="20">
-<value class_id="0" tracking_level="0" version="2">
-	<first_year>1998</first_year>
-	<last_year>2003</last_year>
-	<fit_years_to_entries>0</fit_years_to_entries>
-	<spacing_proportions>
-		<count>3</count>
-		<item_version>0</item_version>
-		<item>1</item>
-		<item>2</item>
-		<item>1</item>
-	</spacing_proportions>
-	<shows_annual_coverage>1</shows_annual_coverage>
-	<view>0</view>
-</value>
-</boost_serialization>
-)");
-  CalendarConfig loaded;
-  {
-    boost::archive::xml_iarchive iarchive(in);
-    iarchive >> boost::serialization::make_nvp("value", loaded);
-  }
-
-  EXPECT_EQ(loaded.GetBandProportions(), CalendarConfig().GetBandProportions());
-}
-
-// A project saved before the sizing existed carries class version 2; both axes
-// fit the page.
-TEST(ValueSerializationTest, CalendarConfigVersionTwoFitsThePage) {
-  std::istringstream in(
-      R"(<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
-<!DOCTYPE boost_serialization>
-<boost_serialization signature="serialization::archive" version="20">
-<value class_id="0" tracking_level="0" version="2">
-	<first_year>1998</first_year>
-	<last_year>2003</last_year>
-	<fit_years_to_entries>0</fit_years_to_entries>
-	<spacing_proportions>
-		<count>7</count>
-		<item_version>0</item_version>
-		<item>1</item>
-		<item>2</item>
-		<item>1</item>
-		<item>2</item>
-		<item>1</item>
-		<item>2</item>
-		<item>1</item>
-	</spacing_proportions>
-	<shows_annual_coverage>1</shows_annual_coverage>
-	<view>0</view>
-</value>
-</boost_serialization>
-)");
-  CalendarConfig loaded;
-  CalendarSizing fixed;
-  fixed.SetFixesWidth(true);
-  fixed.SetFixesHeight(true);
-  loaded.SetSizing(fixed);
-  {
-    boost::archive::xml_iarchive iarchive(in);
-    iarchive >> boost::serialization::make_nvp("value", loaded);
-  }
-
-  EXPECT_FALSE(loaded.Sizing().FixesWidth());
-  EXPECT_FALSE(loaded.Sizing().FixesHeight());
-}
-
 TEST(ValueSerializationTest, PngExportConfigRoundTrip) {
   PngExportConfig config;
-  config.SetDpi(300);
+  config.SetDpi(450);
   config.SetMsaaSamples(4);
   config.SetFilePath("out/a.png");
 
   const auto loaded = RoundTrip(config);
 
-  EXPECT_EQ(loaded.Dpi(), 300);
+  EXPECT_EQ(loaded.Dpi(), 450);
   EXPECT_EQ(loaded.MsaaSamples(), 4);
   EXPECT_EQ(loaded.FilePath(), "out/a.png");
+}
+
+TEST(ValueSerializationTest, FloatsReadAsPeopleWriteThem) {
+  EXPECT_EQ(persistence::json_fields::FloatToJson(0.7F).toDouble(), 0.7);
+}
+
+TEST(ValueSerializationTest, MissingFieldsKeepTheDefaults) {
+  const CalendarConfig defaults;
+
+  const auto loaded =
+      Read<CalendarConfig>(R"({"last_year": 2020, "sizing": {}})");
+
+  EXPECT_EQ(loaded.LastYear(), 2020);
+  EXPECT_EQ(loaded.FirstYear(), defaults.FirstYear());
+  EXPECT_EQ(loaded.View(), defaults.View());
+  EXPECT_EQ(loaded.GetBandProportions(), defaults.GetBandProportions());
+  EXPECT_EQ(loaded.Sizing().FixedWidths().day,
+            defaults.Sizing().FixedWidths().day);
+}
+
+TEST(ValueSerializationTest, UnknownFieldsGetIgnored) {
+  const auto loaded = Read<PngExportConfig>(
+      R"({"dpi": 450, "colour_profile": {"name": "sRGB"}})");
+
+  EXPECT_EQ(loaded.Dpi(), 450);
+}
+
+// A shape a later version adds is absent from an older file, and one of its
+// fields may be too: both keep what that very shape defaults to.
+TEST(ValueSerializationTest, ShapesMissingInTheFileKeepTheirDefaults) {
+  const ShapeConfigSet defaults;
+
+  const auto loaded = Read<ShapeConfigSet>(R"({
+    "fixed": [{"key": "sunday_shapes", "line_width": 3},
+              {"key": "from_the_future", "line_width": 9}],
+    "categories": [{"line_width": 2}]})");
+
+  EXPECT_EQ(loaded.FixedConfigurations().size(),
+            defaults.FixedConfigurations().size());
+  const auto sunday =
+      loaded.GetShapeConfiguration(ShapeConfigSet::kSundayShapesKey);
+  EXPECT_EQ(sunday.LineWidthDisabled(), 3.0F);
+  EXPECT_EQ(sunday.FillColorDisabled(),
+            defaults.GetShapeConfiguration(ShapeConfigSet::kSundayShapesKey)
+                .FillColorDisabled());
+  ASSERT_EQ(loaded.CategoryConfigurations().size(), 1U);
+  EXPECT_EQ(loaded.GetDynamicConfiguration(0).LineWidthDisabled(), 2.0F);
+  EXPECT_EQ(loaded.GetDynamicConfiguration(0).Key(),
+            ShapeConfigSet::DynamicConfigurationKey(0));
+}
+
+TEST(ValueSerializationTest, FieldsOfTheWrongTypeThrow) {
+  EXPECT_THROW(Read<PngExportConfig>(R"({"dpi": "450"})"), FormatError);
+  EXPECT_THROW(Read<PngExportConfig>(R"({"dpi": 1.5})"), FormatError);
+  EXPECT_THROW(Read<PngExportConfig>(R"({"dpi": 1e12})"), FormatError);
+  EXPECT_THROW(Read<PngExportConfig>(R"({"file_path": null})"), FormatError);
+  EXPECT_THROW(Read<TitleConfig>(R"({"area_height": 1e300})"), FormatError);
+  EXPECT_THROW(Read<TitleConfig>(R"({"area_height": true})"), FormatError);
+  EXPECT_THROW(Read<TitleConfig>(R"({"text_color": [0, 0, 0]})"), FormatError);
+  EXPECT_THROW(Read<TitleConfig>(R"({"text_color": [0, 0, 0, "1"]})"),
+               FormatError);
+  EXPECT_THROW(Read<CalendarConfig>(R"({"fit_years_to_entries": 1})"),
+               FormatError);
+  EXPECT_THROW(Read<CalendarConfig>(R"({"sizing": []})"), FormatError);
+  EXPECT_THROW(Read<ShapeConfigSet>(R"({"fixed": {}})"), FormatError);
+  EXPECT_THROW(Read<ShapeConfigSet>(R"({"fixed": [1]})"), FormatError);
+}
+
+TEST(ValueSerializationTest, FieldsWithoutADefaultAreRequired) {
+  EXPECT_THROW(Read<PageSetupConfig>(R"({"orientation": 1})"), FormatError);
+  EXPECT_THROW(Read<DateEntry>(R"({"interval_begin": "2030-01-01"})"),
+               FormatError);
+  EXPECT_THROW(Read<DateEntry>(R"({"interval_begin": "2030-01-01",
+                                   "interval_end": "2030-02-31"})"),
+               FormatError);
 }

@@ -11,11 +11,11 @@
 #include "domain/date_period.hpp"
 
 // Characterisation test over DateEntryList::Assign — the funnel every entry
-// passes through, whatever its source: the XML load, the CSV import, a table
-// edit, a category deletion. Assign derives several things at once (it drops
-// null periods, sorts, clamps categories, then numbers entries and derives the
-// gap periods), and each derivation is silent: a wrong one shows up as a wrong
-// calendar, never as an error.
+// passes through, whatever its source: the project load, the CSV import, a
+// table edit, a category deletion. Assign derives several things at once (it
+// drops null periods, sorts, clamps categories, then numbers entries and
+// derives the gap periods), and each derivation is silent: a wrong one shows up
+// as a wrong calendar, never as an error.
 //
 // It freezes the behaviour of 2026-08-06 as the net for the restructuring
 // around it (#26, #46, #55) — including the gaps. Where an expectation states

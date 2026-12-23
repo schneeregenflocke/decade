@@ -37,8 +37,8 @@ class FileCommands {
     const char* extension;
   };
   static constexpr FileType kProjectFile{
-      .filter = "XML Files (*.xml)",
-      .extension = "xml",
+      .filter = "decade projects (*.json)",
+      .extension = "json",
   };
   static constexpr FileType kCsvFile{
       .filter = "CSV and TXT files (*.csv *.txt)",

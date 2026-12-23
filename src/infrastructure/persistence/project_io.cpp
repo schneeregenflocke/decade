@@ -1,10 +1,16 @@
 #include "project_io.hpp"
 
-#include <boost/archive/xml_iarchive.hpp>
-#include <boost/archive/xml_oarchive.hpp>
-#include <boost/core/nvp.hpp>
+#include <QtCore/qlatin1stringview.h>
+#include <QtCore/qstringfwd.h>
+
+#include <QtCore/QByteArray>
+#include <QtCore/QFile>
+#include <QtCore/QIODevice>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QJsonParseError>
 #include <exception>
-#include <fstream>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
@@ -23,11 +29,44 @@
 #include "../../domain/shape_configuration_store.hpp"
 #include "../../domain/title_config.hpp"
 #include "../../domain/title_config_store.hpp"
-// The archive operators instantiate the save/load overloads from here; the
-// include check cannot see a use it resolves through template instantiation.
-#include "value_serialization.hpp"  // IWYU pragma: keep
+#include "json_fields.hpp"
+#include "value_serialization.hpp"
+
+using Qt::StringLiterals::operator""_L1;
 
 namespace persistence {
+namespace {
+
+// Rises when an existing field changes its name or its meaning. A field that
+// merely joins leaves it alone: the readers skip what they do not know and
+// default what they miss.
+constexpr int kFormatVersion = 1;
+
+QJsonObject ParseProject(const QByteArray& content) {
+  QJsonParseError parse_error;
+  const QJsonDocument document = QJsonDocument::fromJson(content, &parse_error);
+  if (parse_error.error != QJsonParseError::NoError) {
+    throw json_fields::FormatError(parse_error.errorString().toStdString() +
+                                   " at offset " +
+                                   std::to_string(parse_error.offset));
+  }
+  const QJsonObject project = document.object();
+  json_fields::RequireField(project, "format_version"_L1);
+  const int version = json_fields::ReadInt(project, "format_version"_L1, 0);
+  if (version != kFormatVersion) {
+    throw json_fields::FormatError("format version " + std::to_string(version) +
+                                   " is not supported");
+  }
+  return project;
+}
+
+template <typename Value>
+void ReadSection(const QJsonObject& project, QLatin1StringView key,
+                 Value& value) {
+  FromJson(json_fields::ReadObject(project, key), value);
+}
+
+}  // namespace
 
 std::optional<std::string> LoadProject(
     const std::string& file_path, DateCategoryStore& date_categories_store,
@@ -36,14 +75,13 @@ std::optional<std::string> LoadProject(
     ShapeConfigurationStore& shape_configuration_store,
     CalendarConfigStore& calendar_configuration_store,
     PngExportConfigStore& png_export_config_store) {
-  std::ifstream filestream(file_path);
-  if (!filestream.is_open()) {
+  QFile file(std::filesystem::path{file_path});
+  if (!file.open(QIODevice::ReadOnly)) {
     return "Cannot open project file: " + file_path;
   }
 
-  // Read the whole file into local values first: that way a read error (a
-  // broken file, an old format deliberately no longer readable) leaves the
-  // project state untouched instead of half-overwriting the stores.
+  // Read the whole file into local values first: that way a read error leaves
+  // the project state untouched instead of half-overwriting the stores.
   std::vector<DateCategory> date_categories;
   std::vector<DateEntry> date_entries;
   PageSetupConfig page_setup_config{};
@@ -52,17 +90,14 @@ std::optional<std::string> LoadProject(
   CalendarConfig calendar_config;
   PngExportConfig png_export_config;
   try {
-    boost::archive::xml_iarchive iarchive(filestream);
-    iarchive >>
-        boost::serialization::make_nvp("date_categories", date_categories);
-    iarchive >> boost::serialization::make_nvp("date_entries", date_entries);
-    iarchive >> boost::serialization::make_nvp("page_setup", page_setup_config);
-    iarchive >> boost::serialization::make_nvp("title_config", title_config);
-    iarchive >>
-        boost::serialization::make_nvp("shape_config", shape_config_set);
-    iarchive >>
-        boost::serialization::make_nvp("calendar_config", calendar_config);
-    iarchive >> boost::serialization::make_nvp("png_export", png_export_config);
+    const QJsonObject project = ParseProject(file.readAll());
+    date_categories = ReadValues<DateCategory>(project, "date_categories"_L1);
+    date_entries = ReadValues<DateEntry>(project, "date_entries"_L1);
+    ReadSection(project, "page_setup"_L1, page_setup_config);
+    ReadSection(project, "title"_L1, title_config);
+    ReadSection(project, "shapes"_L1, shape_config_set);
+    ReadSection(project, "calendar"_L1, calendar_config);
+    ReadSection(project, "png_export"_L1, png_export_config);
   } catch (const std::exception& read_error) {
     return "Loading the project file failed: " + std::string(read_error.what());
   }
@@ -90,36 +125,23 @@ std::optional<std::string> SaveProject(
     const ShapeConfigurationStore& shape_configuration_store,
     const CalendarConfigStore& calendar_configuration_store,
     const PngExportConfigStore& png_export_config_store) {
-  std::ofstream filestream(file_path);
-  if (!filestream.is_open()) {
+  const QJsonObject project{
+      {"format_version"_L1, kFormatVersion},
+      {"date_categories"_L1, ToJson(date_categories_store.Get().Items())},
+      {"date_entries"_L1, ToJson(date_entry_store.Get().Items())},
+      {"page_setup"_L1, ToJson(page_setup_store.Get())},
+      {"title"_L1, ToJson(title_config_store.Get())},
+      {"shapes"_L1, ToJson(shape_configuration_store.Get())},
+      {"calendar"_L1, ToJson(calendar_configuration_store.Get())},
+      {"png_export"_L1, ToJson(png_export_config_store.Get())},
+  };
+  const QByteArray content = QJsonDocument(project).toJson();
+
+  QFile file(std::filesystem::path{file_path});
+  if (!file.open(QIODevice::WriteOnly)) {
     return "Cannot open file for writing: " + file_path;
   }
-
-  try {
-    // The archive destructor writes the XML closing — hence the scope of its
-    // own before the stream check. The stores carry no serialisation code
-    // themselves; what gets persisted are their domain values.
-    boost::archive::xml_oarchive oarchive(filestream);
-    oarchive << boost::serialization::make_nvp(
-        "date_categories", date_categories_store.Get().Items());
-    oarchive << boost::serialization::make_nvp("date_entries",
-                                               date_entry_store.Get().Items());
-    oarchive << boost::serialization::make_nvp("page_setup",
-                                               page_setup_store.Get());
-    oarchive << boost::serialization::make_nvp("title_config",
-                                               title_config_store.Get());
-    oarchive << boost::serialization::make_nvp("shape_config",
-                                               shape_configuration_store.Get());
-    oarchive << boost::serialization::make_nvp(
-        "calendar_config", calendar_configuration_store.Get());
-    oarchive << boost::serialization::make_nvp("png_export",
-                                               png_export_config_store.Get());
-  } catch (const std::exception& write_error) {
-    return "Saving the project file failed: " + std::string(write_error.what());
-  }
-
-  filestream.flush();
-  if (!filestream.good()) {
+  if (file.write(content) != content.size() || !file.flush()) {
     return "Writing to " + file_path + " failed.";
   }
   return std::nullopt;

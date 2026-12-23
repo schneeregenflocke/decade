@@ -75,7 +75,7 @@ void StartupScript::LoadStartupFile() const {
   if (decade_debug::LogEnabled()) {
     std::cout << "LoadStartupFile: loading " << path << '\n';
   }
-  if (path.ends_with(".xml")) {
+  if (path.ends_with(".json")) {
     // Headless runs: errors to the console instead of into a modal dialogue,
     // which would block an --exit-after-ms run.
     if (const auto error = document_.LoadProject(path)) {

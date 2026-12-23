@@ -91,7 +91,7 @@ TEST(ProjectDocumentTest, SavePublishesFilePath) {
   application::ProjectDocument document(bus, formatter);
   const PathRecorder recorder(bus);
 
-  const std::string path = TempFilePath("decade_document_save.xml");
+  const std::string path = TempFilePath("decade_document_save.json");
   ASSERT_FALSE(document.SaveProject(path).has_value());
 
   EXPECT_EQ(recorder.published, std::vector<std::string>{path});
@@ -103,7 +103,7 @@ TEST(ProjectDocumentTest, LoadPublishesFilePath) {
   LocaleDateFormatter formatter;
   application::ProjectDocument document(bus, formatter);
 
-  const std::string path = TempFilePath("decade_document_load.xml");
+  const std::string path = TempFilePath("decade_document_load.json");
   ASSERT_FALSE(document.SaveProject(path).has_value());
 
   const PathRecorder recorder(bus);
@@ -118,12 +118,12 @@ TEST(ProjectDocumentTest, FailedLoadKeepsFilePath) {
   LocaleDateFormatter formatter;
   application::ProjectDocument document(bus, formatter);
 
-  const std::string path = TempFilePath("decade_document_kept.xml");
+  const std::string path = TempFilePath("decade_document_kept.json");
   ASSERT_FALSE(document.SaveProject(path).has_value());
 
   const PathRecorder recorder(bus);
   ASSERT_TRUE(
-      document.LoadProject(TempFilePath("decade_missing.xml")).has_value());
+      document.LoadProject(TempFilePath("decade_missing.json")).has_value());
 
   EXPECT_TRUE(recorder.published.empty());
   EXPECT_EQ(document.FilePath(), path);
@@ -145,7 +145,7 @@ TEST(ProjectDocumentTest, LoadBracketsEveryStorePublishInOneBurst) {
   LocaleDateFormatter formatter;
   application::ProjectDocument document(bus, formatter);
 
-  const std::string path = TempFilePath("decade_document_burst.xml");
+  const std::string path = TempFilePath("decade_document_burst.json");
   ASSERT_FALSE(document.SaveProject(path).has_value());
 
   const BurstRecorder recorder(bus);
@@ -185,7 +185,7 @@ TEST(ProjectDocumentTest, AFailedLoadStillClosesTheBurst) {
   std::vector<bool> brackets;
   QObject::connect(&bus.state_burst, &domain::StateBurstTopic::Published,
                    [&](bool open) { brackets.push_back(open); });
-  ASSERT_TRUE(document.LoadProject(TempFilePath("decade_no_such_file.xml"))
+  ASSERT_TRUE(document.LoadProject(TempFilePath("decade_no_such_file.json"))
                   .has_value());
 
   EXPECT_EQ(brackets, (std::vector<bool>{true, false}));

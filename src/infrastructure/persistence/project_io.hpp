@@ -1,7 +1,7 @@
 #ifndef PROJECT_IO_HPP
 #define PROJECT_IO_HPP
 
-// XML project-file persistence (Infrastructure). CSV import/export lives in
+// JSON project-file persistence (Infrastructure). CSV import/export lives in
 // csv_io.hpp, runtime diagnostics in runtime_info.hpp.
 
 #include <optional>
