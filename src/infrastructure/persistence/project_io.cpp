@@ -9,6 +9,8 @@
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonParseError>
+#include <QtCore/QSaveFile>
+#include <QtCore/QString>
 #include <exception>
 #include <filesystem>
 #include <optional>
@@ -137,11 +139,13 @@ std::optional<std::string> SaveProject(
   };
   const QByteArray content = QJsonDocument(project).toJson();
 
-  QFile file(std::filesystem::path{file_path});
+  // Writes beside the target and replaces it on commit, so a failed save leaves
+  // the previous file as it was.
+  QSaveFile file(QString::fromStdString(file_path));
   if (!file.open(QIODevice::WriteOnly)) {
     return "Cannot open file for writing: " + file_path;
   }
-  if (file.write(content) != content.size() || !file.flush()) {
+  if (file.write(content) != content.size() || !file.commit()) {
     return "Writing to " + file_path + " failed.";
   }
   return std::nullopt;

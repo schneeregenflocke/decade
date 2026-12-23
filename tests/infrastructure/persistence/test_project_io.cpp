@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
+#include <sys/resource.h>
 
+#include <csignal>
 #include <fstream>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <vector>
@@ -79,6 +82,36 @@ void WriteFile(const std::string& path, const std::string& content) {
   stream << content;
 }
 
+std::string ReadFile(const std::string& path) {
+  std::ifstream stream(path);
+  return {std::istreambuf_iterator<char>(stream),
+          std::istreambuf_iterator<char>()};
+}
+
+// Lets every write past the given file size fail, as a full disk would. Unlike
+// a read-only directory this also holds for root, which CI runs as.
+class ScopedFileSizeLimit {
+ public:
+  explicit ScopedFileSizeLimit(rlim_t bytes)
+      : previous_handler_(std::signal(SIGXFSZ, SIG_IGN)) {
+    getrlimit(RLIMIT_FSIZE, &previous_limit_);
+    const rlimit limit{.rlim_cur = bytes, .rlim_max = previous_limit_.rlim_max};
+    setrlimit(RLIMIT_FSIZE, &limit);
+  }
+  ~ScopedFileSizeLimit() {
+    setrlimit(RLIMIT_FSIZE, &previous_limit_);
+    std::signal(SIGXFSZ, previous_handler_);
+  }
+  ScopedFileSizeLimit(const ScopedFileSizeLimit&) = delete;
+  ScopedFileSizeLimit& operator=(const ScopedFileSizeLimit&) = delete;
+  ScopedFileSizeLimit(ScopedFileSizeLimit&&) = delete;
+  ScopedFileSizeLimit& operator=(ScopedFileSizeLimit&&) = delete;
+
+ private:
+  rlimit previous_limit_{};
+  void (*previous_handler_)(int);
+};
+
 }  // namespace
 
 // Regression: a broken project file must neither throw an exception into the
@@ -109,6 +142,24 @@ TEST(ProjectIoTest, UnwritablePathReportsError) {
   SeedProject(stores);
   const auto error = Save("/nonexistent-dir/decade_out.json", stores);
   EXPECT_TRUE(error.has_value());
+}
+
+TEST(ProjectIoTest, FailedSaveKeepsThePreviousFile) {
+  ProjectStores stores;
+  SeedProject(stores);
+  const std::string path = TempFilePath("decade_failed_save.json");
+  ASSERT_FALSE(Save(path, stores).has_value());
+  const std::string previous = ReadFile(path);
+  stores.date_entries.ReceiveDateEntries({});
+
+  std::optional<std::string> error;
+  {
+    const ScopedFileSizeLimit limit(100);
+    error = Save(path, stores);
+  }
+
+  EXPECT_TRUE(error.has_value());
+  EXPECT_EQ(ReadFile(path), previous);
 }
 
 TEST(ProjectIoTest, RoundTripSucceedsWithoutError) {
