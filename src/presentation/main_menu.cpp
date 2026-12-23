@@ -13,11 +13,11 @@ void MainMenu::AttachTo(QMainWindow& window) {
   QMenuBar* menu_bar = window.menuBar();
 
   QMenu* file_menu = menu_bar->addMenu("&File");
-  actions_.open_xml = file_menu->addAction("&Open...");
+  actions_.open_project = file_menu->addAction("&Open...");
   file_menu->addSeparator();
-  actions_.save_xml = file_menu->addAction("&Save");
-  actions_.save_xml->setShortcut(QKeySequence::Save);
-  actions_.save_as_xml = file_menu->addAction("Save &As...");
+  actions_.save_project = file_menu->addAction("&Save");
+  actions_.save_project->setShortcut(QKeySequence::Save);
+  actions_.save_project_as = file_menu->addAction("Save &As...");
   file_menu->addSeparator();
   actions_.import_csv = file_menu->addAction("&Import csv...");
   actions_.export_csv = file_menu->addAction("&Export csv...");

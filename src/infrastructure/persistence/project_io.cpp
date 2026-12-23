@@ -29,7 +29,7 @@
 
 namespace persistence {
 
-std::optional<std::string> LoadProjectXml(
+std::optional<std::string> LoadProject(
     const std::string& file_path, DateCategoryStore& date_categories_store,
     DateEntryStore& date_entry_store, PageSetupStore& page_setup_store,
     TitleConfigStore& title_config_store,
@@ -81,7 +81,7 @@ std::optional<std::string> LoadProjectXml(
   return std::nullopt;
 }
 
-std::optional<std::string> SaveProjectXml(
+std::optional<std::string> SaveProject(
     const std::string& file_path,
     const DateCategoryStore& date_categories_store,
     const DateEntryStore& date_entry_store,

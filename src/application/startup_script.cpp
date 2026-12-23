@@ -78,7 +78,7 @@ void StartupScript::LoadStartupFile() const {
   if (path.ends_with(".xml")) {
     // Headless runs: errors to the console instead of into a modal dialogue,
     // which would block an --exit-after-ms run.
-    if (const auto error = document_.LoadXml(path)) {
+    if (const auto error = document_.LoadProject(path)) {
       std::cerr << "LoadStartupFile: " << *error << '\n';
     }
     return;

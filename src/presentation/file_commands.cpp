@@ -24,14 +24,14 @@ FileCommands::FileCommands(MainWindow& window,
 
 void FileCommands::Execute(FileCommand command) {
   switch (command) {
-    case FileCommand::kOpenXml:
-      OpenXml();
+    case FileCommand::kOpenProject:
+      OpenProject();
       break;
-    case FileCommand::kSaveXml:
-      SaveXml();
+    case FileCommand::kSaveProject:
+      SaveProject();
       break;
-    case FileCommand::kSaveXmlAs:
-      SaveXmlAs();
+    case FileCommand::kSaveProjectAs:
+      SaveProjectAs();
       break;
     case FileCommand::kImportCsv:
       ImportCsv();
@@ -48,28 +48,28 @@ void FileCommands::Execute(FileCommand command) {
   }
 }
 
-void FileCommands::OpenXml() {
-  const std::string file_path = AskOpenPath("Open File", kXmlFile.filter);
+void FileCommands::OpenProject() {
+  const std::string file_path = AskOpenPath("Open File", kProjectFile.filter);
   if (file_path.empty()) {
     return;
   }
-  Report("Open File", document_.LoadXml(file_path));
+  Report("Open File", document_.LoadProject(file_path));
 }
 
-void FileCommands::SaveXml() {
+void FileCommands::SaveProject() {
   if (!document_.HasFilePath()) {
-    SaveXmlAs();
+    SaveProjectAs();
     return;
   }
-  Report("Save File", document_.SaveXml(document_.FilePath()));
+  Report("Save File", document_.SaveProject(document_.FilePath()));
 }
 
-void FileCommands::SaveXmlAs() {
-  const std::string file_path = AskSavePath("Save File", kXmlFile);
+void FileCommands::SaveProjectAs() {
+  const std::string file_path = AskSavePath("Save File", kProjectFile);
   if (file_path.empty()) {
     return;
   }
-  Report("Save File", document_.SaveXml(file_path));
+  Report("Save File", document_.SaveProject(file_path));
 }
 
 void FileCommands::ImportCsv() {

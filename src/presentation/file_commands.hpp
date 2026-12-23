@@ -36,7 +36,7 @@ class FileCommands {
     const char* filter;
     const char* extension;
   };
-  static constexpr FileType kXmlFile{
+  static constexpr FileType kProjectFile{
       .filter = "XML Files (*.xml)",
       .extension = "xml",
   };
@@ -49,12 +49,12 @@ class FileCommands {
       .extension = "png",
   };
 
-  void OpenXml();
+  void OpenProject();
 
   // Saving without a known path asks exactly as "save as" does.
-  void SaveXml();
+  void SaveProject();
 
-  void SaveXmlAs();
+  void SaveProjectAs();
 
   void ImportCsv();
 

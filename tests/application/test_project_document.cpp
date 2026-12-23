@@ -23,7 +23,7 @@ struct PathRecorder {
   }
 };
 
-std::string TempXmlPath(const std::string& name) {
+std::string TempFilePath(const std::string& name) {
   return testing::TempDir() + name;
 }
 
@@ -91,8 +91,8 @@ TEST(ProjectDocumentTest, SavePublishesFilePath) {
   application::ProjectDocument document(bus, formatter);
   const PathRecorder recorder(bus);
 
-  const std::string path = TempXmlPath("decade_document_save.xml");
-  ASSERT_FALSE(document.SaveXml(path).has_value());
+  const std::string path = TempFilePath("decade_document_save.xml");
+  ASSERT_FALSE(document.SaveProject(path).has_value());
 
   EXPECT_EQ(recorder.published, std::vector<std::string>{path});
   EXPECT_EQ(document.FilePath(), path);
@@ -103,11 +103,11 @@ TEST(ProjectDocumentTest, LoadPublishesFilePath) {
   LocaleDateFormatter formatter;
   application::ProjectDocument document(bus, formatter);
 
-  const std::string path = TempXmlPath("decade_document_load.xml");
-  ASSERT_FALSE(document.SaveXml(path).has_value());
+  const std::string path = TempFilePath("decade_document_load.xml");
+  ASSERT_FALSE(document.SaveProject(path).has_value());
 
   const PathRecorder recorder(bus);
-  ASSERT_FALSE(document.LoadXml(path).has_value());
+  ASSERT_FALSE(document.LoadProject(path).has_value());
 
   EXPECT_EQ(recorder.published, std::vector<std::string>{path});
 }
@@ -118,11 +118,12 @@ TEST(ProjectDocumentTest, FailedLoadKeepsFilePath) {
   LocaleDateFormatter formatter;
   application::ProjectDocument document(bus, formatter);
 
-  const std::string path = TempXmlPath("decade_document_kept.xml");
-  ASSERT_FALSE(document.SaveXml(path).has_value());
+  const std::string path = TempFilePath("decade_document_kept.xml");
+  ASSERT_FALSE(document.SaveProject(path).has_value());
 
   const PathRecorder recorder(bus);
-  ASSERT_TRUE(document.LoadXml(TempXmlPath("decade_missing.xml")).has_value());
+  ASSERT_TRUE(
+      document.LoadProject(TempFilePath("decade_missing.xml")).has_value());
 
   EXPECT_TRUE(recorder.published.empty());
   EXPECT_EQ(document.FilePath(), path);
@@ -144,11 +145,11 @@ TEST(ProjectDocumentTest, LoadBracketsEveryStorePublishInOneBurst) {
   LocaleDateFormatter formatter;
   application::ProjectDocument document(bus, formatter);
 
-  const std::string path = TempXmlPath("decade_document_burst.xml");
-  ASSERT_FALSE(document.SaveXml(path).has_value());
+  const std::string path = TempFilePath("decade_document_burst.xml");
+  ASSERT_FALSE(document.SaveProject(path).has_value());
 
   const BurstRecorder recorder(bus);
-  ASSERT_FALSE(document.LoadXml(path).has_value());
+  ASSERT_FALSE(document.LoadProject(path).has_value());
 
   EXPECT_TRUE(recorder.EveryStoreInsideOneBracket()) << recorder.events.size();
 }
@@ -157,7 +158,7 @@ TEST(ProjectDocumentTest, LoadBracketsEveryStorePublishInOneBurst) {
 // file gets written here rather than taken from examples/, so the test does not
 // hang on the working directory.
 TEST(ProjectDocumentTest, CsvImportBracketsItsPublishes) {
-  const std::string csv_path = TempXmlPath("decade_document_burst.csv");
+  const std::string csv_path = TempFilePath("decade_document_burst.csv");
   {
     std::ofstream csv(csv_path);
     ASSERT_TRUE(csv.is_open());
@@ -184,8 +185,8 @@ TEST(ProjectDocumentTest, AFailedLoadStillClosesTheBurst) {
   std::vector<bool> brackets;
   QObject::connect(&bus.state_burst, &domain::StateBurstTopic::Published,
                    [&](bool open) { brackets.push_back(open); });
-  ASSERT_TRUE(
-      document.LoadXml(TempXmlPath("decade_no_such_file.xml")).has_value());
+  ASSERT_TRUE(document.LoadProject(TempFilePath("decade_no_such_file.xml"))
+                  .has_value());
 
   EXPECT_EQ(brackets, (std::vector<bool>{true, false}));
 }
@@ -193,7 +194,7 @@ TEST(ProjectDocumentTest, AFailedLoadStillClosesTheBurst) {
 namespace {
 
 std::string WriteOneEntryCsv(const std::string& name) {
-  const std::string csv_path = TempXmlPath(name);
+  const std::string csv_path = TempFilePath(name);
   std::ofstream csv(csv_path);
   csv << "23.09.1998,24.11.1998\n";
   return csv_path;

@@ -177,9 +177,9 @@ void MainWindow::InitMenu() {
   menu_.AttachTo(*this);
   const MainMenuActions& actions = menu_.Actions();
 
-  ConnectFileCommand(actions.open_xml, FileCommand::kOpenXml);
-  ConnectFileCommand(actions.save_xml, FileCommand::kSaveXml);
-  ConnectFileCommand(actions.save_as_xml, FileCommand::kSaveXmlAs);
+  ConnectFileCommand(actions.open_project, FileCommand::kOpenProject);
+  ConnectFileCommand(actions.save_project, FileCommand::kSaveProject);
+  ConnectFileCommand(actions.save_project_as, FileCommand::kSaveProjectAs);
   ConnectFileCommand(actions.import_csv, FileCommand::kImportCsv);
   ConnectFileCommand(actions.export_csv, FileCommand::kExportCsv);
   ConnectFileCommand(actions.export_png, FileCommand::kExportPng);

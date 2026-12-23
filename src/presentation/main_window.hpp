@@ -35,9 +35,9 @@
 // Quit and the licence text stay here — they need nobody but the window
 // itself.
 enum class FileCommand : std::uint8_t {
-  kOpenXml,
-  kSaveXml,
-  kSaveXmlAs,
+  kOpenProject,
+  kSaveProject,
+  kSaveProjectAs,
   kImportCsv,
   kExportCsv,
   kExportPng,

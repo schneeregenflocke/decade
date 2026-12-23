@@ -22,7 +22,7 @@
 namespace {
 
 template <typename Value>
-Value XmlRoundTrip(const Value& value) {
+Value RoundTrip(const Value& value) {
   std::ostringstream out;
   {
     boost::archive::xml_oarchive oarchive(out);
@@ -64,7 +64,7 @@ TEST(ValueSerializationTest, DateEntriesRoundTrip) {
       DatePeriod(Date::FromYmd(1998, 9, 23), Date::FromYmd(1998, 11, 25)));
   entries[0].SetCategory(2);
 
-  const auto loaded = XmlRoundTrip(entries);
+  const auto loaded = RoundTrip(entries);
 
   ASSERT_EQ(loaded.size(), 1U);
   EXPECT_EQ(loaded[0].GetDateInterval(), entries[0].GetDateInterval());
@@ -76,7 +76,7 @@ TEST(ValueSerializationTest, DateCategoriesRoundTrip) {
   categories.emplace_back("Gruppe äöü");
   categories.back().SetNumber(3);
 
-  const auto loaded = XmlRoundTrip(categories);
+  const auto loaded = RoundTrip(categories);
 
   ASSERT_EQ(loaded.size(), 1U);
   EXPECT_EQ(loaded[0].GetName(), "Gruppe äöü");
@@ -99,7 +99,7 @@ TEST(ValueSerializationTest, CalendarConfigRoundTrip) {
                           .legend = 7.0F});
   config.SetSizing(sizing);
 
-  const auto loaded = XmlRoundTrip(config);
+  const auto loaded = RoundTrip(config);
 
   EXPECT_EQ(loaded.FirstYear(), 1998);
   EXPECT_EQ(loaded.LastYear(), 2003);
@@ -270,7 +270,7 @@ TEST(ValueSerializationTest, PngExportConfigRoundTrip) {
   config.SetMsaaSamples(4);
   config.SetFilePath("out/a.png");
 
-  const auto loaded = XmlRoundTrip(config);
+  const auto loaded = RoundTrip(config);
 
   EXPECT_EQ(loaded.Dpi(), 300);
   EXPECT_EQ(loaded.MsaaSamples(), 4);

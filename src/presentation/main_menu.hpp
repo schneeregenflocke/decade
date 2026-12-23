@@ -12,9 +12,9 @@ class QString;
 // The commands of the main menu. QPointer, because the menu bar owns the
 // actions.
 struct MainMenuActions {
-  QPointer<QAction> open_xml;
-  QPointer<QAction> save_xml;
-  QPointer<QAction> save_as_xml;
+  QPointer<QAction> open_project;
+  QPointer<QAction> save_project;
+  QPointer<QAction> save_project_as;
   QPointer<QAction> import_csv;
   QPointer<QAction> export_csv;
   QPointer<QAction> export_png;

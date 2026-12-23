@@ -35,11 +35,11 @@ ProjectDocument::ProjectDocument(EventBus& bus,
       calendar_configuration_store_(bus.calendar_config),
       png_export_config_store_(bus.png_export_config) {}
 
-std::optional<std::string> ProjectDocument::LoadXml(std::string file_path) {
+std::optional<std::string> ProjectDocument::LoadProject(std::string file_path) {
   // Seven stores get filled one after another and every one of them publishes.
   // The bracket makes that one change for whoever rebuilds on it (#36).
   const StateBurst burst(state_burst_topic_);
-  if (auto error = persistence::LoadProjectXml(
+  if (auto error = persistence::LoadProject(
           file_path, date_categories_store_, date_entry_store_,
           page_setup_store_, title_config_store_, shape_configuration_store_,
           calendar_configuration_store_, png_export_config_store_)) {
@@ -49,8 +49,8 @@ std::optional<std::string> ProjectDocument::LoadXml(std::string file_path) {
   return std::nullopt;
 }
 
-std::optional<std::string> ProjectDocument::SaveXml(std::string file_path) {
-  if (auto error = persistence::SaveProjectXml(
+std::optional<std::string> ProjectDocument::SaveProject(std::string file_path) {
+  if (auto error = persistence::SaveProject(
           file_path, date_categories_store_, date_entry_store_,
           page_setup_store_, title_config_store_, shape_configuration_store_,
           calendar_configuration_store_, png_export_config_store_)) {

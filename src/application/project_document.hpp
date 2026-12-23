@@ -35,11 +35,11 @@ class ProjectDocument {
   ProjectDocument(ProjectDocument&&) = delete;
   ProjectDocument& operator=(ProjectDocument&&) = delete;
 
-  // Loads an XML project. The path gets taken over on success alone, so a
-  // failed load does not misplace the target of the next save.
-  [[nodiscard]] std::optional<std::string> LoadXml(std::string file_path);
+  // The path gets taken over on success alone, so a failed load does not
+  // misplace the target of the next save.
+  [[nodiscard]] std::optional<std::string> LoadProject(std::string file_path);
 
-  [[nodiscard]] std::optional<std::string> SaveXml(std::string file_path);
+  [[nodiscard]] std::optional<std::string> SaveProject(std::string file_path);
 
   void ImportCsv(const std::string& file_path);
 

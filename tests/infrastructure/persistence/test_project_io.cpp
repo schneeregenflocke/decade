@@ -45,14 +45,14 @@ struct ProjectStores {
 };
 
 std::optional<std::string> Load(const std::string& path, ProjectStores& s) {
-  return persistence::LoadProjectXml(
+  return persistence::LoadProject(
       path, s.date_categories, s.date_entries, s.page_setup, s.title_config,
       s.shape_configuration, s.calendar_configuration, s.png_export);
 }
 
 std::optional<std::string> Save(const std::string& path,
                                 const ProjectStores& s) {
-  return persistence::SaveProjectXml(
+  return persistence::SaveProject(
       path, s.date_categories, s.date_entries, s.page_setup, s.title_config,
       s.shape_configuration, s.calendar_configuration, s.png_export);
 }
@@ -71,7 +71,7 @@ void SeedProject(ProjectStores& s) {
   s.date_entries.ReceiveDateEntries(entries);
 }
 
-std::string TempXmlPath(const std::string& name) {
+std::string TempFilePath(const std::string& name) {
   return testing::TempDir() + name;
 }
 
@@ -94,7 +94,7 @@ std::string ReadFile(const std::string& path) {
 TEST(ProjectIoTest, CorruptFileReportsErrorAndLeavesStoresUntouched) {
   ProjectStores stores;
   SeedProject(stores);
-  const std::string path = TempXmlPath("decade_corrupt.xml");
+  const std::string path = TempFilePath("decade_corrupt.xml");
   WriteFile(path, "this is not a boost serialization archive");
 
   const auto error = Load(path, stores);
@@ -107,7 +107,7 @@ TEST(ProjectIoTest, CorruptFileReportsErrorAndLeavesStoresUntouched) {
 
 TEST(ProjectIoTest, MissingFileReportsError) {
   ProjectStores stores;
-  const auto error = Load(TempXmlPath("decade_does_not_exist.xml"), stores);
+  const auto error = Load(TempFilePath("decade_does_not_exist.xml"), stores);
   EXPECT_TRUE(error.has_value());
 }
 
@@ -121,7 +121,7 @@ TEST(ProjectIoTest, UnwritablePathReportsError) {
 TEST(ProjectIoTest, RoundTripSucceedsWithoutError) {
   ProjectStores source;
   SeedProject(source);
-  const std::string path = TempXmlPath("decade_roundtrip.xml");
+  const std::string path = TempFilePath("decade_roundtrip.xml");
 
   ASSERT_FALSE(Save(path, source).has_value());
 
@@ -139,7 +139,7 @@ TEST(ProjectIoTest, RoundTripKeepsThePngExportConfig) {
   config.SetMsaaSamples(4);
   config.SetFilePath("out/a.png");
   source.png_export.ReceivePngExportConfig(config);
-  const std::string path = TempXmlPath("decade_png_export.xml");
+  const std::string path = TempFilePath("decade_png_export.xml");
 
   ASSERT_FALSE(Save(path, source).has_value());
 
@@ -154,7 +154,7 @@ TEST(ProjectIoTest, RoundTripKeepsThePngExportConfig) {
 // versions"): one written before the PNG export settings no longer loads.
 TEST(ProjectIoTest, AFileWithoutPngExportFailsAndLeavesStoresUntouched) {
   ProjectStores source;
-  const std::string path = TempXmlPath("decade_without_png_export.xml");
+  const std::string path = TempFilePath("decade_without_png_export.xml");
   ASSERT_FALSE(Save(path, source).has_value());
   std::string content = ReadFile(path);
   const auto begin = content.find("<png_export");

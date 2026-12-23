@@ -20,7 +20,7 @@ namespace persistence {
 // The return: empty on success, otherwise the display-ready error message.
 // Neither Load nor Save lets an exception escape — the callers sit in Qt event
 // handlers, where a throw would tear the application down.
-[[nodiscard]] std::optional<std::string> LoadProjectXml(
+[[nodiscard]] std::optional<std::string> LoadProject(
     const std::string& file_path, DateCategoryStore& date_categories_store,
     DateEntryStore& date_entry_store, PageSetupStore& page_setup_store,
     TitleConfigStore& title_config_store,
@@ -28,7 +28,7 @@ namespace persistence {
     CalendarConfigStore& calendar_configuration_store,
     PngExportConfigStore& png_export_config_store);
 
-[[nodiscard]] std::optional<std::string> SaveProjectXml(
+[[nodiscard]] std::optional<std::string> SaveProject(
     const std::string& file_path,
     const DateCategoryStore& date_categories_store,
     const DateEntryStore& date_entry_store,

@@ -156,7 +156,7 @@ Three traps, all silent, each settled in one place.
 
 ### Project files break between versions
 
-The project file carries no format version, and a new release may refuse an older file. While the application still grows, a new field enters `project_io` without a migration path: `LoadProjectXml` reads the elements in a fixed order, rejects an older file with the read error and leaves the stores untouched. A version number and a migration become worth their cost once the format settles.
+The project file carries no format version, and a new release may refuse an older file. While the application still grows, a new field enters `project_io` without a migration path: `LoadProject` reads the elements in a fixed order, rejects an older file with the read error and leaves the stores untouched. A version number and a migration become worth their cost once the format settles.
 
 ### Licences and the notices they oblige
 
