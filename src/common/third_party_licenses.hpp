@@ -41,9 +41,6 @@ inline constexpr auto kQtLgplData = std::to_array<unsigned char>({
 inline constexpr auto kGplData = std::to_array<unsigned char>({
 #embed "../../licenses/gpl-3.0.txt"
 });
-inline constexpr auto kBoostData = std::to_array<unsigned char>({
-#embed "../../licenses/boost.txt"
-});
 inline constexpr auto kBulletData = std::to_array<unsigned char>({
 #embed "../../external/graphics-engine/external/bullet3/LICENSE.txt"
 });
@@ -97,7 +94,6 @@ inline constexpr std::array kNotices{
         .text = detail::AsText(detail::kQtLgplData),
     },
     Notice{.name = "GNU GPL v3", .text = detail::AsText(detail::kGplData)},
-    Notice{.name = "Boost", .text = detail::AsText(detail::kBoostData)},
     Notice{
         .name = "Bullet Physics",
         .text = detail::AsText(detail::kBulletData),

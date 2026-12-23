@@ -144,7 +144,6 @@ class ShapeConfigSet {
   // Raw access for non-intrusive serialization in the infrastructure layer.
   [[nodiscard]] const std::vector<ShapeConfiguration>& FixedConfigurations()
       const;
-  [[nodiscard]] std::vector<ShapeConfiguration>& MutableFixedConfigurations();
   [[nodiscard]] const std::vector<ShapeConfiguration>& CategoryConfigurations()
       const;
   [[nodiscard]] std::vector<ShapeConfiguration>&

@@ -48,7 +48,7 @@ Binding design principles. As a general C++ guideline the [C++ Core Guidelines](
 - [Single responsibility principle](https://en.wikipedia.org/wiki/Single-responsibility_principle) and [separation of concerns](https://en.wikipedia.org/wiki/Separation_of_concerns); low [coupling](https://en.wikipedia.org/wiki/Coupling_%28computer_programming%29), high [cohesion](https://en.wikipedia.org/wiki/Cohesion_%28computer_science%29).
 - [Domain-driven design](https://www.domainlanguage.com/ddd/reference/) — see the [domain pattern](#domain-pattern-value-objects-and-stores); the layering stands under [Layers](#layers).
 - [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) as DRY of knowledge, with [single source of truth](https://en.wikipedia.org/wiki/Single_source_of_truth) as the measure: every piece of knowledge (a rule, a constant, a domain decision) has exactly one authoritative representation — not every similar-looking line folded together. But: [duplication is cheaper than the wrong abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction); two coincidentally identical blocks expressing *different* concepts stay apart — in doubt, do not abstract early ([YAGNI](https://en.wikipedia.org/wiki/You_aren%27t_gonna_need_it), [KISS](https://en.wikipedia.org/wiki/KISS_principle)).
-  - The mechanics: where the same multi-line shape recurs across several methods (or panels), pull it up into a small helper — a `private` member, a free function or a shared base class — instead of copying it. Established examples: `scene_shapes::FillRectangles` and `AddCenteredText` (scene node creation), `runtime_options_detail::FoundString` (read an option → `std::optional<std::string>`), `MakeOwned<T>` (parent-owned widgets), `TablePanelBase` (the table plus add and delete scaffold), `serialization_detail::ColorToArray` and `ColorFromArray` (glm::vec4 marshalling). Prefer that over macros, because macros worsen readability and debuggability — the explicit, field-by-field `save`/`load` pairs in `infrastructure/persistence/value_serialization.hpp` stay written out on purpose, because they document the on-disk format.
+  - The mechanics: where the same multi-line shape recurs across several methods (or panels), pull it up into a small helper — a `private` member, a free function or a shared base class — instead of copying it. Established examples: `scene_shapes::FillRectangles` and `AddCenteredText` (scene node creation), `runtime_options_detail::FoundString` (read an option → `std::optional<std::string>`), `MakeOwned<T>` (parent-owned widgets), `TablePanelBase` (the table plus add and delete scaffold), `json_fields::ReadFloats` and `FloatsToJson` (float array marshalling). Prefer that over macros, because macros worsen readability and debuggability — the explicit, field-by-field `ToJson`/`FromJson` pairs in `infrastructure/persistence/value_serialization.hpp` stay written out on purpose, because they document the on-disk format.
 - [Principle of least astonishment](https://en.wikipedia.org/wiki/Principle_of_least_astonishment): names, signatures and behaviour fit together.
 - Choose the smallest useful abstraction; prefer explicit data flow over hidden coupling ([law of Demeter](https://en.wikipedia.org/wiki/Law_of_Demeter)); encapsulate unwieldy constructs instead of spreading them.
 - [GRASP](https://en.wikipedia.org/wiki/GRASP_%28object-oriented_design%29) heuristics for assigning responsibility when deciding where code belongs: information expert, creator, controller, low coupling and high cohesion, indirection, pure fabrication, polymorphism and protected variations.
@@ -57,7 +57,7 @@ Binding design principles. As a general C++ guideline the [C++ Core Guidelines](
 
 A C++26 desktop application for calendars and timelines. Grown out of a prototype; it still carries technical debt (god classes, unclear ownership). The goal is evolutionary refactoring — stepwise, behaviour-preserving, without a rewrite.
 
-Carried by Qt 6 (GUI), OpenGL through libepoxy (rendering), ICU (calendar and locale), Boost.Serialization (XML project files), csv2 and [graphics-engine](https://github.com/schneeregenflocke/graphics-engine) (rendering through FreeType, picking through Bullet). The full list including submodules stands in `CMakeLists.txt` and `external/` (current state through `git submodule status`). Build, tests, headless runs and the lint gate commands: [operations.md](operations.md).
+Carried by Qt 6 (GUI, JSON project files), OpenGL through libepoxy (rendering), ICU (calendar and locale), csv2 and [graphics-engine](https://github.com/schneeregenflocke/graphics-engine) (rendering through FreeType, picking through Bullet). The full list including submodules stands in `CMakeLists.txt` and `external/` (current state through `git submodule status`). Build, tests, headless runs and the lint gate commands: [operations.md](operations.md).
 
 ## Architecture
 
@@ -67,7 +67,7 @@ Provisional; the open questions stand in [#99](https://github.com/schneeregenflo
 
 - **Domain** (`domain/`) — value objects, stores, state topics. It knows QtCore and glm alone. The test asks what a library binds to, not its name: it drops out when it ties the domain to a widget toolkit, a graphics context or a file format; a Qt signal needs a `QObject`, which is QtCore ([#58](https://github.com/schneeregenflocke/decade/issues/58), [#86](https://github.com/schneeregenflocke/decade/issues/86)).
 - **Application** (`application/`) — the core around the domain: project document, event bus, locale services; in `application/calendar/` the title editor, the interaction controller and the rendering adapter (`CalendarPage` with its scene composer), the one bridge into the renderer.
-- **Infrastructure** (`infrastructure/`) — driven adapters: persistence (XML, CSV, PNG). It knows the domain types it works on, never presentation. Rendering and picking live in the submodule `external/graphics-engine`, which knows no decade type; the rendering adapter maps the page setup onto its geometry (`application/calendar/page_geometry`).
+- **Infrastructure** (`infrastructure/`) — driven adapters: persistence (JSON, CSV, PNG). It knows the domain types it works on, never presentation. Rendering and picking live in the submodule `external/graphics-engine`, which knows no decade type; the rendering adapter maps the page setup onto its geometry (`application/calendar/page_geometry`).
 - **Presentation** (`presentation/`) — driving adapters: the main window, the panels, the GL canvas. A panel owns its widgets and declares a signal for what the user edited; the window holds no store, no bus, no runtime options.
 - **Configurator**, the composition root — `main.cpp`, `decade_app`, `AppComposition`, `app_binder`, `startup_script`, filed in `application/`. It builds, owns and wires everything, so it alone may know every layer (Martin's Main).
 - `common/` — debug log, licence texts, embedded resources, used by the outer layers.
@@ -95,7 +95,7 @@ What the list does not show:
 
 ### Event flow
 
-One typed topic per domain event on an in-process bus; the consumers get wired in `app_binder::Bind`. New state takes a value object and a `*Store` in `domain/`, a topic in `domain/state_topics.hpp`, a panel, the topic as a member of `EventBus` and its consumers in the binder; persisted state adds `save`/`load` in `infrastructure/persistence/value_serialization.hpp` and a line in `project_io`.
+One typed topic per domain event on an in-process bus; the consumers get wired in `app_binder::Bind`. New state takes a value object and a `*Store` in `domain/`, a topic in `domain/state_topics.hpp`, a panel, the topic as a member of `EventBus` and its consumers in the binder; persisted state adds a `ToJson`/`FromJson` pair in `infrastructure/persistence/value_serialization.hpp` and a line in `project_io`.
 
 - **Two directions.** A panel edit is a command and goes straight to the owning store's `Receive*`; the new state is a fact and goes over the bus. Panel signals carry the edit's name (`…Edited`, `…Chosen`), topics the fact's (`Published`). A producer in presentation without an injected topic (font, tree selection) gets connected to the topic's `Publish` by the binder. The scene tree only displays.
 - **Bursts.** `state_burst` brackets a run of store changes (loading a project fills seven) (RAII `StateBurst`), so a consumer may rebuild once; ignoring it stays correct.
@@ -154,9 +154,16 @@ Three traps, all silent, each settled in one place.
 
 **Alpha has to leave the framebuffer at 1.** The canvas draws an opaque page, but `GL_SRC_ALPHA` blends the alpha channel with itself, so a translucent fill leaves a value below 1 behind — colour that is already final beside an alpha that means nothing. The buffer does not stay inside: `QOpenGLWidget` hands it to the compositor, and the export writes it into the PNG. Whoever reads it as premultiplied divides the colour by that alpha and wraps at 8 bit, which is how teal came out red ([#93](https://github.com/schneeregenflocke/decade/issues/93)). Hence `glBlendFuncSeparate` with `GL_ONE` on the alpha channel in `GLCanvas::ApplyInitialGlState`: colour blends as before, alpha saturates. Retagging a read-back afterwards would patch one consumer and miss the rest.
 
-### Project files break between versions
+### Project files survive a new field
 
-The project file carries no format version, and a new release may refuse an older file. While the application still grows, a new field enters `project_io` without a migration path: `LoadProject` reads the elements in a fixed order, rejects an older file with the read error and leaves the stores untouched. A version number and a migration become worth their cost once the format settles.
+A project is one JSON object with a `format_version` and a section per store (`project_io`), read and written through QtCore's `QJsonDocument`. Compatibility comes from how the fields get read, in `json_fields` and `value_serialization`:
+
+- **Found by name.** An absent field keeps its default, an unknown one gets skipped. A field that merely joins therefore breaks neither older nor newer files and leaves `format_version` alone. An older release drops the fields it does not know with its next save.
+- **A wrong type fails the load** and leaves the stores untouched, because falling back would lose the value with the next save.
+- **Required where no default exists:** the page size, whose default lives in the page panel, and the dates of an entry.
+- **`format_version` rises when an existing field changes its name or its meaning.** The reader refuses every version but its own; whoever raises it decides whether a migration is worth its cost.
+
+Every field needs a round-trip test with a value off its default: a key misspelt on one side would otherwise read as the default and pass.
 
 ### Licences and the notices they oblige
 

@@ -23,7 +23,6 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             ninja-build \
             pkg-config \
-            libboost-serialization-dev \
             libepoxy-dev \
             libgl1-mesa-dev \
             libicu-dev \

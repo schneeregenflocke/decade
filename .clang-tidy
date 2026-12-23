@@ -32,7 +32,7 @@ Checks:
   # half the rule and read as protection the code does not have.
   - -cppcoreguidelines-pro-type-static-cast-downcast
   - google-*
-  # Qt and Boost APIs use plain long/short directly; fixed-width substitutes
+  # Qt APIs use plain long/short directly; fixed-width substitutes
   # would fight those library signatures.
   - -google-runtime-int
   - hicpp-*

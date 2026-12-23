@@ -11,7 +11,6 @@ add_executable(decade ${decade_sources} ${decade_headers})
 
 # --- Dependencies -------------------------------------------------------------
 
-find_package(Boost CONFIG REQUIRED COMPONENTS serialization wserialization)
 find_package(ZLIB REQUIRED)
 find_package(PNG REQUIRED)
 find_package(Fontconfig REQUIRED)
@@ -44,8 +43,6 @@ target_include_directories(decade SYSTEM PRIVATE
 )
 
 target_link_libraries(decade PRIVATE
-	Boost::serialization
-	Boost::wserialization
 	Qt6::Widgets
 	Qt6::OpenGLWidgets
 	Qt6::PrintSupport

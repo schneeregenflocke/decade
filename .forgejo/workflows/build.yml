@@ -31,7 +31,7 @@ jobs:
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
             nodejs git cmake ninja-build pkg-config g++-16 clang-format-23 \
-            libboost-serialization-dev libepoxy-dev qt6-base-dev \
+            libepoxy-dev qt6-base-dev \
             zlib1g-dev libpng-dev libfontconfig-dev libfreetype-dev \
             libicu-dev libglm-dev libmsgsl-dev libgtest-dev libgl1-mesa-dev
       - uses: actions/checkout@v7
@@ -70,7 +70,7 @@ jobs:
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
             nodejs git cmake ninja-build pkg-config clang-23 clang-tidy-23 \
-            libboost-serialization-dev libepoxy-dev qt6-base-dev \
+            libepoxy-dev qt6-base-dev \
             zlib1g-dev libpng-dev libfontconfig-dev libfreetype-dev \
             libicu-dev libglm-dev libmsgsl-dev libgtest-dev libgl1-mesa-dev
       - uses: actions/checkout@v7

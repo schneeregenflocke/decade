@@ -61,8 +61,6 @@ target_include_directories(decade_tests SYSTEM PRIVATE
 
 target_link_libraries(decade_tests PRIVATE
 	GTest::gtest
-	Boost::serialization
-	Boost::wserialization
 	Qt6::Widgets
 	Qt6::OpenGLWidgets
 	Qt6::Test

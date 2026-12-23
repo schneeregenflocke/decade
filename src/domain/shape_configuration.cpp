@@ -146,10 +146,6 @@ const std::vector<ShapeConfiguration>& ShapeConfigSet::FixedConfigurations()
   return fixed_configurations_;
 }
 
-std::vector<ShapeConfiguration>& ShapeConfigSet::MutableFixedConfigurations() {
-  return fixed_configurations_;
-}
-
 const std::vector<ShapeConfiguration>& ShapeConfigSet::CategoryConfigurations()
     const {
   return category_configurations_;

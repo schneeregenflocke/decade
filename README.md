@@ -1,6 +1,6 @@
 # decade
 
-Desktop application for calendars and timelines. The page exports as a PNG; data comes from CSV, whole projects from XML.
+Desktop application for calendars and timelines. The page exports as a PNG; data comes from CSV, whole projects from JSON.
 
 Alpha state, grown out of a practice project. C++26, Qt 6, OpenGL, ICU.
 
