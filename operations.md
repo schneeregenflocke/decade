@@ -25,6 +25,14 @@ cmake -S . -B build -G Ninja
 cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 ```
 
+[ccache](https://ccache.dev/) is optional and shortens a rebuild after a wiped `build/` or a branch switch: 220 s against 6 s, measured on 2026-12-23. Append this to the configure line:
+
+```bash
+-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+```
+
+`ccache -s` shows the hit rate. The cache keeps itself below 5 GB, and a compiler upgrade, a changed flag, header or `#embed` file misses on its own, so nobody has to clear it. If you suspect a broken object file, delete that file and rebuild with `CCACHE_RECACHE=1`; `ccache -C` empties the whole cache.
+
 Build (from the repository root; the Ninja file sits in `build/`):
 
 ```bash
@@ -177,6 +185,15 @@ clang-tidy -p build --fix --fix-notes \
 
 `src/**/*.cpp src/**/*.hpp` presumes the shell supports recursive globs (zsh by default; bash only after `shopt -s globstar`).
 
+#### Hooks
+
+`pre-commit install` once per clone sets up both stages ([pre-commit](https://pre-commit.com/), configuration in `.pre-commit-config.yaml`):
+
+- **Commit:** file hygiene, clang-format, then `scripts/check-touched-files.sh` twice — clang-tidy over the touched units under `src/`, `clangd --check` over the touched files under `src/` and `tests/`.
+- **Push:** build and ctest.
+
+clang-tidy reads a touched header through the unit of the same name; a header without one waits for the gate in CI. The hook reads whichever `build/` stands there and takes GCC's own options out on the command line; the gate stays on a clang database.
+
 #### What the editor sees
 
 clangd is the third reader of the sources, and unlike the two gates it reports into an editor nobody else is sitting in front of. `--check` parses one file the way the language server would and prints to the terminal:
@@ -191,9 +208,9 @@ The filter matters: the output is a whole session log, the diagnostics are the l
 for f in src/domain/*.cpp; do clangd --check="$f" 2>&1 | grep -E "Line [0-9]+:" | sed "s|^|$f |"; done
 ```
 
-`--check` reports **compiler** diagnostics alone. clangd does run clang-tidy and does read `.clang-tidy` — a `.clangd` `Diagnostics.ClangTidy` block would merge on top with precedence — but those findings reach the LSP client and never `--check`; measured against clangd 22.1.8, where a deliberate `readability-braces-around-statements` violation shows up over the protocol and stays invisible on the command line. That is no gap in coverage: the clang-tidy gate reads the same `.clang-tidy` over the whole of `src/` and grades every finding as an error.
+`--check` prints **errors** alone (measured against clangd 23.1.7). A compiler warning shows up where the file builds with `-Werror`, so under `src/` but not under `tests/`. A clang-tidy finding shows up only when `.clang-tidy` grades it through `WarningsAsErrors`; here the gate does that on its command line, so clang-tidy findings reach the editor but not `--check`. What clangd adds over the gate: it parses a header on its own and so finds one that does not include what it uses.
 
-Whichever compiler `build/` holds is the one clangd sees. Under GCC it meets `-mno-direct-extern-access`, and `.clangd` cuts that with `CompileFlags.Remove`; the file reaches clangd alone, and under clang it does nothing. Unknown GCC *warning* options need no counterpart, because clangd drops those diagnostics silently.
+Whichever compiler `build/` holds is the one clangd sees. Under GCC it meets `-mno-direct-extern-access`, and `.clangd` cuts that with `CompileFlags.Remove` and adds `-Wno-c23-extensions` for `#embed`; the file reaches clangd alone, and under clang it changes nothing. Unknown GCC *warning* options need no counterpart, because clangd drops those diagnostics silently.
 
 #### Sanitizers
 

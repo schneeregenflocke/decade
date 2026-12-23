@@ -1,5 +1,8 @@
-# Qt6::Platform writes -mno-direct-extern-access for GCC, and clang rejects it
-# as an unknown argument, so clangd would mark line 1 of every file. A no-op
-# when build/ is a clang tree. Issue #87.
+# Two gaps between the GCC database and clang's frontend. Both are no-ops when
+# build/ is a clang tree.
 CompileFlags:
+  # Qt6::Platform writes it for GCC, and clang rejects it as an unknown
+  # argument, so clangd would mark line 1 of every file. Issue #87.
   Remove: [-mno-direct-extern-access]
+  # Clang grades #embed as an extension; AGENTS.md explains the exception.
+  Add: [-Wno-c23-extensions]

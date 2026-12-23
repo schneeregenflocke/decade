@@ -28,6 +28,22 @@ repos:
         language: system
         files: '\.(cpp|hpp|h)$'
 
+      - id: clang-tidy
+        name: clang-tidy
+        entry: scripts/check-touched-files.sh clang-tidy
+        language: system
+        files: '^src/.*\.(cpp|hpp)$'
+        require_serial: true
+        stages: [pre-commit]
+
+      - id: clangd
+        name: clangd --check
+        entry: scripts/check-touched-files.sh clangd
+        language: system
+        files: '^(src|tests)/.*\.(cpp|hpp)$'
+        require_serial: true
+        stages: [pre-commit]
+
       - id: build
         name: ninja build
         entry: ninja -C build
