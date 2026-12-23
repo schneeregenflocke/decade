@@ -140,7 +140,7 @@ add_custom_target(sanitize-address
 		"-DCMAKE_CXX_FLAGS=-D_GLIBCXX_ASSERTIONS -fsanitize=address,leak,undefined,float-cast-overflow,float-divide-by-zero -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
 	COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR}/san-address
 	COMMAND ${CMAKE_COMMAND} -E env UBSAN_OPTIONS=print_stacktrace=1
-		${CMAKE_CTEST_COMMAND} --test-dir ${CMAKE_BINARY_DIR}/san-address --output-on-failure
+		${CMAKE_CTEST_COMMAND} --test-dir ${CMAKE_BINARY_DIR}/san-address -j --output-on-failure
 	COMMENT "Sanitizer gate: address, leak, undefined, float checks, container assertions"
 	VERBATIM USES_TERMINAL)
 
@@ -175,7 +175,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 			-DCMAKE_BUILD_TYPE=RelWithDebInfo
 			"-DCMAKE_CXX_FLAGS=-fsanitize=memory -fno-omit-frame-pointer"
 		COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR}/san-memory
-		COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${CMAKE_BINARY_DIR}/san-memory --output-on-failure
+		COMMAND ${CMAKE_CTEST_COMMAND} --test-dir ${CMAKE_BINARY_DIR}/san-memory -j --output-on-failure
 		COMMENT "Sanitizer gate -fsanitize=memory"
 		VERBATIM USES_TERMINAL)
 endif()

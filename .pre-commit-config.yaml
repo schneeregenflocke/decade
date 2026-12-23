@@ -1,6 +1,7 @@
 # Fast feedback before the push, after `pre-commit install`. These gate nothing;
 # the binding ones run in CI. Stages and the clang-tidy gate: operations.md.
-exclude: '^(external/|build/)'
+# licenses/ holds foreign texts, kept verbatim.
+exclude: '^(external/|build/|licenses/)'
 default_install_hook_types: [pre-commit, pre-push]
 
 repos:
@@ -37,7 +38,7 @@ repos:
 
       - id: tests
         name: ctest
-        entry: ctest --test-dir build --output-on-failure
+        entry: ctest --test-dir build -j --output-on-failure
         language: system
         pass_filenames: false
         always_run: true

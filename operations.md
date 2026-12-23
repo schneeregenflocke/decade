@@ -42,7 +42,7 @@ Start the GUI:
 `tests/` mirrors the `src/` structure; the toolkit-free headers are unit-tested directly. After building:
 
 ```bash
-ctest --test-dir build
+ctest --test-dir build -j
 ```
 
 A panel gets tested through simulated input rather than through its handlers: `Qt6::Test` sends a click over `QWindowSystemInterface`, so it walks the route a real one walks — hit test, grab, focus — and the assertion stands at the far end of the wiring instead of beside the widget. Two consequences carry the setup. The binary brings its own `main` (`tests/main.cpp`) instead of linking `gtest_main`, because a widget needs a `QApplication` before it exists. And that `main` defaults to the `offscreen` platform, so CI needs no display; `QT_QPA_PLATFORM` overrides it when you want to watch a run on a real one. The plugin carries no `QOpenGLWidget`, so anything reaching the canvas needs a real display either way.
@@ -242,7 +242,7 @@ CI runs on our own [Forgejo instance](https://forgejo.blem.ch/), not on GitHub A
 - `git push origin main` (GitHub) → the GitHub webhook calls the `mirror-sync` API → the pull mirror `github-mirror/decade` syncs at once → the sync fires the push event for `.forgejo/workflows/build.yml`.
 - The workflow (`runs-on: runner-laptop-omen`) runs in an `ubuntu:26.04` container **exclusively** on the CI runner on `laptop-omen` — `runner-<host>` is the exclusive runner label (against the shared `ubuntu-ci`). The heavy C++ build (Qt, submodules) must not land on homelab, an RPi 4 with 4 GB of RAM: there it fails on the 1200 MB limit the runner caps job containers at. Is the laptop off, the job waits in the queue instead of falling back to homelab. The runner stack: `docker-stacks/forgejo-runner-ci/docker-compose.yml`, deployed through Komodo (stack `forgejo-runner-laptop-omen`); the label scheme sits in the README there.
 - Steps: apt dependencies → checkout with submodules → the clang-format gate → `cmake` and `ninja` (with `-Werror`) → `ctest` → the clang-tidy gate → `sanitize-address`.
-- The clang-format gate runs first, because it needs no build. It exists because the pre-commit hook does not gate anything: it lives in the clone and only after `pre-commit install`, and the drift of [#63](https://github.com/schneeregenflocke/decade/issues/63) grew in a clone that had never run it.
+- The clang-format gate runs first, because it needs no build. It exists because the pre-commit hook does not gate anything: it lives in the clone and only after `pre-commit install` (one call installs the commit and the push hooks), and the drift of [#63](https://github.com/schneeregenflocke/decade/issues/63) grew in a clone that had never run it.
 - `sanitize-address` builds the tree a second time — one CI run therefore compiles the project twice. `sanitize-memory` deliberately does not run in CI: it breaks off on the uninstrumented libstdc++ and gtest and stays a local diagnostic tool.
 
 #### Reading the CI status
