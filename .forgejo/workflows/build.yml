@@ -2,7 +2,7 @@
 # builds what ships and carries the sanitizer gate, clang carries clang-tidy —
 # a tool that parses with clang's frontend and needs a clang database.
 # `runner-laptop-omen` binds both jobs EXCLUSIVELY to the CI runner on
-# laptop-omen — the heavy C++ build never runs on homelab, an RPi 4 with 4 GB of
+# the laptop omen — the heavy C++ build never runs on rpi4, an RPi 4 with 4 GB of
 # RAM whose job container is capped at 1200 MB.
 # Triggered by the mirror sync, which a GitHub webhook sets off on every push.
 name: build

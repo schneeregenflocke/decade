@@ -258,40 +258,39 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 CI runs on our own [Forgejo instance](https://forgejo.blem.ch/), not on GitHub Actions. The old workflow file `.github/workflows/cmake.yml` runs on demand alone (`on: workflow_dispatch`, so `gh workflow run cmake.yml`) and takes part in no push. The chain, analogous to `blem-website`:
 
 - `git push origin main` (GitHub) → the GitHub webhook calls the `mirror-sync` API → the pull mirror `github-mirror/decade` syncs at once → the sync fires the push event for `.forgejo/workflows/build.yml`.
-- The workflow (`runs-on: runner-laptop-omen`) runs in an `ubuntu:26.04` container **exclusively** on the CI runner on `laptop-omen` — `runner-<host>` is the exclusive runner label (against the shared `ubuntu-ci`). The heavy C++ build (Qt, submodules) must not land on homelab, an RPi 4 with 4 GB of RAM: there it fails on the 1200 MB limit the runner caps job containers at. Is the laptop off, the job waits in the queue instead of falling back to homelab. The runner stack: `docker-stacks/forgejo-runner-ci/docker-compose.yml`, deployed through Komodo (stack `forgejo-runner-laptop-omen`); the label scheme sits in the README there.
+- The workflow (`runs-on: runner-laptop-omen`) runs in an `ubuntu:26.04` container **exclusively** on the CI runner on the laptop `omen` — `runner-<host>` is the exclusive runner label (against the shared `ubuntu-ci`). The heavy C++ build (Qt, submodules) must not land on `rpi4`, an RPi 4 with 4 GB of RAM: there it fails on the 1200 MB limit the runner caps job containers at. Is the laptop off, the job waits in the queue instead of falling back to another host. The runner stack is [`forgejo-runner-shared`](https://github.com/schneeregenflocke/stacks/tree/main/forgejo-runner-shared), deployed by Ansible as `forgejo-runner-shared-laptop-omen`; the label scheme stands in the [runner README](https://github.com/schneeregenflocke/stacks/blob/main/forgejo-runner-homelab/README.md).
 - Steps: apt dependencies → checkout with submodules → the clang-format gate → `cmake` and `ninja` (with `-Werror`) → `ctest` → the clang-tidy gate → `sanitize-address`.
 - The clang-format gate runs first, because it needs no build. It exists because the pre-commit hook does not gate anything: it lives in the clone and only after `pre-commit install` (one call installs the commit and the push hooks), and the drift of [#63](https://github.com/schneeregenflocke/decade/issues/63) grew in a clone that had never run it.
 - `sanitize-address` builds the tree a second time, instrumented; with the clang job, one CI run compiles the project three times. `sanitize-memory` deliberately does not run in CI: it breaks off on the uninstrumented libstdc++ and gtest and stays a local diagnostic tool.
 
 #### Reading the CI status
 
-[The run list in the browser](https://forgejo.blem.ch/github-mirror/decade/actions) needs an Authelia session; the API needs a token, and **without one it answers 404 rather than 401** — a repo you may not see does not exist. The token sits in OpenBao under `secret/forgejo`; where it comes from and which scopes it carries stands in the [forgejo README](https://github.com/schneeregenflocke/docker-stacks/blob/main/forgejo/README.md), the login in the [openbao role README](https://github.com/schneeregenflocke/ansible-project/blob/main/collections/ansible_collections/schneeregenflocke/homelab/roles/openbao/README.md). Both need the WireGuard link — OpenBao hangs in the tunnel.
+[The run list in the browser](https://forgejo.blem.ch/github-mirror/decade/actions) needs an Authelia session. The API needs a token and the tunnel address: under `forgejo.blem.ch` Authelia answers with a 302 to its login page, token or not. The token sits in OpenBao under `secret/api/forgejo`, field `token`; where it comes from and which scopes it carries stands in the [forgejo README](https://github.com/schneeregenflocke/stacks/blob/main/forgejo/README.md), the login in the [openbao role README](https://github.com/schneeregenflocke/ansible-project/blob/main/collections/ansible_collections/schneeregenflocke/homelab/roles/openbao/README.md). Both need the WireGuard link.
 
 ```bash
-export BAO_ADDR=http://10.0.0.3:8200
-bao login -method=oidc role=default
-FJ=$(bao kv get -mount=secret -field=admin_token forgejo)
+export BAO_ADDR=http://10.0.0.6:8200
+FJ=$(bao kv get -mount=secret -field=token api/forgejo)
 
 # the last ten runs, one line each
 curl -s -H "Authorization: token $FJ" \
-  "https://forgejo.blem.ch/api/v1/repos/github-mirror/decade/actions/tasks?page=1&limit=10" \
+  "http://10.0.0.1:3000/api/v1/repos/github-mirror/decade/actions/tasks?page=1&limit=10" \
   | jq -r '.workflow_runs[] | "\(.run_started_at)  \(.name)  \(.status)"'
 ```
 
-`name` is the **job** name, so one push yields two runs, `gcc` and `clang` — a green `gcc` beside a red `clang` is the normal shape of a clang-only finding, not a flake. `status` carries the outcome (`success`, `failure`, `cancelled`, `running`); `conclusion` stays `null` in Forgejo 15 and is not the field to read. `?status=failure` shortens the list to what is worth looking at.
+`name` is the **job** name, so one push yields two runs, `gcc` and `clang` — a green `gcc` beside a red `clang` is the normal shape of a clang-only finding, not a flake. `status` carries the outcome (`success`, `failure`, `cancelled`, `running`). `?status=failure` shortens the list to what is worth looking at.
 
 The job log stays out of reach of the API — it sits zstd-compressed in the data volume, keyed by the task ID from the call above:
 
 ```bash
-ssh homelab 'docker exec forgejo sh -c "cat /data/gitea/actions_log/github-mirror/decade/<hash-prefix>/<task-id>.log.zst"' | zstd -d | less
+ssh rpi4 'docker exec forgejo sh -c "cat /data/gitea/actions_log/github-mirror/decade/<hash-prefix>/<task-id>.log.zst"' | zstd -d | less
 ```
 
-The `<hash-prefix>` is no hash but the task ID in hex, so task 86 lies in `56/86.log.zst`. A finished job ends its log with `🏁 Job succeeded`, which is the outcome without any API at all.
+The `<hash-prefix>` is no hash but the last byte of the task ID in hex (`printf '%02x' $((id % 256))`), so task 917 lies in `95/917.log.zst`. A finished job ends its log with `🏁 Job succeeded`, which is the outcome without any API at all.
 
-**Without the token** two more sources answer, because the runner runs on this laptop. `docker logs forgejo-runner-ci` writes one line per task it picks up, and `docker ps` names the job in the container it starts — `…TASK-87_…_JOB-clang` says which compiler is running right now. The outcome of every job stands in the Forgejo database:
+**Without the token** two more sources answer, because the runner runs on this laptop. `docker logs forgejo-runner-shared-laptop-omen` writes one line per task it picks up, and `docker ps` names the job in the container it starts — `…TASK-87_…_JOB-clang` says which compiler is running right now. The outcome of every job stands in the Forgejo database:
 
 ```bash
-ssh homelab 'docker exec forgejo-postgres psql -U forgejo -d forgejo \
+ssh rpi4 'docker exec forgejo-postgres psql -U forgejo -d forgejo \
   -c "select id, name, status, started, stopped from action_run_job order by id desc limit 6"'
 ```
 
