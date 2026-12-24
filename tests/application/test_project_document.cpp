@@ -10,6 +10,7 @@
 #include "application/project_document.hpp"
 #include "domain/csv_import_options.hpp"
 #include "domain/date_format.hpp"
+#include "domain/font_config.hpp"
 #include "domain/page_setup_config.hpp"
 #include "domain/title_config.hpp"
 
@@ -32,7 +33,7 @@ std::string TempFilePath(const std::string& name) {
 
 // Records the burst bracket together with the store publishes it encloses, in
 // the order they arrive. That order is the whole point: a consumer may only
-// see the six stores inside one open bracket.
+// see the stores inside one open bracket.
 struct BurstRecorder {
   std::vector<std::string> events;
 
@@ -53,6 +54,9 @@ struct BurstRecorder {
         &bus.page_setup, &domain::PageSetupTopic::Published,
         [this](const PageSetupConfig&) { events.emplace_back("store"); });
     QObject::connect(
+        &bus.font_config, &domain::FontConfigTopic::Published,
+        [this](const FontConfig&) { events.emplace_back("store"); });
+    QObject::connect(
         &bus.title_config, &domain::TitleConfigTopic::Published,
         [this](const TitleConfig&) { events.emplace_back("store"); });
     QObject::connect(
@@ -61,6 +65,9 @@ struct BurstRecorder {
     QObject::connect(
         &bus.calendar_config, &domain::CalendarConfigTopic::Published,
         [this](const CalendarConfig&) { events.emplace_back("store"); });
+    QObject::connect(
+        &bus.png_export_config, &domain::PngExportConfigTopic::Published,
+        [this](const PngExportConfig&) { events.emplace_back("store"); });
   }
 
   [[nodiscard]] bool EveryStoreInsideOneBracket() const {
@@ -130,6 +137,25 @@ TEST(ProjectDocumentTest, FailedLoadKeepsFilePath) {
 
   EXPECT_TRUE(recorder.published.empty());
   EXPECT_EQ(document.FilePath(), path);
+}
+
+// Otherwise the font of the project open before would stay.
+TEST(ProjectDocumentTest, AProjectWithoutAFontTakesTheDefault) {
+  EventBus bus;
+  LocaleDateFormatter formatter("de_CH");
+  FontConfig desktop_font;
+  desktop_font.SetFamily("Lato");
+  application::ProjectDocument document(bus, formatter, desktop_font);
+  FontConfig chosen;
+  chosen.SetFamily("Nimbus Roman");
+  document.FontConfiguration().ReceiveFontConfig(chosen);
+  const std::string path = TempFilePath("decade_document_no_font.json");
+  std::ofstream(path) << R"({"format_version": 1,
+                             "page_setup": {"size": [297, 210]}})";
+
+  ASSERT_EQ(document.LoadProject(path), std::nullopt);
+
+  EXPECT_EQ(document.FontConfiguration().Get(), desktop_font);
 }
 
 TEST(ProjectDocumentTest, FreshDocumentHasNoFilePath) {
@@ -372,6 +398,14 @@ TEST_F(UnsavedChangesTest, AnEditIsOneUntilItIsTakenBack) {
 
   SetTitle("One");
   EXPECT_FALSE(document().HasUnsavedChanges());
+}
+
+TEST_F(UnsavedChangesTest, AnotherFontIsOne) {
+  FontConfig font = document().FontConfiguration().Get();
+  font.SetSizePoints(font.SizePoints() + 1.0F);
+  document().FontConfiguration().ReceiveFontConfig(font);
+
+  EXPECT_TRUE(document().HasUnsavedChanges());
 }
 
 TEST_F(UnsavedChangesTest, SavingEndsThem) {

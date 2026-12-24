@@ -19,6 +19,7 @@
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_period.hpp"
+#include "../../domain/font_config.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/png_export_config.hpp"
 #include "../../domain/shape_configuration.hpp"
@@ -72,6 +73,16 @@ Date RequireDate(const QJsonObject& object, QLatin1StringView key) {
                                    "\" is not a date");
   }
   return date;
+}
+
+FontSlant FontSlantFromNumber(int number) {
+  for (const FontSlant slant :
+       {FontSlant::kUpright, FontSlant::kItalic, FontSlant::kOblique}) {
+    if (static_cast<int>(slant) == number) {
+      return slant;
+    }
+  }
+  throw json_fields::FormatError("\"slant\" is not 0, 1 or 2");
 }
 
 }  // namespace
@@ -143,6 +154,26 @@ void FromJson(const QJsonObject& object, PngExportConfig& config) {
   config.SetMsaaSamples(
       ReadInt(object, "msaa_samples"_L1, config.MsaaSamples()));
   config.SetFilePath(ReadString(object, "file_path"_L1, config.FilePath()));
+}
+
+QJsonObject ToJson(const FontConfig& config) {
+  return {
+      {"family"_L1, QString::fromStdString(config.Family())},
+      {"style_name"_L1, QString::fromStdString(config.StyleName())},
+      {"weight"_L1, config.Weight()},
+      {"slant"_L1, static_cast<int>(config.Slant())},
+      {"size_points"_L1, FloatToJson(config.SizePoints())},
+  };
+}
+
+void FromJson(const QJsonObject& object, FontConfig& config) {
+  config.SetFamily(ReadString(object, "family"_L1, config.Family()));
+  config.SetStyleName(ReadString(object, "style_name"_L1, config.StyleName()));
+  config.SetWeight(ReadInt(object, "weight"_L1, config.Weight()));
+  config.SetSlant(FontSlantFromNumber(
+      ReadInt(object, "slant"_L1, static_cast<int>(config.Slant()))));
+  config.SetSizePoints(
+      ReadFloat(object, "size_points"_L1, config.SizePoints()));
 }
 
 QJsonObject ToJson(const TitleConfig& config) {

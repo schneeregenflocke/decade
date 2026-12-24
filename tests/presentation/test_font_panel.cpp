@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <QtCore/QObject>
 #include <QtGui/QFont>
 #include <QtWidgets/QPushButton>
 
@@ -21,13 +22,7 @@ FontConfig BoldItalic() {
 }  // namespace
 
 TEST(FontPanelTest, AFontSurvivesTheWayThroughTheDialogue) {
-  const FontConfig back = FontConfigFrom(QFontFrom(BoldItalic()));
-
-  EXPECT_EQ(back.Family(), "Nimbus Roman");
-  EXPECT_EQ(back.StyleName(), "Bold Italic");
-  EXPECT_EQ(back.Weight(), 700);
-  EXPECT_EQ(back.Slant(), FontSlant::kItalic);
-  EXPECT_EQ(back.SizePoints(), 12.5F);
+  EXPECT_EQ(FontConfigFrom(QFontFrom(BoldItalic())), BoldItalic());
 }
 
 TEST(FontPanelTest, AFontSizedInPixelsHasASizeInPoints) {
@@ -37,11 +32,17 @@ TEST(FontPanelTest, AFontSizedInPixelsHasASizeInPoints) {
   EXPECT_GT(FontConfigFrom(font).SizePoints(), 0.0F);
 }
 
-TEST(FontPanelTest, TheButtonShowsAReceivedFont) {
+TEST(FontPanelTest, TheButtonShowsAReceivedFontQuietly) {
   FontPanel panel(nullptr);
+  int edits = 0;
+  QObject::connect(&panel, &FontPanel::FontConfigEdited,
+                   [&edits](const FontConfig&) { ++edits; });
+
   panel.ReceiveFontConfig(BoldItalic());
+
+  EXPECT_EQ(edits, 0);
 
   const auto* button = panel.findChild<QPushButton*>();
   ASSERT_NE(button, nullptr);
-  EXPECT_EQ(button->text(), "Nimbus Roman 12.5");
+  EXPECT_EQ(button->text(), "Nimbus Roman Bold Italic 12.5");
 }

@@ -34,12 +34,8 @@ class FontPanel : public QWidget {
 
   void ReceiveFontConfig(const FontConfig& font_config);
 
-  [[nodiscard]] const FontConfig& GetFontConfig() const;
-
  signals:
-  // The font the user picked. It has no store, so the binder puts it onto the
-  // topic itself.
-  void FontConfigChosen(const FontConfig& font_config);
+  void FontConfigEdited(const FontConfig& font_config);
 
  private:
   // Qt carries no inline font picker, only the modal dialogue — so the button

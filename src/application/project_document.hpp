@@ -11,6 +11,8 @@
 #include "../domain/date_category_store.hpp"
 #include "../domain/date_entry_store.hpp"
 #include "../domain/date_format.hpp"
+#include "../domain/font_config.hpp"
+#include "../domain/font_config_store.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/project_content.hpp"
@@ -27,8 +29,9 @@ namespace application {
 // because it holds for a project without a window too.
 class ProjectDocument {
  public:
-  explicit ProjectDocument(EventBus& bus,
-                           LocaleDateFormatter& locale_date_formatter);
+  // `default_font` is the font of a new project, and of a file that names none.
+  ProjectDocument(EventBus& bus, LocaleDateFormatter& locale_date_formatter,
+                  FontConfig default_font = {});
 
   ~ProjectDocument() = default;
   ProjectDocument(const ProjectDocument&) = delete;
@@ -72,6 +75,7 @@ class ProjectDocument {
   [[nodiscard]] DateCategoryStore& DateCategories();
   [[nodiscard]] DateEntryStore& DateEntries();
   [[nodiscard]] PageSetupStore& PageSetup();
+  [[nodiscard]] FontConfigStore& FontConfiguration();
   [[nodiscard]] TitleConfigStore& TitleConfiguration();
   [[nodiscard]] ShapeConfigurationStore& ShapeConfiguration();
   [[nodiscard]] CalendarConfigStore& CalendarConfiguration();
@@ -103,10 +107,12 @@ class ProjectDocument {
   bool published_unsaved_changes_{false};
   bool in_burst_{false};
   CsvImportOptions csv_import_options_;
+  FontConfig default_font_;
 
   DateCategoryStore date_categories_store_;
   DateEntryStore date_entry_store_;
   PageSetupStore page_setup_store_;
+  FontConfigStore font_config_store_;
   TitleConfigStore title_config_store_;
   ShapeConfigurationStore shape_configuration_store_;
   CalendarConfigStore calendar_configuration_store_;

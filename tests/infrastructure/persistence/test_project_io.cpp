@@ -110,6 +110,18 @@ TEST(ProjectIoTest, RoundTripKeepsThePngExportConfig) {
   EXPECT_EQ(content->png_export.FilePath(), "out/a.png");
 }
 
+TEST(ProjectIoTest, RoundTripKeepsTheFont) {
+  ProjectContent source;
+  source.font.SetFamily("Lato");
+  const std::string path = TempFilePath("decade_font.json");
+  ASSERT_EQ(WriteProject(path, source), std::nullopt);
+
+  const auto content = ReadProject(path);
+
+  ASSERT_TRUE(content.has_value()) << content.error();
+  EXPECT_EQ(content->font.Family(), "Lato");
+}
+
 // Whatever JSON a file holds, it is a project only when it says so: otherwise
 // any object would load as an empty project.
 TEST(ProjectIoTest, FilesOfAnotherFormatReportError) {
@@ -135,4 +147,17 @@ TEST(ProjectIoTest, AbsentSectionsReadAsDefaults) {
   EXPECT_TRUE(content->date_entries.empty());
   EXPECT_EQ(content->page_setup.Size()[0], 297.0F);
   EXPECT_EQ(content->png_export.Dpi(), PngExportConfig::kDefaultDpi);
+}
+
+TEST(ProjectIoTest, AFileWithoutAFontTakesTheGivenOne) {
+  const std::string path = TempFilePath("decade_no_font.json");
+  WriteFile(path, R"({"format_version": 1,
+                      "page_setup": {"size": [297, 210]}})");
+  FontConfig desktop_font;
+  desktop_font.SetFamily("Lato");
+
+  const auto content = ReadProject(path, desktop_font);
+
+  ASSERT_TRUE(content.has_value()) << content.error();
+  EXPECT_EQ(content->font, desktop_font);
 }

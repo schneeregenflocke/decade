@@ -48,7 +48,7 @@ FontConfig ApplicationFont(const FontLookup& font_lookup) {
 AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
                                RuntimeOptions options)
     : runtime_options_(std::move(options)),
-      document_(bus_, locale_date_formatter),
+      document_(bus_, locale_date_formatter, ApplicationFont(font_lookup_)),
       interaction_controller_(bus_.hovered, bus_.selected_nodes,
                               bus_.edit_requested),
       title_text_editor_(document_.TitleConfiguration(), bus_.text_edit),
@@ -78,7 +78,6 @@ AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
       return file.family;
     });
   });
-  window_->Font().ReceiveFontConfig(ApplicationFont(font_lookup_));
 
   startup_script_.RunBeforeGraphics(*window_);
 
@@ -95,10 +94,10 @@ bool AppComposition::StartupFailed() const { return startup_script_.Failed(); }
 
 void AppComposition::OnGraphicsReady() {
   try {
-    CalendarPage& calendar_page =
-        calendar_page_.emplace(window_->Canvas().Engine(), window_->Canvas(),
-                               font_lookup_, window_->Font().GetFontConfig(),
-                               bus_.scene_snapshot, bus_.calendar_metrics);
+    CalendarPage& calendar_page = calendar_page_.emplace(
+        window_->Canvas().Engine(), window_->Canvas(), font_lookup_,
+        document_.FontConfiguration().Get(), bus_.scene_snapshot,
+        bus_.calendar_metrics);
     wiring_.emplace(bus_, Components(calendar_page));
     startup_script_.RunAfterGraphics(*window_, calendar_page,
                                      title_text_editor_);
@@ -132,6 +131,7 @@ AppComponents AppComposition::Components(CalendarPage& calendar_page) {
       .date_categories_store = document_.DateCategories(),
       .date_entry_store = document_.DateEntries(),
       .page_setup_store = document_.PageSetup(),
+      .font_config_store = document_.FontConfiguration(),
       .title_config_store = document_.TitleConfiguration(),
       .shape_configuration_store = document_.ShapeConfiguration(),
       .calendar_configuration_store = document_.CalendarConfiguration(),

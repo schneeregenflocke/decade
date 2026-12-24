@@ -17,6 +17,8 @@
 #include "../domain/date_entry.hpp"
 #include "../domain/date_entry_store.hpp"
 #include "../domain/date_format.hpp"
+#include "../domain/font_config.hpp"
+#include "../domain/font_config_store.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/project_content.hpp"
@@ -49,14 +51,17 @@ std::string RejectedRowsNotice(const std::vector<int>& rows) {
 }  // namespace
 
 ProjectDocument::ProjectDocument(EventBus& bus,
-                                 LocaleDateFormatter& locale_date_formatter)
+                                 LocaleDateFormatter& locale_date_formatter,
+                                 FontConfig default_font)
     : locale_date_formatter_(locale_date_formatter),
       file_path_topic_(bus.project_file_path),
       state_burst_topic_(bus.state_burst),
       unsaved_changes_topic_(bus.unsaved_changes),
+      default_font_(std::move(default_font)),
       date_categories_store_(bus.date_categories),
       date_entry_store_(bus.date_entries),
       page_setup_store_(bus.page_setup),
+      font_config_store_(bus.font_config, default_font_),
       title_config_store_(bus.title_config),
       shape_configuration_store_(bus.shape_config_set),
       calendar_configuration_store_(bus.calendar_config),
@@ -67,10 +72,10 @@ ProjectDocument::ProjectDocument(EventBus& bus,
 }
 
 std::optional<std::string> ProjectDocument::LoadProject(std::string file_path) {
-  // Seven stores get filled one after another and every one of them publishes.
+  // The stores get filled one after another and every one of them publishes.
   // The bracket makes that one change for whoever rebuilds on it (#36).
   const StateBurst burst(state_burst_topic_);
-  const auto content = persistence::ReadProject(file_path);
+  const auto content = persistence::ReadProject(file_path, default_font_);
   if (!content) {
     return content.error();
   }
@@ -147,6 +152,10 @@ DateEntryStore& ProjectDocument::DateEntries() { return date_entry_store_; }
 
 PageSetupStore& ProjectDocument::PageSetup() { return page_setup_store_; }
 
+FontConfigStore& ProjectDocument::FontConfiguration() {
+  return font_config_store_;
+}
+
 TitleConfigStore& ProjectDocument::TitleConfiguration() {
   return title_config_store_;
 }
@@ -168,6 +177,7 @@ ProjectContent ProjectDocument::Content() const {
       .date_categories = date_categories_store_.Get().Items(),
       .date_entries = date_entry_store_.Get().Items(),
       .page_setup = page_setup_store_.Get(),
+      .font = font_config_store_.Get(),
       .title = title_config_store_.Get(),
       .shapes = shape_configuration_store_.Get(),
       .calendar = calendar_configuration_store_.Get(),
@@ -181,6 +191,7 @@ void ProjectDocument::Adopt(const ProjectContent& content) {
   date_categories_store_.ReceiveDateCategories(content.date_categories);
   date_entry_store_.ReceiveDateEntries(content.date_entries);
   page_setup_store_.ReceivePageSetup(content.page_setup);
+  font_config_store_.ReceiveFontConfig(content.font);
   title_config_store_.ReceiveTitleConfig(content.title);
   shape_configuration_store_.ReceiveShapeConfigSet(content.shapes);
   calendar_configuration_store_.ReceiveCalendarConfig(content.calendar);
@@ -214,6 +225,8 @@ void ProjectDocument::FollowChanges(EventBus& bus) {
   QObject::connect(&bus.date_entries, &domain::DateEntriesTopic::Published,
                    &connection_scope_, follow);
   QObject::connect(&bus.page_setup, &domain::PageSetupTopic::Published,
+                   &connection_scope_, follow);
+  QObject::connect(&bus.font_config, &domain::FontConfigTopic::Published,
                    &connection_scope_, follow);
   QObject::connect(&bus.title_config, &domain::TitleConfigTopic::Published,
                    &connection_scope_, follow);

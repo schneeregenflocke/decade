@@ -16,6 +16,7 @@
 #include "domain/date_category.hpp"
 #include "domain/date_entry.hpp"
 #include "domain/date_period.hpp"
+#include "domain/font_config.hpp"
 #include "domain/page_setup_config.hpp"
 #include "domain/png_export_config.hpp"
 #include "domain/shape_configuration.hpp"
@@ -84,6 +85,27 @@ TEST(ValueSerializationTest, PageSetupConfigRoundTrip) {
   EXPECT_EQ(loaded.Size(), config.Size());
   EXPECT_EQ(loaded.Margins(), config.Margins());
   EXPECT_EQ(loaded.Orientation(), 1);
+}
+
+TEST(ValueSerializationTest, FontConfigRoundTrip) {
+  FontConfig config;
+  config.SetFamily("Größe");
+  config.SetStyleName("Condensed SemiBold Italic");
+  config.SetWeight(600);
+  config.SetSlant(FontSlant::kItalic);
+  config.SetSizePoints(12.5F);
+
+  const auto loaded = RoundTrip(config);
+
+  EXPECT_EQ(loaded.Family(), "Größe");
+  EXPECT_EQ(loaded.StyleName(), "Condensed SemiBold Italic");
+  EXPECT_EQ(loaded.Weight(), 600);
+  EXPECT_EQ(loaded.Slant(), FontSlant::kItalic);
+  EXPECT_EQ(loaded.SizePoints(), 12.5F);
+}
+
+TEST(ValueSerializationTest, AnUnknownSlantIsRefused) {
+  EXPECT_THROW(Read<FontConfig>(R"({"slant": 3})"), FormatError);
 }
 
 TEST(ValueSerializationTest, TitleConfigRoundTrip) {

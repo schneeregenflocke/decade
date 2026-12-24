@@ -6,6 +6,7 @@
 #include "calendar_config.hpp"
 #include "date_category.hpp"
 #include "date_entry.hpp"
+#include "font_config.hpp"
 #include "page_setup_config.hpp"
 #include "png_export_config.hpp"
 #include "shape_configuration.hpp"
@@ -16,6 +17,7 @@ struct ProjectContent {
   std::vector<DateCategory> date_categories;
   std::vector<DateEntry> date_entries;
   PageSetupConfig page_setup;
+  FontConfig font;
   TitleConfig title;
   ShapeConfigSet shapes;
   CalendarConfig calendar;

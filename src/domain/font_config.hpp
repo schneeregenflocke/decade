@@ -38,6 +38,8 @@ class FontConfig {
 
   [[nodiscard]] float SizeMillimetres() const;
 
+  friend bool operator==(const FontConfig&, const FontConfig&) = default;
+
  private:
   static constexpr int kRegularWeight = 400;
   static constexpr float kDefaultSizePoints = 10.0F;

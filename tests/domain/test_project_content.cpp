@@ -28,6 +28,7 @@ TEST(ProjectContentTest, EveryPartCounts) {
       [](ProjectContent& content) {
         content.page_setup.SetMargins({1.0F, 2.0F, 3.0F, 4.0F});
       },
+      [](ProjectContent& content) { content.font.SetFamily("Lato"); },
       [](ProjectContent& content) { content.title.SetTitleText("Plan"); },
       [](ProjectContent& content) { content.shapes.SyncToDateCategories(1); },
       [](ProjectContent& content) {

@@ -11,6 +11,7 @@
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QWidget>
+#include <string>
 #include <utility>
 
 #include "../domain/font_config.hpp"
@@ -91,8 +92,6 @@ void FontPanel::ReceiveFontConfig(const FontConfig& font_config) {
   RefreshButtonLabel();
 }
 
-const FontConfig& FontPanel::GetFontConfig() const { return font_config_; }
-
 void FontPanel::ChooseFont() {
   bool accepted = false;
   const QFont chosen = QFontDialog::getFont(&accepted, QFontFrom(font_config_),
@@ -108,12 +107,15 @@ void FontPanel::ChooseFont() {
       return;
     }
   }
-  ReceiveFontConfig(font_config);
-  emit FontConfigChosen(font_config_);
+  emit FontConfigEdited(font_config);
 }
 
 void FontPanel::RefreshButtonLabel() {
+  std::string name = font_config_.Family();
+  if (!font_config_.StyleName().empty()) {
+    name += " " + font_config_.StyleName();
+  }
   font_button_->setText(QString("%1 %2")
-                            .arg(QString::fromStdString(font_config_.Family()))
+                            .arg(QString::fromStdString(name))
                             .arg(font_config_.SizePoints()));
 }

@@ -15,6 +15,7 @@
 
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
+#include "../../domain/font_config.hpp"
 #include "../../domain/project_content.hpp"
 #include "file_access.hpp"
 #include "json_fields.hpp"
@@ -57,7 +58,7 @@ void ReadSection(const QJsonObject& project, QLatin1StringView key,
 }  // namespace
 
 std::expected<ProjectContent, std::string> ReadProject(
-    const std::string& file_path) {
+    const std::string& file_path, const FontConfig& default_font) {
   const auto file = ReadFile(file_path);
   if (!file) {
     return std::unexpected(file.error());
@@ -66,10 +67,12 @@ std::expected<ProjectContent, std::string> ReadProject(
   try {
     const QJsonObject project = ParseProject(*file);
     ProjectContent content;
+    content.font = default_font;
     content.date_categories =
         ReadValues<DateCategory>(project, "date_categories"_L1);
     content.date_entries = ReadValues<DateEntry>(project, "date_entries"_L1);
     ReadSection(project, "page_setup"_L1, content.page_setup);
+    ReadSection(project, "font"_L1, content.font);
     ReadSection(project, "title"_L1, content.title);
     ReadSection(project, "shapes"_L1, content.shapes);
     ReadSection(project, "calendar"_L1, content.calendar);
@@ -88,6 +91,7 @@ std::optional<std::string> WriteProject(const std::string& file_path,
       {"date_categories"_L1, ToJson(content.date_categories)},
       {"date_entries"_L1, ToJson(content.date_entries)},
       {"page_setup"_L1, ToJson(content.page_setup)},
+      {"font"_L1, ToJson(content.font)},
       {"title"_L1, ToJson(content.title)},
       {"shapes"_L1, ToJson(content.shapes)},
       {"calendar"_L1, ToJson(content.calendar)},

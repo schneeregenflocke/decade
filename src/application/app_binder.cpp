@@ -9,6 +9,7 @@
 #include "../domain/calendar_config_store.hpp"
 #include "../domain/date_category_store.hpp"
 #include "../domain/date_entry_store.hpp"
+#include "../domain/font_config_store.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/shape_configuration_store.hpp"
@@ -115,13 +116,12 @@ void BindProjectState(QObject& scope, EventBus& bus,
           components.main_window, &MainWindow::ReceiveUnsavedChanges);
 }
 
-// The font has no store — the panel value goes straight onto the topic and from
-// there to the renderer. Should the font ever get saved with the project, a
-// FontStore steps into the same place as with the other topics.
 void BindFont(QObject& scope, EventBus& bus, const AppComponents& components) {
-  Connect(scope, components.font_panel, &FontPanel::FontConfigChosen,
-          bus.font_config, &domain::FontConfigTopic::Publish);
+  Connect(scope, components.font_panel, &FontPanel::FontConfigEdited,
+          components.font_config_store, &FontConfigStore::ReceiveFontConfig);
 
+  Connect(scope, bus.font_config, &domain::FontConfigTopic::Published,
+          components.font_panel, &FontPanel::ReceiveFontConfig);
   Connect(scope, bus.font_config, &domain::FontConfigTopic::Published,
           components.calendar_page, &CalendarPage::ReceiveFont);
 }
@@ -358,11 +358,12 @@ void ReleaseCallbacks(const CallbackTargets& targets) {
 }
 
 void SendInitialValues(EventBus& bus, const AppComponents& components) {
-  // Six producers in a row, one rebuild at the end (#36).
+  // One rebuild at the end, not one per producer (#36).
   const application::StateBurst burst(bus.state_burst);
   components.shape_configuration_store.SendShapeConfigSet();
   components.date_categories_store.SendDefaultValues();
   components.page_setup_panel.SendDefaultValues();
+  components.font_config_store.SendFontConfig();
   components.title_setup_panel.SendDefaultValues();
   components.calendar_configuration_store.SendCalendarConfig();
   components.png_export_config_store.SendPngExportConfig();

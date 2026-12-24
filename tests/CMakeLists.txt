@@ -8,6 +8,7 @@ add_executable(decade_tests
 	domain/test_date_format.cpp
 	domain/test_reentry_guard.cpp
 	domain/test_date_category_store.cpp
+	domain/test_font_config_store.cpp
 	domain/test_page_setup_store.cpp
 	domain/test_png_export_config.cpp
 	domain/test_project_content.cpp

@@ -37,6 +37,7 @@ struct AppComponents {
   DateCategoryStore& date_categories_store;
   DateEntryStore& date_entry_store;
   PageSetupStore& page_setup_store;
+  FontConfigStore& font_config_store;
   TitleConfigStore& title_config_store;
   ShapeConfigurationStore& shape_configuration_store;
   CalendarConfigStore& calendar_configuration_store;
