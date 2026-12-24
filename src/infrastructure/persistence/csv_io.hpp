@@ -4,9 +4,11 @@
 // CSV import/export for date entries (Infrastructure).
 //
 // CSV files are user-facing data: each row is "from,to" with the to-date
-// inclusive, formatted in the formatter's locale. Like the date table, this is
-// a boundary where the inclusive user form is converted to the internal
-// half-open period (PeriodFromInclusiveDates on read, Last() on write).
+// inclusive, formatted in the formatter's locale. Reading also takes a
+// semicolon or a tab as the separator and ISO-8601 dates, which other programs
+// write. Like the date table, this is a boundary where the inclusive user form
+// is converted to the internal half-open period (PeriodFromInclusiveDates on
+// read, Last() on write).
 
 #include <expected>
 #include <optional>

@@ -111,6 +111,56 @@ TEST(CsvIoTest, SpreadsheetSpellingsRead) {
   EXPECT_EQ(read->entries[2].GetDateInterval().LengthDays(), 1);
 }
 
+TEST(CsvIoTest, TheFileSettlesItsSeparator) {
+  for (const std::string separator : {",", ";", "\t"}) {
+    const std::string path = TempCsvPath("decade_separator.csv");
+    WriteFile(path, "01.01.2022\n23.09.1998" + separator + "24.11.1998\n\"" +
+                        "05.01.2022\"" + separator + " 07.01.2022" + separator +
+                        "\"a, b; c\"\n");
+
+    auto formatter = MakeFormatter();
+    const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+
+    ASSERT_TRUE(read.has_value());
+    EXPECT_TRUE(read->rejected_rows.empty()) << separator;
+    ASSERT_EQ(read->entries.size(), 3U) << separator;
+    EXPECT_EQ(read->entries[1].GetDateInterval().LengthDays(), 63);
+    EXPECT_EQ(read->entries[2].GetDateInterval().LengthDays(), 3);
+  }
+}
+
+TEST(CsvIoTest, ASeparatorInsideQuotesDoesNotCount) {
+  const std::string path = TempCsvPath("decade_quoted_separator.csv");
+  WriteFile(path,
+            "\"from, or since\";to\n"
+            "23.09.1998;24.11.1998\n");
+
+  auto formatter = MakeFormatter();
+  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+
+  ASSERT_TRUE(read.has_value());
+  EXPECT_EQ(read->entries.size(), 1U);
+  EXPECT_EQ(read->rejected_rows, (std::vector<int>{1}));
+}
+
+TEST(CsvIoTest, IsoDatesReadInEveryLocale) {
+  const std::string path = TempCsvPath("decade_iso.csv");
+  WriteFile(path, "1998-09-23,1998-11-24\n1998-02-30,1998-11-24\n");
+
+  for (const char* locale : {"de_CH", "en_US", "en_GB", "sv_SE"}) {
+    LocaleDateFormatter formatter(locale);
+    const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+
+    ASSERT_TRUE(read.has_value());
+    ASSERT_EQ(read->entries.size(), 1U) << locale;
+    EXPECT_EQ(
+        read->entries[0].GetDateInterval(),
+        DatePeriod(Date::FromYmd(1998, 9, 23), Date::FromYmd(1998, 11, 25)))
+        << locale;
+    EXPECT_EQ(read->rejected_rows, (std::vector<int>{2})) << locale;
+  }
+}
+
 TEST(CsvIoTest, BlankLinesAreSkipped) {
   const std::string path = TempCsvPath("decade_blank_lines.csv");
   // A leading blank line and blank lines between rows are not entries.
