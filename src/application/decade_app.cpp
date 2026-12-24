@@ -28,14 +28,15 @@ namespace {
 // nothing on stdout and puts on stderr only what the user has to act on. Qt
 // speaks up through qDebug and qInfo about matters that are diagnosis, not
 // news, so those stay silent unless the switch is on. A warning is never
-// swallowed — it is the category that means "act".
-void MessageHandler(QtMsgType type, const QMessageLogContext& /*unused*/,
+// swallowed — it is the type that means "act". Qt's format puts the logging
+// category in front, which names the plugin that speaks.
+void MessageHandler(QtMsgType type, const QMessageLogContext& context,
                     const QString& message) {
   if ((type == QtDebugMsg || type == QtInfoMsg) &&
       !decade_debug::LogEnabled()) {
     return;
   }
-  std::cerr << message.toStdString() << '\n';
+  std::cerr << qFormatLogMessage(type, context, message).toStdString() << '\n';
 }
 
 }  // namespace
