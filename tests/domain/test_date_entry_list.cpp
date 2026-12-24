@@ -180,9 +180,7 @@ TEST(DateEntryListCharacterisation, CategoryBeyondTheLastOneFallsToZero) {
 
 // A project file carries the category number unchecked, so a negative one
 // arrives just as a too-large one does. Both ends fall back to category 0
-// (#26); before the fix the negative one walked through and reached
-// category_nodes.at(current_category) in calendar_section_builders.hpp as a
-// huge size_t, throwing std::out_of_range that nobody catches.
+// (#26).
 TEST(DateEntryListCharacterisation, NegativeCategoryFallsToZero) {
   DateEntryList list;
   list.AssignDateCategories(MakeCategories(2));
@@ -195,9 +193,7 @@ TEST(DateEntryListCharacterisation, NegativeCategoryFallsToZero) {
 // Deleting a category re-clamps what is already stored — the second half of #26
 // and the path a user actually walks: the categories panel deletes a row, the
 // bus carries the shrunk list to DateEntryStore and DateEntryBars, and both
-// hold entries pointing at the category that just went. The scene builder sizes
-// category_nodes by the new category count, so a stale index took the rebuild
-// down.
+// hold entries pointing at the category that just went.
 TEST(DateEntryListCharacterisation, DeletingACategoryReclampsStoredEntries) {
   DateEntryList list;
   list.AssignDateCategories(MakeCategories(4));

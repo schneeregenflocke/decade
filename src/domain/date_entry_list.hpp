@@ -21,9 +21,7 @@ class DateEntryList {
   void Assign(const std::vector<DateEntry>& incoming_date_entries);
 
   // Changing the categories re-clamps the stored entries: deleting a category
-  // must not leave an entry pointing at it. The scene builder addresses its
-  // category nodes by that index (`category_nodes.at(...)`), so a stale one
-  // takes the whole rebuild down.
+  // must not leave an entry pointing at it.
   void AssignDateCategories(
       const std::vector<DateCategory>& incoming_date_categories);
 
