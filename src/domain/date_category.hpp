@@ -28,6 +28,10 @@ class DateCategory {
   [[nodiscard]] std::uint64_t Id() const;
   void SetId(std::uint64_t id);
 
+  // The same category to a reader and in the project file. The id tells
+  // nothing about it: it belongs to the session.
+  friend bool operator==(const DateCategory& left, const DateCategory& right);
+
  private:
   std::uint64_t id_{kNoId};
   int number_{0};

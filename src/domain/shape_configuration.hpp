@@ -65,7 +65,8 @@ class ShapeConfiguration {
 
   [[nodiscard]] glm::vec4 FillColorDisabled() const;
 
-  bool operator==(std::string_view compare) const;
+  friend bool operator==(const ShapeConfiguration&,
+                         const ShapeConfiguration&) = default;
 
  private:
   std::string key_;
@@ -155,6 +156,9 @@ class ShapeConfigSet {
   [[nodiscard]] std::vector<ShapeConfiguration>&
   MutableCategoryConfigurations();
 
+  friend bool operator==(const ShapeConfigSet&,
+                         const ShapeConfigSet&) = default;
+
  private:
   static constexpr std::string_view kCategoryKeyPrefix = "category_";
 
@@ -180,8 +184,9 @@ class ShapeConfigSet {
     for (auto* container :
          {&self.fixed_configurations_, &self.category_configurations_}) {
       const auto found = std::ranges::find_if(
-          *container,
-          [&](const ShapeConfiguration& config) { return config == key; });
+          *container, [&](const ShapeConfiguration& config) {
+            return config.Key() == key;
+          });
       if (found != container->end()) {
         return static_cast<Config*>(&*found);
       }

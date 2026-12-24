@@ -19,6 +19,8 @@ class DateEntry {
   [[nodiscard]] int GetCategory() const;
   void SetCategory(int category);
 
+  friend bool operator==(const DateEntry&, const DateEntry&) = default;
+
  private:
   DatePeriod date_interval_;
   DatePeriod date_inter_interval_;

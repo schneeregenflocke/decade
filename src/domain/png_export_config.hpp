@@ -27,6 +27,9 @@ class PngExportConfig {
   [[nodiscard]] std::string ResolvedFilePath(
       const std::string& project_file_path) const;
 
+  friend bool operator==(const PngExportConfig&,
+                         const PngExportConfig&) = default;
+
  private:
   int dpi_{kDefaultDpi};
   int msaa_samples_{kDefaultMsaaSamples};

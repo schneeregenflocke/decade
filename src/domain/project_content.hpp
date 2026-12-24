@@ -20,6 +20,9 @@ struct ProjectContent {
   ShapeConfigSet shapes;
   CalendarConfig calendar;
   PngExportConfig png_export;
+
+  friend bool operator==(const ProjectContent&,
+                         const ProjectContent&) = default;
 };
 
 #endif  // PROJECT_CONTENT_HPP

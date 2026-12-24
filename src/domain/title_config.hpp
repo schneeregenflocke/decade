@@ -23,6 +23,8 @@ class TitleConfig {
   [[nodiscard]] const glm::vec4& TextColor() const;
   void SetTextColor(const glm::vec4& value);
 
+  friend bool operator==(const TitleConfig&, const TitleConfig&) = default;
+
  private:
   static constexpr float kDefaultAreaHeight = 10.0F;
   static constexpr float kDefaultFontSizePoints = 28.0F;

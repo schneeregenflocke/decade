@@ -34,6 +34,8 @@ class CalendarSpan {
 
   [[nodiscard]] bool ShowsYear(int year) const;
 
+  friend bool operator==(const CalendarSpan&, const CalendarSpan&) = default;
+
  private:
   static constexpr int kDefaultStartYear = 2000;
   static constexpr int kDefaultEndYear = 2010;
@@ -64,6 +66,9 @@ class CalendarConfig : public CalendarSpan {
 
   [[nodiscard]] const CalendarSizing& Sizing() const;
   void SetSizing(const CalendarSizing& sizing);
+
+  friend bool operator==(const CalendarConfig&,
+                         const CalendarConfig&) = default;
 
  private:
   static constexpr float kProportionSmall = 25.0F;

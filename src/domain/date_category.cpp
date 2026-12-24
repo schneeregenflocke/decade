@@ -22,6 +22,10 @@ std::uint64_t DateCategory::Id() const { return id_; }
 
 void DateCategory::SetId(std::uint64_t id) { id_ = id; }
 
+bool operator==(const DateCategory& left, const DateCategory& right) {
+  return left.number_ == right.number_ && left.name_ == right.name_;
+}
+
 void DateCategories::Assign(
     const std::vector<DateCategory>& incoming_date_categories) {
   date_categories_ = incoming_date_categories;

@@ -72,10 +72,6 @@ glm::vec4 ShapeConfiguration::OutlineColorDisabled() const {
 
 glm::vec4 ShapeConfiguration::FillColorDisabled() const { return fill_color_; }
 
-bool ShapeConfiguration::operator==(std::string_view compare) const {
-  return Key() == compare;
-}
-
 ShapeConfigSet::ShapeConfigSet() : fixed_configurations_(BuildDefaults()) {}
 
 ShapeConfiguration ShapeConfigSet::GetShapeConfiguration(

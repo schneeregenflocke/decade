@@ -12,12 +12,16 @@ class CalendarSizing {
     float day;
     float row_labels;
     float legend_entry;
+
+    friend bool operator==(const Widths&, const Widths&) = default;
   };
 
   struct Heights {
     BandHeights parts;
     float column_labels;
     float legend;
+
+    friend bool operator==(const Heights&, const Heights&) = default;
   };
 
   [[nodiscard]] bool FixesWidth() const;
@@ -31,6 +35,9 @@ class CalendarSizing {
 
   [[nodiscard]] const Heights& FixedHeights() const;
   void SetFixedHeights(const Heights& heights);
+
+  friend bool operator==(const CalendarSizing&,
+                         const CalendarSizing&) = default;
 
  private:
   static constexpr float kDefaultDayWidth = 0.7F;

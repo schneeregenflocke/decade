@@ -20,6 +20,9 @@ class PageSetupConfig {
   void SetMargins(const std::array<float, 4>& margins);
   void SetOrientation(int orientation);
 
+  friend bool operator==(const PageSetupConfig&,
+                         const PageSetupConfig&) = default;
+
  private:
   std::array<float, 2> size_{};
   std::array<float, 4> margins_{};
