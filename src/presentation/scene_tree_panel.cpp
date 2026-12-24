@@ -71,10 +71,6 @@ void SceneTreePanel::ReceiveSceneSnapshot(const SceneNodeSnapshot& snapshot) {
   // highlighting the last selected path across rebuilds, so a spurious
   // "nothing selected" event here would wrongly clear it.
   rebuilding_ = true;
-  // Remember the selected nodes' stable paths so the rebuild can restore them.
-  // Without this the selection collapses on every rebuild, which happens after
-  // each state change, and would force the user to re-select afterwards.
-  const std::vector<std::string> previously_selected = SelectedPaths();
   tree_->setUpdatesEnabled(false);
   tree_->clear();
   node_details_.clear();
@@ -107,10 +103,10 @@ void SceneTreePanel::ReceiveSceneSnapshot(const SceneNodeSnapshot& snapshot) {
 
   tree_->expandAll();
 
-  // Restore the previous selection by path. Still under the rebuilding_ guard
+  // Clearing the tree dropped its selection. Still under the rebuilding_ guard
   // so setting it does not re-emit the selection (which the renderer already
   // tracks); the detail is refreshed explicitly below.
-  SelectItemsAt(previously_selected);
+  SelectItemsAt(selected_paths_);
 
   tree_->setUpdatesEnabled(true);
   rebuilding_ = false;
@@ -134,9 +130,10 @@ void SceneTreePanel::SelectNodeByPath(const std::string& path) {
 
 void SceneTreePanel::ReceiveSelectedNodes(
     const std::vector<std::string>& paths) {
-  if (tree_ == nullptr || paths == SelectedPaths()) {
+  if (tree_ == nullptr || paths == selected_paths_) {
     return;
   }
+  selected_paths_ = paths;
   {
     const domain::detail::ScopedReentryFlag guard(rebuilding_);
     SelectItemsAt(paths);
@@ -233,8 +230,9 @@ void SceneTreePanel::CallbackTreeSelectionChanged() {
   if (rebuilding_) {
     return;
   }
+  selected_paths_ = SelectedPaths();
   RefreshDetail();
-  emit SelectedNodesChanged(SelectedPaths());
+  emit SelectedNodesChanged(selected_paths_);
 }
 
 std::string SceneTreePanel::PathOf(const QTreeWidgetItem& item) {

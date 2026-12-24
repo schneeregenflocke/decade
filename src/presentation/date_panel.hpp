@@ -98,8 +98,11 @@ class DateTablePanel : public TablePanelBase {
   Date GetDateByCell(CellIndex cell);
 
   // The cell shows the category's name and holds its number beside it: a name
-  // may change or occur twice.
+  // may change or occur twice. A number without a category shows the default
+  // one, until the categories it belongs to arrive.
   void ShowCategory(int row, int number);
+
+  void KeepCategory(int row, int number);
 
   [[nodiscard]] int CategoryNumber(int row) const;
 

@@ -21,12 +21,15 @@ class DateEntryStore {
 
   void ReceiveDateEntries(const std::vector<DateEntry>& incoming_date_entries);
 
+  // Every entry stays with its category, whatever number that carries now; the
+  // entries of a deleted one fall to the default category.
   void ReceiveDateCategories(const std::vector<DateCategory>& date_categories);
 
   [[nodiscard]] const DateEntryList& Get() const;
 
  private:
   DateEntryList date_entries_;
+  DateCategories date_categories_;
   domain::DateEntriesTopic& topic_;
   bool emitting_{false};
 };

@@ -144,6 +144,9 @@ class SceneTreePanel : public QWidget {
   QPointer<QTreeWidget> detail_;
   std::unordered_map<std::string, NodeDetail> node_details_;
   ShapeConfigSet shape_config_set_;
+  // The selection as the last one to set it named it. A path may precede its
+  // node: the entries table selects new entries before the scene draws them.
+  std::vector<std::string> selected_paths_;
 
   bool rebuilding_{false};
 };

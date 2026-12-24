@@ -12,14 +12,14 @@
 
 void DateEntryBars::ReceiveDateEntries(
     const std::vector<DateEntry>& incoming_date_entries) {
-  date_entries_.Assign(incoming_date_entries);
-  ProcessBars();
-  ProcessCoveredDays();
+  received_date_entries_ = incoming_date_entries;
+  Process();
 }
 
 void DateEntryBars::ReceiveDateCategories(
     const std::vector<DateCategory>& date_categories) {
   date_entries_.AssignDateCategories(date_categories);
+  Process();
 }
 
 bool DateEntryBars::is_empty() const { return date_entries_.IsEmpty(); }
@@ -36,6 +36,12 @@ const Bar& DateEntryBars::GetBar(size_t index) const { return bars_[index]; }
 
 std::int64_t DateEntryBars::GetCoveredDays(size_t year_index) const {
   return covered_days_[year_index];
+}
+
+void DateEntryBars::Process() {
+  date_entries_.Assign(received_date_entries_);
+  ProcessBars();
+  ProcessCoveredDays();
 }
 
 void DateEntryBars::ProcessBars() {

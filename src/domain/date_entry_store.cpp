@@ -23,7 +23,16 @@ void DateEntryStore::ReceiveDateEntries(
 
 void DateEntryStore::ReceiveDateCategories(
     const std::vector<DateCategory>& date_categories) {
+  const DateCategories previous = date_categories_;
+  date_categories_.Assign(date_categories);
+
+  std::vector<DateEntry> date_entries = date_entries_.Items();
+  for (DateEntry& date_entry : date_entries) {
+    date_entry.SetCategory(
+        previous.NumberAfterEdit(date_entry.GetCategory(), date_categories_));
+  }
   date_entries_.AssignDateCategories(date_categories);
+  ReceiveDateEntries(date_entries);
 }
 
 const DateEntryList& DateEntryStore::Get() const { return date_entries_; }

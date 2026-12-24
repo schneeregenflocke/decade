@@ -106,3 +106,16 @@ TEST(SceneTreePanelTest, ARebuildKeepsTheSelection) {
   EXPECT_TRUE(shown.ItemNamed("entry 2")->isSelected());
   EXPECT_FALSE(shown.reported.has_value());
 }
+
+// The entries table selects a new entry before the scene has drawn it.
+TEST(SceneTreePanelTest, ASelectionMayPrecedeItsNode) {
+  ShownTree shown;
+  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 3"});
+
+  shown.panel.ReceiveSceneSnapshot(
+      Node("root", {Node("Date Bars", {Node("entry 1"), Node("entry 3")})}));
+
+  ASSERT_NE(shown.ItemNamed("entry 3"), nullptr);
+  EXPECT_TRUE(shown.ItemNamed("entry 3")->isSelected());
+  EXPECT_FALSE(shown.reported.has_value());
+}

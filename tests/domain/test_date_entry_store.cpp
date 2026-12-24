@@ -7,6 +7,7 @@
 
 #include "domain/date.hpp"
 #include "domain/date_category.hpp"
+#include "domain/date_category_store.hpp"
 #include "domain/date_entry.hpp"
 #include "domain/date_entry_bars.hpp"
 #include "domain/date_entry_store.hpp"
@@ -32,6 +33,20 @@ void SeedDefaultCategory(Holder& holder) {
   std::vector<DateCategory> categories;
   categories.emplace_back("Default");
   holder.ReceiveDateCategories(categories);
+}
+
+DateEntry EntryInCategory(int year, int category) {
+  DateEntry entry = MakeEntry(year, 1, 1, 1, 10);
+  entry.SetCategory(category);
+  return entry;
+}
+
+std::vector<int> CategoriesOf(const std::vector<DateEntry>& entries) {
+  std::vector<int> categories;
+  for (const DateEntry& entry : entries) {
+    categories.push_back(entry.GetCategory());
+  }
+  return categories;
 }
 
 }  // namespace
@@ -124,6 +139,52 @@ TEST(DateEntryStoreTest, ReentryGuardBlocksRecursiveReceive) {
   EXPECT_EQ(emissions, 1);
   ASSERT_EQ(store.Get().Items().size(), 1U);
   EXPECT_EQ(store.Get().Items()[0].GetDateInterval().Begin().Year(), 2030);
+}
+
+TEST(DateEntryStoreTest, EntriesStayWithTheirCategory) {
+  domain::DateCategoriesTopic categories_topic;
+  DateCategoryStore categories(categories_topic);
+  domain::DateEntriesTopic entries_topic;
+  DateEntryStore store(entries_topic);
+  QObject::connect(&categories_topic, &domain::DateCategoriesTopic::Published,
+                   [&](const std::vector<DateCategory>& published) {
+                     store.ReceiveDateCategories(published);
+                   });
+  std::vector<int> published_numbers;
+  QObject::connect(&entries_topic, &domain::DateEntriesTopic::Published,
+                   [&](const std::vector<DateEntry>& entries) {
+                     published_numbers = CategoriesOf(entries);
+                   });
+  categories.ReceiveDateCategories(
+      {DateCategory("Default"), DateCategory("Work"), DateCategory("Home")});
+  store.ReceiveDateEntries({EntryInCategory(2001, 0), EntryInCategory(2002, 1),
+                            EntryInCategory(2003, 2)});
+
+  std::vector<DateCategory> edited = categories.Get().Items();
+  edited.insert(edited.begin() + 1, DateCategory("New"));
+  categories.ReceiveDateCategories(edited);
+  EXPECT_EQ(published_numbers, (std::vector<int>{0, 2, 3}));
+
+  edited = categories.Get().Items();
+  edited.erase(edited.begin() + 2);
+  categories.ReceiveDateCategories(edited);
+  EXPECT_EQ(published_numbers, (std::vector<int>{0, 0, 2}));
+}
+
+// The page gets categories and entries one after the other; the bars must not
+// tell which came first.
+TEST(DateEntryBarsTest, CategoriesMayArriveAfterTheirEntries) {
+  const std::vector<DateEntry> entries{EntryInCategory(2001, 0),
+                                       EntryInCategory(2002, 2)};
+  DateEntryBars bars;
+  SeedDefaultCategory(bars);
+
+  bars.ReceiveDateEntries(entries);
+  EXPECT_EQ(bars.GetBar(1).GetCategory(), 0);
+  bars.ReceiveDateCategories(
+      {DateCategory("Default"), DateCategory("Work"), DateCategory("Home")});
+
+  EXPECT_EQ(bars.GetBar(1).GetCategory(), 2);
 }
 
 TEST(DateEntryBarsTest, ProducesOneBarPerIntervalWithinYear) {

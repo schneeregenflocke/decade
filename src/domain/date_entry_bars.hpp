@@ -13,7 +13,8 @@
 // A read model for the drawing: it holds the same prepared entry list and
 // derives from it the bars plus the days each year covers. It publishes
 // nothing — the calendar reads it directly, so it needs neither a topic nor a
-// re-entry guard.
+// re-entry guard. Entries and categories arrive one after the other, so it
+// keeps the entries as received: which of the two comes first does not matter.
 class DateEntryBars {
  public:
   void ReceiveDateEntries(const std::vector<DateEntry>& incoming_date_entries);
@@ -37,10 +38,13 @@ class DateEntryBars {
   [[nodiscard]] std::int64_t GetCoveredDays(size_t year_index) const;
 
  private:
+  void Process();
+
   void ProcessBars();
 
   void ProcessCoveredDays();
 
+  std::vector<DateEntry> received_date_entries_;
   DateEntryList date_entries_;
   std::vector<Bar> bars_;
   std::vector<std::int64_t> covered_days_;

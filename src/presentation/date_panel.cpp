@@ -118,13 +118,7 @@ void DateTablePanel::ReceiveDateEntries(
     SetCellText(row, ColumnIndex(Columns::number),
                 std::to_string(entry.GetNumber() + 1));
 
-    // Unknown categories fall back to the default category (0); the store
-    // resets them the same way on its side (ClampCategoriesToKnownRange).
-    int category = entry.GetCategory();
-    if (category > date_categories_.GetCategoryMax()) {
-      category = 0;
-    }
-    ShowCategory(row, category);
+    ShowCategory(row, entry.GetCategory());
 
     SetCellText(row, ColumnIndex(Columns::duration),
                 std::to_string(entry.GetDateInterval().LengthDays()));
@@ -149,11 +143,15 @@ void DateTablePanel::ReceiveDateCategories(
   {
     const domain::detail::ScopedReentryFlag guard(filling_);
     for (int row = 0; row < table()->rowCount(); ++row) {
-      ShowCategory(
-          row, previous.NumberAfterEdit(CategoryNumber(row), date_categories_));
+      if (RowHoldsPeriod(row)) {
+        // The store renumbers its entries and sends them, before or after this.
+        ShowCategory(row, CategoryNumber(row));
+      } else {
+        KeepCategory(row, previous.NumberAfterEdit(CategoryNumber(row),
+                                                   date_categories_));
+      }
     }
   }
-  SendDateEntries();
 
   const QSignalBlocker blocker(select_category_control_);
   select_category_control_->clear();
@@ -310,9 +308,16 @@ Date DateTablePanel::GetDateByCell(CellIndex cell) {
 }
 
 void DateTablePanel::ShowCategory(int row, int number) {
-  const int column = ColumnIndex(Columns::category);
-  SetCellText(row, column, date_categories_.GetName(number));
-  table()->item(row, column)->setData(kCategoryNumberRole, number);
+  const bool known = number >= 0 && number <= date_categories_.GetCategoryMax();
+  SetCellText(row, ColumnIndex(Columns::category),
+              date_categories_.GetName(known ? number : 0));
+  KeepCategory(row, number);
+}
+
+void DateTablePanel::KeepCategory(int row, int number) {
+  table()
+      ->item(row, ColumnIndex(Columns::category))
+      ->setData(kCategoryNumberRole, number);
 }
 
 int DateTablePanel::CategoryNumber(int row) const {
