@@ -11,13 +11,17 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "domain/date.hpp"
 #include "domain/date_category.hpp"
+#include "domain/date_category_store.hpp"
 #include "domain/date_entry.hpp"
+#include "domain/date_entry_store.hpp"
 #include "domain/date_format.hpp"
 #include "domain/date_period.hpp"
+#include "domain/state_topics.hpp"
 #include "presentation/date_panel.hpp"
 
 namespace {
@@ -87,6 +91,71 @@ class ShownEntries {
   DateTablePanel panel_{nullptr, date_format_};
 };
 
+DateEntry EntryInCategory(int year, int category) {
+  DateEntry entry = EntryInJanuary(year, 0);
+  entry.SetCategory(category);
+  return entry;
+}
+
+// The panel between the two stores, wired as the binder does it.
+class EntriesInCategories {
+ public:
+  EntriesInCategories() {
+    QObject::connect(&panel_, &DateTablePanel::DateEntriesEdited,
+                     [this](const std::vector<DateEntry>& entries) {
+                       entry_store_.ReceiveDateEntries(entries);
+                     });
+    QObject::connect(&entries_topic_, &domain::DateEntriesTopic::Published,
+                     [this](const std::vector<DateEntry>& entries) {
+                       panel_.ReceiveDateEntries(entries);
+                     });
+    QObject::connect(&categories_topic_,
+                     &domain::DateCategoriesTopic::Published,
+                     [this](const std::vector<DateCategory>& categories) {
+                       entry_store_.ReceiveDateCategories(categories);
+                       panel_.ReceiveDateCategories(categories);
+                     });
+    ReceiveCategories({"Default", "Work", "Home"});
+    entry_store_.ReceiveDateEntries({EntryInCategory(2001, 0),
+                                     EntryInCategory(2002, 1),
+                                     EntryInCategory(2003, 2)});
+  }
+
+  void ReceiveCategories(const std::vector<std::string>& names) {
+    category_store_.ReceiveDateCategories({names.begin(), names.end()});
+  }
+
+  void TypeFromDate(int row, const QString& text) {
+    Table().item(row, kFromColumn)->setText(text);
+  }
+
+  [[nodiscard]] QString ShownCategory(int row) {
+    return Table().item(row, kCategoryColumn)->text();
+  }
+
+  // The category of every entry in the store, in the order of the years.
+  [[nodiscard]] std::vector<int> Categories() const {
+    std::vector<int> categories;
+    for (const DateEntry& entry : entry_store_.Get().Items()) {
+      categories.push_back(entry.GetCategory());
+    }
+    return categories;
+  }
+
+ private:
+  static constexpr int kFromColumn = 0;
+  static constexpr int kCategoryColumn = 3;
+
+  QTableWidget& Table() { return *panel_.findChild<QTableWidget*>(); }
+
+  domain::DateEntriesTopic entries_topic_;
+  domain::DateCategoriesTopic categories_topic_;
+  DateEntryStore entry_store_{entries_topic_};
+  DateCategoryStore category_store_{categories_topic_};
+  LocaleDateFormatter date_format_{"de_CH"};
+  DateTablePanel panel_{nullptr, date_format_};
+};
+
 }  // namespace
 
 TEST(DateTablePanelSelectionTest, SelectedRowsReportTheirEntries) {
@@ -149,4 +218,40 @@ TEST(DateTablePanelSelectionTest, TickingTheSyncBoxReportsTheSelection) {
   shown.Click("Sync with calendar");
 
   EXPECT_EQ(shown.reported, Entries{2});
+}
+
+TEST(DateTablePanelCategoryTest, RenamingACategoryKeepsItsEntries) {
+  EntriesInCategories shown;
+
+  shown.ReceiveCategories({"Default", "Office", "Home"});
+
+  EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
+  EXPECT_EQ(shown.ShownCategory(1), "Office");
+}
+
+TEST(DateTablePanelCategoryTest, DeletingACategoryMovesItsEntriesToTheDefault) {
+  EntriesInCategories shown;
+
+  shown.ReceiveCategories({"Default", "Home"});
+
+  EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 0, 1}));
+  EXPECT_EQ(shown.ShownCategory(2), "Home");
+}
+
+TEST(DateTablePanelCategoryTest, EntriesOfEquallyNamedCategoriesStayApart) {
+  EntriesInCategories shown;
+
+  shown.ReceiveCategories({"Default", "Work", "Work"});
+
+  EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
+}
+
+TEST(DateTablePanelCategoryTest, ACorrectedDateFindsItsCategoryAgain) {
+  EntriesInCategories shown;
+
+  shown.TypeFromDate(1, "no date");
+  ASSERT_EQ(shown.Categories(), (std::vector<int>{0, 2}));
+  shown.TypeFromDate(1, "01.01.2002");
+
+  EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
 }

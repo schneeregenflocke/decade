@@ -21,6 +21,20 @@ std::vector<DateCategory> MakeCategories(
   return categories;
 }
 
+// What the numbers 0, 1, … of `before` turn into when `after` replaces it.
+std::vector<int> NumbersAfterEdit(std::initializer_list<const char*> before,
+                                  std::initializer_list<const char*> after) {
+  DateCategories categories;
+  categories.Assign(MakeCategories(before));
+  DateCategories edited;
+  edited.Assign(MakeCategories(after));
+  std::vector<int> numbers;
+  for (const DateCategory& category : categories.Items()) {
+    numbers.push_back(categories.NumberAfterEdit(category.GetNumber(), edited));
+  }
+  return numbers;
+}
+
 }  // namespace
 
 TEST(DateCategoryStoreTest, ReceiveAssignsAndRenumbersCategories) {
@@ -114,4 +128,31 @@ TEST(DateCategoryStoreTest, ReentryGuardBlocksRecursiveReceive) {
   EXPECT_EQ(outer_emissions, 1);
   ASSERT_EQ(store.Get().Items().size(), 1U);
   EXPECT_EQ(store.Get().Items()[0].GetName(), "initial");
+}
+
+TEST(DateCategoriesTest, ARenamedCategoryKeepsItsNumber) {
+  EXPECT_EQ(NumbersAfterEdit({"Default", "Work", "Home"},
+                             {"Default", "Office", "Home"}),
+            (std::vector<int>{0, 1, 2}));
+}
+
+TEST(DateCategoriesTest, AnInsertedCategoryShiftsTheOnesBehindIt) {
+  EXPECT_EQ(NumbersAfterEdit({"Default", "Work", "Home"},
+                             {"Default", "Work", "", "Home"}),
+            (std::vector<int>{0, 1, 3}));
+}
+
+TEST(DateCategoriesTest, ADeletedCategoryFallsToTheDefault) {
+  EXPECT_EQ(NumbersAfterEdit({"Default", "Work", "Home"}, {"Default", "Home"}),
+            (std::vector<int>{0, 0, 1}));
+  EXPECT_EQ(NumbersAfterEdit({"Default", "Work"}, {"Default"}),
+            (std::vector<int>{0, 0}));
+}
+
+TEST(DateCategoriesTest, CategoriesOfOneNameStayApart) {
+  EXPECT_EQ(
+      NumbersAfterEdit({"Default", "", "", "Home"}, {"Default", "", "", ""}),
+      (std::vector<int>{0, 1, 2, 3}));
+  EXPECT_EQ(NumbersAfterEdit({"Default", "", ""}, {"Default", "", "", ""}),
+            (std::vector<int>{0, 1, 2}));
 }

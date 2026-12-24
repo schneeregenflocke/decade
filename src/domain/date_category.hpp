@@ -44,6 +44,13 @@ class DateCategories {
 
   [[nodiscard]] int GetCategoryMax() const;
 
+  // The number the category `number` carries in `edited`, which differs from
+  // this list by one renamed, inserted or deleted category. What a deleted one
+  // held falls to the default category. Told apart by position, because a name
+  // may change or occur twice.
+  [[nodiscard]] int NumberAfterEdit(int number,
+                                    const DateCategories& edited) const;
+
  private:
   void UpdateNumbers();
 

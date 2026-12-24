@@ -8,6 +8,7 @@
 #include <QtCore/QItemSelectionModel>
 #include <QtCore/QObject>
 #include <QtCore/QPointer>
+#include <QtCore/Qt>
 #include <QtWidgets/QAbstractItemView>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QComboBox>
@@ -18,7 +19,6 @@
 #include <QtWidgets/QWidget>
 #include <algorithm>
 #include <cstddef>
-#include <exception>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -124,8 +124,7 @@ void DateTablePanel::ReceiveDateEntries(
     if (category > date_categories_.GetCategoryMax()) {
       category = 0;
     }
-    SetCellText(row, ColumnIndex(Columns::category),
-                date_categories_.GetName(category));
+    ShowCategory(row, category);
 
     SetCellText(row, ColumnIndex(Columns::duration),
                 std::to_string(entry.GetDateInterval().LengthDays()));
@@ -145,8 +144,15 @@ void DateTablePanel::ReceiveDateEntries(
 
 void DateTablePanel::ReceiveDateCategories(
     const std::vector<DateCategory>& date_categories) {
+  const DateCategories previous = date_categories_;
   date_categories_.Assign(date_categories);
-
+  {
+    const domain::detail::ScopedReentryFlag guard(filling_);
+    for (int row = 0; row < table()->rowCount(); ++row) {
+      ShowCategory(
+          row, previous.NumberAfterEdit(CategoryNumber(row), date_categories_));
+    }
+  }
   SendDateEntries();
 
   const QSignalBlocker blocker(select_category_control_);
@@ -193,16 +199,7 @@ void DateTablePanel::SendDateEntries() {
 
     DateEntry date_entry;
     date_entry.SetDateInterval(date_interval);
-
-    int category_number = 0;
-    try {
-      category_number = date_categories_.GetNumber(
-          CellText(row, ColumnIndex(Columns::category)));
-    } catch (const std::exception&) {
-      category_number = 0;
-    }
-    date_entry.SetCategory(category_number);
-
+    date_entry.SetCategory(CategoryNumber(row));
     date_entries.push_back(date_entry);
   }
 
@@ -296,7 +293,7 @@ void DateTablePanel::SelectRows(const std::vector<int>& rows) {
 void DateTablePanel::InsertRow(int row) {
   table()->insertRow(row);
   FillEmptyRow(row);
-  SetCellText(row, ColumnIndex(Columns::category), date_categories_.GetName(0));
+  ShowCategory(row, 0);
 }
 
 void DateTablePanel::RemoveRow(int row) {
@@ -310,6 +307,19 @@ void DateTablePanel::RemoveRow(int row) {
 
 Date DateTablePanel::GetDateByCell(CellIndex cell) {
   return date_format_.Parse(CellText(cell.row, ColumnIndex(cell.column)));
+}
+
+void DateTablePanel::ShowCategory(int row, int number) {
+  const int column = ColumnIndex(Columns::category);
+  SetCellText(row, column, date_categories_.GetName(number));
+  table()->item(row, column)->setData(kCategoryNumberRole, number);
+}
+
+int DateTablePanel::CategoryNumber(int row) const {
+  return table()
+      ->item(row, ColumnIndex(Columns::category))
+      ->data(kCategoryNumberRole)
+      .toInt();
 }
 
 void DateTablePanel::OnItemChanged(const QTableWidgetItem* item) {
@@ -374,11 +384,10 @@ void DateTablePanel::OnDelete() {
 }
 
 void DateTablePanel::OnCategoryChosen(int category_number) {
-  const std::string category_name = date_categories_.GetName(category_number);
   {
     const domain::detail::ScopedReentryFlag guard(filling_);
     for (const int row : SelectedRows()) {
-      SetCellText(row, ColumnIndex(Columns::category), category_name);
+      ShowCategory(row, category_number);
     }
   }
   SendDateEntries();

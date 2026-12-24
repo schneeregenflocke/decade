@@ -2,6 +2,7 @@
 #define DATE_PANEL_HPP
 
 #include <QtCore/QPointer>
+#include <QtCore/Qt>
 #include <QtWidgets/QAbstractItemView>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QComboBox>
@@ -69,6 +70,8 @@ class DateTablePanel : public TablePanelBase {
     Columns column{Columns::first_date};
   };
 
+  static constexpr int kCategoryNumberRole = Qt::UserRole;
+
   static constexpr int ColumnIndex(Columns column) {
     return static_cast<int>(column);
   }
@@ -100,6 +103,12 @@ class DateTablePanel : public TablePanelBase {
   void RemoveRow(int row);
 
   Date GetDateByCell(CellIndex cell);
+
+  // The cell shows the category's name and holds its number beside it: a name
+  // may change or occur twice.
+  void ShowCategory(int row, int number);
+
+  [[nodiscard]] int CategoryNumber(int row) const;
 
   void OnItemChanged(const QTableWidgetItem* item);
 

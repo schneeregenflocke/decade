@@ -64,6 +64,24 @@ int DateCategories::GetCategoryMax() const {
   return static_cast<int>(date_categories_.size()) - 1;
 }
 
+int DateCategories::NumberAfterEdit(int number,
+                                    const DateCategories& edited) const {
+  const int shift = edited.GetCategoryMax() - GetCategoryMax();
+  if (shift == 0) {
+    return number;
+  }
+  const auto first_difference =
+      std::ranges::mismatch(date_categories_, edited.date_categories_, {},
+                            &DateCategory::GetName, &DateCategory::GetName);
+  const auto edited_at = static_cast<int>(
+      std::distance(date_categories_.begin(), first_difference.in1));
+  if (number < edited_at) {
+    return number;
+  }
+  const bool deleted = shift < 0 && number < edited_at - shift;
+  return deleted ? 0 : number + shift;
+}
+
 void DateCategories::UpdateNumbers() {
   int number = 0;
   for (auto& date_category : date_categories_) {
