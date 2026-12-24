@@ -100,8 +100,15 @@ QJsonObject ToJson(const DateEntry& entry) {
 }
 
 void FromJson(const QJsonObject& object, DateEntry& entry) {
-  entry.SetDateInterval(DatePeriod(RequireDate(object, "interval_begin"_L1),
-                                   RequireDate(object, "interval_end"_L1)));
+  const Date begin = RequireDate(object, "interval_begin"_L1);
+  const Date end = RequireDate(object, "interval_end"_L1);
+  const DatePeriod interval(begin, end);
+  // The store would discard it, and the next save would lose it for good.
+  if (interval.IsNull()) {
+    throw json_fields::FormatError("an entry ends on " + DateToIsoString(end) +
+                                   " and begins on " + DateToIsoString(begin));
+  }
+  entry.SetDateInterval(interval);
   entry.SetCategory(ReadInt(object, "category"_L1, entry.GetCategory()));
 }
 

@@ -261,3 +261,14 @@ TEST(ValueSerializationTest, FieldsWithoutADefaultAreRequired) {
                                    "interval_end": "2030-02-31"})"),
                FormatError);
 }
+
+// Regression: such an entry vanished on load, and the next save lost it.
+TEST(ValueSerializationTest, AnEntryThatEndsBeforeItBeginsIsRefused) {
+  for (const auto* end : {"2029-12-31", "2030-01-01"}) {
+    EXPECT_THROW(Read<DateEntry>(
+                     R"({"interval_begin": "2030-01-01", "interval_end": ")" +
+                     std::string(end) + "\"}"),
+                 FormatError)
+        << end;
+  }
+}
