@@ -206,13 +206,6 @@ void ShapeSetupPanel::ShowColor(const glm::vec4& color,
   alpha->SetValue(qt_color.alpha());
 }
 
-glm::vec4 ShapeSetupPanel::ReadColor(const QPointer<ColorButton>& button,
-                                     const QPointer<AlphaSlider>& alpha) {
-  glm::vec4 color = ToGlmVec4(button->Color());
-  color[3] = static_cast<float>(alpha->Value()) / kAlphaByteMax;
-  return color;
-}
-
 void ShapeSetupPanel::CallbackSelection(int row) {
   if (row < 0) {
     return;
@@ -232,9 +225,12 @@ void ShapeSetupPanel::CallbackEdit() {
       fill_visible_->isChecked(),
       static_cast<float>(line_width_->value()),
       ShapeConfiguration::OutlineColorValue{
-          ReadColor(outline_color_, outline_alpha_),
+          ToGlmVec4(outline_color_->Color(), outline_alpha_->Value()),
       },
-      ShapeConfiguration::FillColorValue{ReadColor(fill_color_, fill_alpha_)}};
+      ShapeConfiguration::FillColorValue{
+          ToGlmVec4(fill_color_->Color(), fill_alpha_->Value()),
+      },
+  };
   if (!shape_config_set_.UpdateConfiguration(edited)) {
     return;
   }

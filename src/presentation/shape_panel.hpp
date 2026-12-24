@@ -46,7 +46,6 @@ class ShapeSetupPanel : public QWidget {
   void ShapeConfigSetEdited(const ShapeConfigSet& shape_config_set);
 
  private:
-  static constexpr float kAlphaByteMax = 255.0F;
   static constexpr int kSashPositionPx = 180;
   static constexpr int kBorderPx = 5;
   static constexpr double kLineWidthMinMm = 0.0;
@@ -75,9 +74,6 @@ class ShapeSetupPanel : public QWidget {
   static void ShowColor(const glm::vec4& color,
                         const QPointer<ColorButton>& button,
                         const QPointer<AlphaSlider>& alpha);
-
-  static glm::vec4 ReadColor(const QPointer<ColorButton>& button,
-                             const QPointer<AlphaSlider>& alpha);
 
   void CallbackSelection(int row);
 

@@ -6,7 +6,6 @@
 #include <QtWidgets/QDoubleSpinBox>
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QWidget>
-#include <glm/ext/vector_float4.hpp>
 
 #include "../domain/title_config.hpp"
 #include "alpha_slider.hpp"
@@ -78,9 +77,8 @@ void TitleSetupPanel::UpdateWidgetForSelection() {
 }
 
 void TitleSetupPanel::ApplyColorFromWidgets() {
-  glm::vec4 text_color = ToGlmVec4(text_color_button_->Color());
-  text_color[3] = static_cast<float>(alpha_slider_->Value()) / kAlphaByteMax;
-  title_config_.SetTextColor(text_color);
+  title_config_.SetTextColor(
+      ToGlmVec4(text_color_button_->Color(), alpha_slider_->Value()));
   SendUnlessLoading();
 }
 

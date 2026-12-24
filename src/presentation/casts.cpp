@@ -14,6 +14,13 @@ glm::vec4 ToGlmVec4(const QColor& color) {
   return {red, green, blue, alpha};
 }
 
+glm::vec4 ToGlmVec4(const QColor& color, int alpha) {
+  constexpr float kAlphaByteMax = 255.0F;
+  glm::vec4 result = ToGlmVec4(color);
+  result[3] = static_cast<float>(alpha) / kAlphaByteMax;
+  return result;
+}
+
 QColor ToQColor(const glm::vec4& color) {
   constexpr float kColorMax = 255.0F;
   const auto red = static_cast<int>(color[0] * kColorMax);

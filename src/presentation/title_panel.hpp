@@ -35,7 +35,6 @@ class TitleSetupPanel : public QWidget {
   static constexpr double kFontSizeMinPt = 1.0;
   static constexpr double kFontSizeMaxPt = 500.0;
   static constexpr double kFontSizeIncrementPt = 1.0;
-  static constexpr float kAlphaByteMax = 255.0F;
 
   void UpdateWidgetForSelection();
 
