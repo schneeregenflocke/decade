@@ -66,6 +66,9 @@ TEST(ValueSerializationTest, InvalidDateIsEmptyString) {
   EXPECT_FALSE(
       persistence::serialization_detail::DateFromIsoString("1998/09/23")
           .IsValid());
+  EXPECT_FALSE(
+      persistence::serialization_detail::DateFromIsoString("1998-1a-23")
+          .IsValid());
 }
 
 // Every round trip below moves each field off its default: a key that reads

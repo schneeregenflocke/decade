@@ -54,7 +54,8 @@ Date DateFromIsoString(const std::string& text) {
     return {};
   }
   const auto parse_int = [](const char* first, const char* last, int& out) {
-    return std::from_chars(first, last, out).ec == std::errc{};
+    const auto [end, error] = std::from_chars(first, last, out);
+    return error == std::errc{} && end == last;
   };
   int year = 0;
   int month = 0;
