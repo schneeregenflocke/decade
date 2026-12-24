@@ -176,8 +176,9 @@ StepResult EditCell(const std::string& row_word, const std::string& header,
   QTest::keyClicks(editor, QString::fromStdString(text));
   QTest::keyClick(editor, Qt::Key_Return);
   // The delegate commits on Return through a queued call, so the editor sees
-  // the key first; the cell holds the text only once that call ran.
-  QCoreApplication::processEvents();
+  // the key first; the cell holds the text only once that call ran. Processing
+  // every event would also let the armed next step run inside this one.
+  QCoreApplication::sendPostedEvents();
   const QTableWidgetItem* cell = (*table)->item(*row - 1, *column);
   if (cell == nullptr || cell->text() != QString::fromStdString(text)) {
     return std::unexpected(

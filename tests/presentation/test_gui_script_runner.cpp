@@ -2,6 +2,7 @@
 
 #include <QtCore/QObject>
 #include <QtCore/QString>
+#include <QtCore/QThread>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMainWindow>
@@ -110,4 +111,16 @@ TEST_F(GuiScriptRunnerTest, AnEmptyTextClearsTheCell) {
 
   EXPECT_EQ(ExitCodeOf("edit-cell 1 Name \"\"\nquit"), 0);
   EXPECT_EQ(cell.text(), "");
+}
+
+// The timer of the next step runs out while a slow machine still edits.
+TEST_F(GuiScriptRunnerTest, ASlowEditEndsBeforeTheNextStepBegins) {
+  const QTableWidgetItem& cell = ShowCellReading("before");
+  QObject::connect(cell.tableWidget(), &QTableWidget::cellClicked,
+                   [] { QThread::msleep(300); });
+
+  EXPECT_EQ(ExitCodeOf("edit-cell 1 Name first\n"
+                       "edit-cell 1 Name second\nquit"),
+            0);
+  EXPECT_EQ(cell.text(), "second");
 }
