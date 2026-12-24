@@ -59,3 +59,11 @@ target_compile_options(decade_tests PRIVATE -Wall -Wextra -Wpedantic)
 
 include(GoogleTest)
 gtest_discover_tests(decade_tests)
+
+# The offscreen platform carries no OpenGL widget, so the program has to give up
+# and say so in its exit code.
+add_test(NAME ProgramWithoutGraphicsFails COMMAND decade --exit-after-ms=10000)
+set_tests_properties(ProgramWithoutGraphicsFails PROPERTIES
+	ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+	WILL_FAIL TRUE
+)

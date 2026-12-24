@@ -1,9 +1,11 @@
 #include "app_composition.hpp"
 
+#include <QtCore/QCoreApplication>
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QTimer>
 #include <QtWidgets/QMessageBox>
+#include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -84,6 +86,7 @@ void AppComposition::OnGraphicsFailed(const std::string& message) {
                             QString::fromStdString(message));
     }
     window_->close();
+    QCoreApplication::exit(EXIT_FAILURE);
   });
 }
 
