@@ -19,6 +19,7 @@
 #include "../application/unsaved_changes.hpp"
 #include "../domain/png_export_config.hpp"
 #include "../domain/png_export_config_store.hpp"
+#include "date_panel.hpp"
 #include "main_window.hpp"
 #include "png_export_panel.hpp"
 
@@ -99,7 +100,11 @@ void FileCommands::OpenProject() {
   if (file_path.empty()) {
     return;
   }
-  Report("Open File", document_.LoadProject(file_path));
+  if (const auto error = document_.LoadProject(file_path)) {
+    Report("Open File", error);
+    return;
+  }
+  window_.DataTable().RemoveInvalidRows();
 }
 
 bool FileCommands::SaveProject() {
@@ -132,7 +137,10 @@ void FileCommands::ImportCsv() {
   const auto imported = document_.ImportCsv(file_path);
   if (!imported) {
     Report(title, imported.error());
-  } else if (*imported) {
+    return;
+  }
+  window_.DataTable().RemoveInvalidRows();
+  if (*imported) {
     QMessageBox::warning(&window_, title, QString::fromStdString(**imported));
   }
 }

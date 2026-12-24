@@ -140,6 +140,15 @@ void DateTablePanel::ReceiveDateEntries(
   SendSelectedEntries();
 }
 
+void DateTablePanel::RemoveInvalidRows() {
+  const domain::detail::ScopedReentryFlag guard(filling_);
+  for (int row = table()->rowCount() - 1; row >= 0; --row) {
+    if (PeriodInRow(row).IsNull()) {
+      RemoveRow(row);
+    }
+  }
+}
+
 void DateTablePanel::ReceiveDateCategories(
     const std::vector<DateCategory>& date_categories) {
   const DateCategories previous = date_categories_;

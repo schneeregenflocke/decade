@@ -36,6 +36,11 @@ class DateTablePanel : public TablePanelBase {
 
   void ReceiveDateEntries(const std::vector<DateEntry>& date_entries);
 
+  // Clears away the rows that are no entry. Whoever replaces the entries calls
+  // it: to the panel alone, replaced entries look like edited ones, and those
+  // have to spare a row still being typed.
+  void RemoveInvalidRows();
+
   void ReceiveDateCategories(const std::vector<DateCategory>& date_categories);
 
   // The calendar's selection, as the date entries in it. The rows follow while

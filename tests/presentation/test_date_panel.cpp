@@ -154,6 +154,24 @@ class EntriesInCategories {
     return Table().item(row, kToColumn)->text();
   }
 
+  DateTablePanel& Panel() { return panel_; }
+
+  void ReplaceEntries(const std::vector<DateEntry>& entries) {
+    entry_store_.ReceiveDateEntries(entries);
+  }
+
+  // The years of the rows, 0 for a row without a readable date.
+  [[nodiscard]] std::vector<int> ShownYears() {
+    std::vector<int> years;
+    for (int row = 0; row < Table().rowCount(); ++row) {
+      years.push_back(
+          date_format_
+              .Parse(Table().item(row, kFromColumn)->text().toStdString())
+              .Year());
+    }
+    return years;
+  }
+
   [[nodiscard]] QString ShownCategory(int row) {
     return Table().item(row, kCategoryColumn)->text();
   }
@@ -341,4 +359,19 @@ TEST(DateTablePanelMarkTest, ARowWithoutDatesIsNoError) {
 
   EXPECT_EQ(shown.FromFault(0), "");
   EXPECT_EQ(shown.ToFault(0), "");
+}
+
+// Regression: the invalid row of one project stood between the entries of the
+// next one.
+TEST(DateTablePanelDateTest, RemovedInvalidRowsLeaveTheEntriesAlone) {
+  EntriesInCategories shown;
+  shown.TypeFromDate(1, "no date");
+  shown.ReplaceEntries({EntryInCategory(2011, 0), EntryInCategory(2012, 0),
+                        EntryInCategory(2013, 0)});
+  ASSERT_EQ(shown.ShownYears().size(), 4U);
+
+  shown.Panel().RemoveInvalidRows();
+
+  EXPECT_EQ(shown.ShownYears(), (std::vector<int>{2011, 2012, 2013}));
+  EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 0, 0}));
 }
