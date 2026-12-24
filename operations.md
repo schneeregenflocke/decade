@@ -92,7 +92,7 @@ Take `--dump-png` for a clean high-DPI export of the drawing itself, `--dump-win
 - `--dump-png-dpi=<dpi>` — the export DPI for `--dump-png`; the project's PNG export resolution when unset. Used for high-resolution README renderings, for instance.
 - `--exit-after-ms=<ms>` — closes the main window after N ms by itself.
 - `--select-tab=<label>` — preselects a notebook tab by label at start (case-insensitive), for screenshotting a particular tab.
-- `--debug-log` — switches on OpenGL and runtime debug logging. It also lets Qt's own `qDebug`/`qInfo` messages through; without it they stay silent, while a `qWarning` and anything above always reaches stderr. The message handler sits in `decade_app_detail::MessageHandler`.
+- `--debug-log` — switches on OpenGL and runtime debug logging. It also lets Qt's own `qDebug`/`qInfo` messages through; without it they stay silent, while a `qWarning` and anything above always reaches stderr, with its logging category in front. The message handler sits in `src/application/decade_app.cpp`.
 - `--debug-hover-bar=<index>` — highlights the bar of the date entry with the given index (from 0, one below the table's Number) at start as though it were hovered, every piece of it, to screenshot or debug the hover path without a live cursor.
 - `--debug-hover-title` — the same for the title frame; it beats `--debug-hover-bar`, because at most one element is ever hovered.
 - `--debug-edit-title=<text>` — opens the title edit after loading, like a double click, and types `<text>` into it; empty means open alone, with everything selected. The edit stays open, so cursor and selection stand in the image.
@@ -112,7 +112,7 @@ timeout 30 ./build/decade --select-tab=Timeframe \
   --dump-window-png=/tmp/decade_ui.png --exit-after-ms=3000 examples/sample_dates.csv
 ```
 
-Without a display, use **Xvfb** — and *not* `QT_QPA_PLATFORM=offscreen`. That plugin carries no `QOpenGLWidget` as a child widget ("QOpenGLWidget is not supported on this platform"), so the run reports a missing OpenGL widget and closes. It closes cleanly rather than crashing, but it renders nothing.
+Without a display, use **Xvfb** — and *not* `QT_QPA_PLATFORM=offscreen`. That plugin carries no `QOpenGLWidget` as a child widget ("QOpenGLWidget is not supported on this platform"), so the run reports a missing OpenGL widget and ends with exit code 1.
 
 ```bash
 xvfb-run -a -s "-screen 0 1600x1000x24" \

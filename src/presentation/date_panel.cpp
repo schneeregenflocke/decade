@@ -119,7 +119,7 @@ void DateTablePanel::ReceiveDateEntries(
                 std::to_string(entry.GetNumber() + 1));
 
     // Unknown categories fall back to the default category (0); the store
-    // resets them the same way on its side (CheckAndAdjustCategoryIntegrity).
+    // resets them the same way on its side (ClampCategoriesToKnownRange).
     int category = entry.GetCategory();
     if (category > date_categories_.GetCategoryMax()) {
       category = 0;
