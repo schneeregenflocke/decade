@@ -1,6 +1,7 @@
 #ifndef DATE_CATEGORY_HPP
 #define DATE_CATEGORY_HPP
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -20,7 +21,15 @@ class DateCategory {
   [[nodiscard]] const std::string& GetName() const;
   void SetName(std::string name);
 
+  // Which category this is, whatever its name and position: DateCategoryStore
+  // hands the ids out, and they live as long as the session. kNoId marks a
+  // category the store has not seen yet.
+  static constexpr std::uint64_t kNoId = 0;
+  [[nodiscard]] std::uint64_t Id() const;
+  void SetId(std::uint64_t id);
+
  private:
+  std::uint64_t id_{kNoId};
   int number_{0};
   std::string name_{"no name"};
 };
@@ -42,10 +51,9 @@ class DateCategories {
 
   [[nodiscard]] int GetCategoryMax() const;
 
-  // The number the category `number` carries in `edited`, which differs from
-  // this list by one renamed, inserted or deleted category. What a deleted one
-  // held falls to the default category. Told apart by position, because a name
-  // may change or occur twice.
+  // The number the category `number` carries in `edited`. What a deleted one
+  // held falls to the default category. Told apart by id, because a name may
+  // change or occur twice.
   [[nodiscard]] int NumberAfterEdit(int number,
                                     const DateCategories& edited) const;
 

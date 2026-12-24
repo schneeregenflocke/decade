@@ -23,9 +23,15 @@ void DateCategoryStore::ReceiveDateCategories(
     return;
   }
   const domain::detail::ScopedReentryFlag guard(emitting_);
-  date_categories_.Assign(incoming_date_categories.empty()
-                              ? DefaultCategories()
-                              : incoming_date_categories);
+  std::vector<DateCategory> date_categories = incoming_date_categories.empty()
+                                                  ? DefaultCategories()
+                                                  : incoming_date_categories;
+  for (DateCategory& date_category : date_categories) {
+    if (date_category.Id() == DateCategory::kNoId) {
+      date_category.SetId(++last_id_);
+    }
+  }
+  date_categories_.Assign(date_categories);
   topic_.Publish(date_categories_.Items());
 }
 

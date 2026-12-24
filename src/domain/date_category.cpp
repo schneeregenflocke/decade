@@ -1,6 +1,7 @@
 #include "date_category.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <iterator>
 #include <stdexcept>
 #include <string>
@@ -16,6 +17,10 @@ void DateCategory::SetNumber(int number) { number_ = number; }
 const std::string& DateCategory::GetName() const { return name_; }
 
 void DateCategory::SetName(std::string name) { name_ = std::move(name); }
+
+std::uint64_t DateCategory::Id() const { return id_; }
+
+void DateCategory::SetId(std::uint64_t id) { id_ = id; }
 
 void DateCategories::Assign(
     const std::vector<DateCategory>& incoming_date_categories) {
@@ -55,20 +60,14 @@ int DateCategories::GetCategoryMax() const {
 
 int DateCategories::NumberAfterEdit(int number,
                                     const DateCategories& edited) const {
-  const int shift = edited.GetCategoryMax() - GetCategoryMax();
-  if (shift == 0) {
-    return number;
+  const auto category =
+      std::ranges::find(date_categories_, number, &DateCategory::GetNumber);
+  if (category == date_categories_.end()) {
+    return 0;
   }
-  const auto first_difference =
-      std::ranges::mismatch(date_categories_, edited.date_categories_, {},
-                            &DateCategory::GetName, &DateCategory::GetName);
-  const auto edited_at = static_cast<int>(
-      std::distance(date_categories_.begin(), first_difference.in1));
-  if (number < edited_at) {
-    return number;
-  }
-  const bool deleted = shift < 0 && number < edited_at - shift;
-  return deleted ? 0 : number + shift;
+  const auto kept = std::ranges::find(edited.date_categories_, category->Id(),
+                                      &DateCategory::Id);
+  return kept == edited.date_categories_.end() ? 0 : kept->GetNumber();
 }
 
 void DateCategories::UpdateNumbers() {

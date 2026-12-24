@@ -115,14 +115,23 @@ class EntriesInCategories {
                        entry_store_.ReceiveDateCategories(categories);
                        panel_.ReceiveDateCategories(categories);
                      });
-    ReceiveCategories({"Default", "Work", "Home"});
+    category_store_.ReceiveDateCategories(
+        {DateCategory("Default"), DateCategory("Work"), DateCategory("Home")});
     entry_store_.ReceiveDateEntries({EntryInCategory(2001, 0),
                                      EntryInCategory(2002, 1),
                                      EntryInCategory(2003, 2)});
   }
 
-  void ReceiveCategories(const std::vector<std::string>& names) {
-    category_store_.ReceiveDateCategories({names.begin(), names.end()});
+  void RenameCategory(std::size_t number, const std::string& name) {
+    std::vector<DateCategory> categories = category_store_.Get().Items();
+    categories[number].SetName(name);
+    category_store_.ReceiveDateCategories(categories);
+  }
+
+  void DeleteCategory(std::ptrdiff_t number) {
+    std::vector<DateCategory> categories = category_store_.Get().Items();
+    categories.erase(categories.begin() + number);
+    category_store_.ReceiveDateCategories(categories);
   }
 
   void TypeFromDate(int row, const QString& text) {
@@ -223,7 +232,7 @@ TEST(DateTablePanelSelectionTest, TickingTheSyncBoxReportsTheSelection) {
 TEST(DateTablePanelCategoryTest, RenamingACategoryKeepsItsEntries) {
   EntriesInCategories shown;
 
-  shown.ReceiveCategories({"Default", "Office", "Home"});
+  shown.RenameCategory(1, "Office");
 
   EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
   EXPECT_EQ(shown.ShownCategory(1), "Office");
@@ -232,7 +241,7 @@ TEST(DateTablePanelCategoryTest, RenamingACategoryKeepsItsEntries) {
 TEST(DateTablePanelCategoryTest, DeletingACategoryMovesItsEntriesToTheDefault) {
   EntriesInCategories shown;
 
-  shown.ReceiveCategories({"Default", "Home"});
+  shown.DeleteCategory(1);
 
   EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 0, 1}));
   EXPECT_EQ(shown.ShownCategory(2), "Home");
@@ -241,9 +250,11 @@ TEST(DateTablePanelCategoryTest, DeletingACategoryMovesItsEntriesToTheDefault) {
 TEST(DateTablePanelCategoryTest, EntriesOfEquallyNamedCategoriesStayApart) {
   EntriesInCategories shown;
 
-  shown.ReceiveCategories({"Default", "Work", "Work"});
-
+  shown.RenameCategory(1, "Home");
   EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
+
+  shown.DeleteCategory(1);
+  EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 0, 1}));
 }
 
 TEST(DateTablePanelCategoryTest, ACorrectedDateFindsItsCategoryAgain) {

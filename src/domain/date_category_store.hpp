@@ -1,6 +1,7 @@
 #ifndef DATE_CATEGORY_STORE_HPP
 #define DATE_CATEGORY_STORE_HPP
 
+#include <cstdint>
 #include <vector>
 
 #include "date_category.hpp"
@@ -18,7 +19,7 @@ class DateCategoryStore {
   DateCategoryStore& operator=(DateCategoryStore&&) = delete;
 
   // An empty list turns into the default category, because every date entry
-  // points at one.
+  // points at one. A category without an id is new and gets one.
   void ReceiveDateCategories(
       const std::vector<DateCategory>& incoming_date_categories);
 
@@ -30,6 +31,7 @@ class DateCategoryStore {
 
  private:
   DateCategories date_categories_;
+  std::uint64_t last_id_{DateCategory::kNoId};
   domain::DateCategoriesTopic& topic_;
   bool emitting_{false};
 };

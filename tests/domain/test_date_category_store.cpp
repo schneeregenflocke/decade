@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <QtCore/QObject>
+#include <functional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -21,19 +22,33 @@ std::vector<DateCategory> MakeCategories(
   return categories;
 }
 
-// What the numbers 0, 1, … of `before` turn into when `after` replaces it.
-std::vector<int> NumbersAfterEdit(std::initializer_list<const char*> before,
-                                  std::initializer_list<const char*> after) {
-  DateCategories categories;
-  categories.Assign(MakeCategories(before));
-  DateCategories edited;
-  edited.Assign(MakeCategories(after));
-  std::vector<int> numbers;
-  for (const DateCategory& category : categories.Items()) {
-    numbers.push_back(categories.NumberAfterEdit(category.GetNumber(), edited));
+// Four categories, two of them of one name, and an edit to them.
+class CategoriesUnderEdit {
+ public:
+  CategoriesUnderEdit() {
+    store_.ReceiveDateCategories(
+        MakeCategories({"Default", "Work", "Work", "Home"}));
   }
-  return numbers;
-}
+
+  // What the numbers 0, 1, … turn into once `edit` ran over the list.
+  std::vector<int> NumbersAfter(
+      const std::function<void(std::vector<DateCategory>&)>& edit) {
+    const DateCategories before = store_.Get();
+    std::vector<DateCategory> edited = before.Items();
+    edit(edited);
+    store_.ReceiveDateCategories(edited);
+    std::vector<int> numbers;
+    for (const DateCategory& category : before.Items()) {
+      numbers.push_back(
+          before.NumberAfterEdit(category.GetNumber(), store_.Get()));
+    }
+    return numbers;
+  }
+
+ private:
+  domain::DateCategoriesTopic topic_;
+  DateCategoryStore store_{topic_};
+};
 
 }  // namespace
 
@@ -142,28 +157,52 @@ TEST(DateCategoryStoreTest, ReentryGuardBlocksRecursiveReceive) {
 }
 
 TEST(DateCategoriesTest, ARenamedCategoryKeepsItsNumber) {
-  EXPECT_EQ(NumbersAfterEdit({"Default", "Work", "Home"},
-                             {"Default", "Office", "Home"}),
-            (std::vector<int>{0, 1, 2}));
+  EXPECT_EQ(
+      CategoriesUnderEdit().NumbersAfter(
+          [](std::vector<DateCategory>& list) { list[1].SetName("Office"); }),
+      (std::vector<int>{0, 1, 2, 3}));
 }
 
 TEST(DateCategoriesTest, AnInsertedCategoryShiftsTheOnesBehindIt) {
-  EXPECT_EQ(NumbersAfterEdit({"Default", "Work", "Home"},
-                             {"Default", "Work", "", "Home"}),
-            (std::vector<int>{0, 1, 3}));
-}
-
-TEST(DateCategoriesTest, ADeletedCategoryFallsToTheDefault) {
-  EXPECT_EQ(NumbersAfterEdit({"Default", "Work", "Home"}, {"Default", "Home"}),
-            (std::vector<int>{0, 0, 1}));
-  EXPECT_EQ(NumbersAfterEdit({"Default", "Work"}, {"Default"}),
-            (std::vector<int>{0, 0}));
-}
-
-TEST(DateCategoriesTest, CategoriesOfOneNameStayApart) {
   EXPECT_EQ(
-      NumbersAfterEdit({"Default", "", "", "Home"}, {"Default", "", "", ""}),
-      (std::vector<int>{0, 1, 2, 3}));
-  EXPECT_EQ(NumbersAfterEdit({"Default", "", ""}, {"Default", "", "", ""}),
-            (std::vector<int>{0, 1, 2}));
+      CategoriesUnderEdit().NumbersAfter([](std::vector<DateCategory>& list) {
+        list.insert(list.begin() + 2, DateCategory("Work"));
+      }),
+      (std::vector<int>{0, 1, 3, 4}));
+}
+
+// The two neighbours read alike, so only the id tells which one went.
+TEST(DateCategoriesTest, ADeletedCategoryFallsToTheDefault) {
+  EXPECT_EQ(
+      CategoriesUnderEdit().NumbersAfter([](std::vector<DateCategory>& list) {
+        list.erase(list.begin() + 1);
+      }),
+      (std::vector<int>{0, 0, 1, 2}));
+  EXPECT_EQ(
+      CategoriesUnderEdit().NumbersAfter([](std::vector<DateCategory>& list) {
+        list.erase(list.begin() + 2);
+      }),
+      (std::vector<int>{0, 1, 0, 2}));
+}
+
+TEST(DateCategoriesTest, AnUnknownNumberFallsToTheDefault) {
+  DateCategories categories;
+  categories.Assign(MakeCategories({"Default"}));
+  EXPECT_EQ(categories.NumberAfterEdit(5, categories), 0);
+}
+
+TEST(DateCategoryStoreTest, EveryCategoryGetsAnIdOfItsOwnAndKeepsIt) {
+  domain::DateCategoriesTopic topic;
+  DateCategoryStore store(topic);
+  store.ReceiveDateCategories(MakeCategories({"a", "a"}));
+  const std::vector<DateCategory> first = store.Get().Items();
+  ASSERT_NE(first[0].Id(), DateCategory::kNoId);
+  EXPECT_NE(first[0].Id(), first[1].Id());
+
+  std::vector<DateCategory> edited = first;
+  edited.emplace_back("a");
+  store.ReceiveDateCategories(edited);
+
+  EXPECT_EQ(store.Get().Items()[1].Id(), first[1].Id());
+  EXPECT_NE(store.Get().Items()[2].Id(), first[1].Id());
 }
