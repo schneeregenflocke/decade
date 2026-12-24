@@ -144,6 +144,17 @@ class FilePathTopic : public QObject {
   void Published(const std::string& file_path);
 };
 
+// Whether the project holds changes no file holds yet.
+class UnsavedChangesTopic : public QObject {
+  Q_OBJECT
+
+ public:
+  void Publish(bool unsaved_changes);
+
+ signals:
+  void Published(bool unsaved_changes);
+};
+
 // The stable paths of the selected scene nodes; empty means nothing is
 // selected.
 class NodePathsTopic : public QObject {

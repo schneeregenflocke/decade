@@ -2,6 +2,7 @@
 
 #include <QtCore/qtmetamacros.h>
 
+#include <QtCore/QFileInfo>
 #include <QtCore/QPointer>
 #include <QtCore/QString>
 #include <QtCore/QTimer>
@@ -40,8 +41,9 @@ MainWindow::MainWindow(QWidget* parent,
                        const application::MainWindowConfig& config,
                        LocaleDateFormatter& locale_date_formatter)
     : QMainWindow(parent, config.flags),
-      locale_date_formatter_(locale_date_formatter) {
-  setWindowTitle(QString::fromStdString(config.title));
+      locale_date_formatter_(locale_date_formatter),
+      program_title_(QString::fromStdString(config.title)) {
+  ShowProjectName("New project");
   setObjectName(QString::fromStdString(config.object_name));
   move(config.position);
   resize(config.size);
@@ -74,6 +76,14 @@ PngExportPanel& MainWindow::PngExport() { return *png_export_panel_; }
 
 void MainWindow::ReceivePngExportConfig(const PngExportConfig& config) {
   menu_.ShowExportPngDpi(config.Dpi());
+}
+
+void MainWindow::ReceiveProjectFilePath(const std::string& file_path) {
+  ShowProjectName(QFileInfo(QString::fromStdString(file_path)).fileName());
+}
+
+void MainWindow::ReceiveUnsavedChanges(bool unsaved_changes) {
+  setWindowModified(unsaved_changes);
 }
 
 FontPanel& MainWindow::Font() { return *font_panel_; }
@@ -130,6 +140,11 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   }
   emit Closing();
   QMainWindow::closeEvent(event);
+}
+
+void MainWindow::ShowProjectName(const QString& name) {
+  // Qt puts the mark for unsaved changes in place of [*].
+  setWindowTitle(name + "[*] — " + program_title_);
 }
 
 void MainWindow::CreateLayout(bool maximize_on_start) {

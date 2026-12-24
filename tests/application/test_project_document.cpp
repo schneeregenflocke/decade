@@ -337,7 +337,17 @@ class UnsavedChangesTest : public testing::Test {
 
   application::ProjectDocument& document() { return document_; }
 
+  // Every state published from here on.
+  std::vector<bool>& Published() {
+    QObject::connect(&bus_.unsaved_changes,
+                     &domain::UnsavedChangesTopic::Published, &recorder_,
+                     [this](bool unsaved) { published_.push_back(unsaved); });
+    return published_;
+  }
+
  private:
+  std::vector<bool> published_;
+  QObject recorder_;
   EventBus bus_;
   LocaleDateFormatter formatter_{"de_CH"};
   application::ProjectDocument document_{bus_, formatter_};
@@ -423,4 +433,31 @@ TEST_F(UnsavedChangesTest, AnImportedCsvFileIsOne) {
       document().ImportCsv(WriteOneEntryCsv("decade_unsaved.csv")).has_value());
 
   EXPECT_TRUE(document().HasUnsavedChanges());
+}
+
+TEST_F(UnsavedChangesTest, TheTopicTellsOfEveryTurnOnce) {
+  SetTitle("One");
+  document().MarkAsSaved();
+  const std::vector<bool>& published = Published();
+
+  SetTitle("Two");
+  SetTitle("Three");
+  EXPECT_EQ(published, (std::vector<bool>{true}));
+
+  SetTitle("One");
+  EXPECT_EQ(published, (std::vector<bool>{true, false}));
+}
+
+// The stores change one after another, and none of the states between counts.
+TEST_F(UnsavedChangesTest, LoadingTellsOfItsEndAlone) {
+  const std::string path = TempFilePath("decade_unsaved_topic.json");
+  ASSERT_EQ(document().SaveProject(path), std::nullopt);
+  const std::vector<bool>& published = Published();
+  ASSERT_EQ(document().LoadProject(path), std::nullopt);
+  EXPECT_TRUE(published.empty());
+
+  SetTitle("Edited");
+  ASSERT_EQ(document().LoadProject(path), std::nullopt);
+
+  EXPECT_EQ(published, (std::vector<bool>{true, false}));
 }

@@ -102,13 +102,17 @@ void BindPageSetup(QObject& scope, EventBus& bus,
           components.calendar_page, &CalendarPage::ReceivePageSetup);
 }
 
-// The file path comes from the document, not from a store: loading and saving
-// alone change it. The display is a pure consumer.
-void BindProjectFilePath(QObject& scope, EventBus& bus,
-                         const AppComponents& components) {
+// The file path and the unsaved changes come from the document, not from a
+// store. The displays are pure consumers.
+void BindProjectState(QObject& scope, EventBus& bus,
+                      const AppComponents& components) {
   Connect(scope, bus.project_file_path, &domain::FilePathTopic::Published,
           components.document_setup_panel,
           &DocumentSetupPanel::ReceiveProjectFilePath);
+  Connect(scope, bus.project_file_path, &domain::FilePathTopic::Published,
+          components.main_window, &MainWindow::ReceiveProjectFilePath);
+  Connect(scope, bus.unsaved_changes, &domain::UnsavedChangesTopic::Published,
+          components.main_window, &MainWindow::ReceiveUnsavedChanges);
 }
 
 // The font has no store — the panel value goes straight onto the topic and from
@@ -326,7 +330,7 @@ void Bind(QObject& scope, EventBus& bus, const AppComponents& components) {
   BindDateEntries(scope, bus, components);
   BindDateCategories(scope, bus, components);
   BindPageSetup(scope, bus, components);
-  BindProjectFilePath(scope, bus, components);
+  BindProjectState(scope, bus, components);
   BindFont(scope, bus, components);
   BindTitleConfig(scope, bus, components);
   BindStateBurst(scope, bus, components);

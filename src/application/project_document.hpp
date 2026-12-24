@@ -86,6 +86,10 @@ class ProjectDocument {
 
   void ConnectStores(EventBus& bus);
 
+  void FollowChanges(EventBus& bus);
+
+  void PublishUnsavedChanges();
+
   // The path changes with loading and saving alone; the display learns it over
   // the bus like any other state.
   void SetFilePath(std::string file_path);
@@ -93,8 +97,11 @@ class ProjectDocument {
   LocaleDateFormatter& locale_date_formatter_;
   domain::FilePathTopic& file_path_topic_;
   domain::StateBurstTopic& state_burst_topic_;
+  domain::UnsavedChangesTopic& unsaved_changes_topic_;
   std::string file_path_;
   ProjectContent saved_content_;
+  bool published_unsaved_changes_{false};
+  bool in_burst_{false};
   CsvImportOptions csv_import_options_;
 
   DateCategoryStore date_categories_store_;

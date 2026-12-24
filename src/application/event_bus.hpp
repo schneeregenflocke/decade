@@ -21,6 +21,7 @@ struct EventBus {
   domain::PageSetupTopic page_setup;
   domain::PngExportConfigTopic png_export_config;
   domain::FilePathTopic project_file_path;
+  domain::UnsavedChangesTopic unsaved_changes;
   domain::FontConfigTopic font_config;
   domain::TitleConfigTopic title_config;
   domain::ShapeConfigSetTopic shape_config_set;

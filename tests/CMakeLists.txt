@@ -46,6 +46,7 @@ add_executable(decade_tests
 	presentation/test_page_panel.cpp
 	presentation/test_png_export_panel.cpp
 	presentation/test_main_menu.cpp
+	presentation/test_main_window.cpp
 	presentation/test_gl_canvas.cpp
 	presentation/test_gui_script.cpp
 	presentation/test_gui_script_runner.cpp

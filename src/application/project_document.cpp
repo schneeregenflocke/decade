@@ -53,6 +53,7 @@ ProjectDocument::ProjectDocument(EventBus& bus,
     : locale_date_formatter_(locale_date_formatter),
       file_path_topic_(bus.project_file_path),
       state_burst_topic_(bus.state_burst),
+      unsaved_changes_topic_(bus.unsaved_changes),
       date_categories_store_(bus.date_categories),
       date_entry_store_(bus.date_entries),
       page_setup_store_(bus.page_setup),
@@ -61,6 +62,7 @@ ProjectDocument::ProjectDocument(EventBus& bus,
       calendar_configuration_store_(bus.calendar_config),
       png_export_config_store_(bus.png_export_config) {
   ConnectStores(bus);
+  FollowChanges(bus);
   MarkAsSaved();
 }
 
@@ -128,7 +130,10 @@ bool ProjectDocument::HasUnsavedChanges() const {
   return Content() != saved_content_;
 }
 
-void ProjectDocument::MarkAsSaved() { saved_content_ = Content(); }
+void ProjectDocument::MarkAsSaved() {
+  saved_content_ = Content();
+  PublishUnsavedChanges();
+}
 
 bool ProjectDocument::HasFilePath() const { return !file_path_.empty(); }
 
@@ -195,6 +200,48 @@ void ProjectDocument::ConnectStores(EventBus& bus) {
       &connection_scope_, [this](const std::vector<DateEntry>& date_entries) {
         calendar_configuration_store_.ReceiveDateEntries(date_entries);
       });
+}
+
+void ProjectDocument::FollowChanges(EventBus& bus) {
+  const auto follow = [this] {
+    if (!in_burst_) {
+      PublishUnsavedChanges();
+    }
+  };
+  QObject::connect(&bus.date_categories,
+                   &domain::DateCategoriesTopic::Published, &connection_scope_,
+                   follow);
+  QObject::connect(&bus.date_entries, &domain::DateEntriesTopic::Published,
+                   &connection_scope_, follow);
+  QObject::connect(&bus.page_setup, &domain::PageSetupTopic::Published,
+                   &connection_scope_, follow);
+  QObject::connect(&bus.title_config, &domain::TitleConfigTopic::Published,
+                   &connection_scope_, follow);
+  QObject::connect(&bus.shape_config_set,
+                   &domain::ShapeConfigSetTopic::Published, &connection_scope_,
+                   follow);
+  QObject::connect(&bus.calendar_config,
+                   &domain::CalendarConfigTopic::Published, &connection_scope_,
+                   follow);
+  QObject::connect(&bus.png_export_config,
+                   &domain::PngExportConfigTopic::Published, &connection_scope_,
+                   follow);
+  // The states within a burst are halfway ones.
+  QObject::connect(&bus.state_burst, &domain::StateBurstTopic::Published,
+                   &connection_scope_, [this](bool open) {
+                     in_burst_ = open;
+                     if (!open) {
+                       PublishUnsavedChanges();
+                     }
+                   });
+}
+
+void ProjectDocument::PublishUnsavedChanges() {
+  const bool unsaved_changes = HasUnsavedChanges();
+  if (unsaved_changes != published_unsaved_changes_) {
+    published_unsaved_changes_ = unsaved_changes;
+    unsaved_changes_topic_.Publish(unsaved_changes);
+  }
 }
 
 void ProjectDocument::SetFilePath(std::string file_path) {

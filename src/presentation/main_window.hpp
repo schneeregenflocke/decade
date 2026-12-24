@@ -77,6 +77,10 @@ class MainWindow : public QMainWindow {
   // The menu entry names the resolution it exports at.
   void ReceivePngExportConfig(const PngExportConfig& config);
 
+  // The title names the project file and marks unsaved changes.
+  void ReceiveProjectFilePath(const std::string& file_path);
+  void ReceiveUnsavedChanges(bool unsaved_changes);
+
   // Preselects the tab with this caption (case-insensitively). It reports
   // whether the tab exists.
   [[nodiscard]] bool SelectTab(const std::string& label);
@@ -111,6 +115,8 @@ class MainWindow : public QMainWindow {
   // space it actually has.
   static constexpr int kEvenSplit = 10000;
 
+  void ShowProjectName(const QString& name);
+
   void CreateLayout(bool maximize_on_start);
 
   void CreatePanels(QTabWidget* tabs);
@@ -120,6 +126,7 @@ class MainWindow : public QMainWindow {
   void ConnectFileCommand(QAction* action, FileCommand command);
 
   LocaleDateFormatter& locale_date_formatter_;
+  QString program_title_;
   std::function<bool()> may_close_;
 
   QPointer<QTabWidget> tabs_;

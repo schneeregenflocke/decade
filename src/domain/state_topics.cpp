@@ -65,6 +65,10 @@ void FilePathTopic::Publish(const std::string& file_path) {
   emit Published(file_path);
 }
 
+void UnsavedChangesTopic::Publish(bool unsaved_changes) {
+  emit Published(unsaved_changes);
+}
+
 void NodePathsTopic::Publish(const std::vector<std::string>& node_paths) {
   emit Published(node_paths);
 }
