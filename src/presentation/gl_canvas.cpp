@@ -11,6 +11,7 @@
 #include <QtGui/QKeyEvent>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QOpenGLContext>
+#include <QtGui/QPaintEvent>
 #include <QtGui/QSurfaceFormat>
 #include <QtGui/QWheelEvent>
 #include <QtOpenGLWidgets/QOpenGLWidget>
@@ -78,6 +79,8 @@ void GLCanvas::InitOpenGL(std::function<void()> on_ready,
   if (graphics_engine_) {
     makeCurrent();
     ReportReady();
+  } else if (unreported_failure_) {
+    ReportFailure(*unreported_failure_);
   }
 }
 
@@ -203,6 +206,13 @@ void GLCanvas::paintGL() {
   LogFrameStats(render_end);
 }
 
+void GLCanvas::paintEvent(QPaintEvent* event) {
+  QOpenGLWidget::paintEvent(event);
+  if (!isValid()) {
+    ReportFailure(VersionFailureMessage());
+  }
+}
+
 void GLCanvas::mousePressEvent(QMouseEvent* event) {
   const glm::ivec2 position_physical = PhysicalPosition(event->position());
   if (event->button() == Qt::LeftButton) {
@@ -315,7 +325,7 @@ void GLCanvas::ReportFailure(std::string_view message) {
     failed(std::string(message));
     return;
   }
-  std::cerr << message << '\n';
+  unreported_failure_ = message;
 }
 
 bool GLCanvas::HasRequiredVersion() {

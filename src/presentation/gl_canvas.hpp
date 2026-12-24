@@ -14,6 +14,7 @@
 #include <QtGui/QKeyEvent>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QOpenGLContext>
+#include <QtGui/QPaintEvent>
 #include <QtGui/QSurfaceFormat>
 #include <QtGui/QWheelEvent>
 #include <QtOpenGLWidgets/QOpenGLWidget>
@@ -23,6 +24,7 @@
 #include <functional>
 #include <glm/vec2.hpp>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -72,7 +74,7 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   // Announces the deferred GL setup. Exactly one of the two callbacks runs; on
   // success the engine stands ready afterwards.
   //
-  // When the context stands already the answer follows at once instead of
+  // When initializeGL has run already the answer follows at once instead of
   // never: which of the two happens is the platform's decision, not ours — some
   // plugins run initializeGL on show(), others at the first paint. The ready
   // callback builds GL objects either way, so it gets a current context here.
@@ -150,6 +152,10 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   void resizeGL(int /*width*/, int /*height*/) override;
 
   void paintGL() override;
+
+  // Notices a driver that hands out no such context: Qt then calls none of the
+  // three rendering callbacks, and the first paint is all that arrives.
+  void paintEvent(QPaintEvent* event) override;
 
   void mousePressEvent(QMouseEvent* event) override;
 
@@ -241,6 +247,8 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
 
   std::function<void()> on_ready_;
   std::function<void(const std::string&)> on_failed_;
+  // A failure from before anybody listened.
+  std::optional<std::string> unreported_failure_;
 
   std::function<void(glm::vec2, bool)> on_primary_down_;
   std::function<void(glm::vec2)> on_double_click_;

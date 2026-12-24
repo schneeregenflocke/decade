@@ -60,6 +60,13 @@ class GLCanvasKeyboardTest : public testing::Test {
   GLCanvas canvas_{nullptr};
 };
 
+// Lets a test start the canvas the way Qt does. No context is current here.
+class StartedCanvas : public GLCanvas {
+ public:
+  using GLCanvas::GLCanvas;
+  using GLCanvas::initializeGL;
+};
+
 }  // namespace
 
 TEST_F(GLCanvasKeyboardTest, CutMovesTheSelectionToTheClipboard) {
@@ -100,4 +107,18 @@ TEST_F(GLCanvasKeyboardTest, PasteDropsLineBreaks) {
   PressCtrl(Qt::Key_V);
 
   EXPECT_EQ(CommittedTitle(), "onetwo");
+}
+
+// Regression: some platforms run initializeGL within show(), before anybody
+// listens, and the failure went unheard.
+TEST(GLCanvasTest, AFailureBeforeInitOpenGLStillGetsReported) {
+  StartedCanvas canvas(nullptr);
+  canvas.initializeGL();
+
+  std::string failure;
+  canvas.InitOpenGL(
+      [] { ADD_FAILURE() << "ready without a context"; },
+      [&failure](const std::string& message) { failure = message; });
+
+  EXPECT_NE(failure, "");
 }
