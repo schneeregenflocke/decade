@@ -97,9 +97,8 @@ class ShapeConfigSet {
   static constexpr std::string_view kYearsShapesKey = "years_shapes";
   // The per-year bar: styled like a bar category so it sits beside them, but
   // grey, because it aggregates the categories instead of being one. Coverage
-  // rather than sum,
-  // because the bar measures the marked days of a year and the figure beside
-  // it their share of that year — a sum leaves open of what.
+  // rather than sum, because the bar measures the marked days of a year and the
+  // figure beside it their share of that year — a sum leaves open of what.
   static constexpr std::string_view kAnnualCoverageKey = "annual_coverage";
 
   // What the shapes list and the legend show for a fixed key; an unknown key

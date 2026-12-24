@@ -111,9 +111,6 @@ class CalendarSceneComposer {
   Scene& scene_;
   GraphicsEngine& graphics_engine_;
 
-  // Cached shader handles, looked up once in the constructor. The shaders live
-  // in the GraphicsEngine for the builder's whole lifetime; they are forwarded
-  // to the section builders via the SectionContext.
   // The three shaders the calendar draws with are built unconditionally by
   // `Shaders` out of embedded resources, so a miss here means a typo in the
   // name or a resource that went away — a fault, not a state to carry. It used
@@ -124,6 +121,9 @@ class CalendarSceneComposer {
   [[nodiscard]] static Shader& RequireShader(GraphicsEngine& graphics_engine,
                                              const std::string& name);
 
+  // Cached shader handles, looked up once in the constructor. The shaders live
+  // in the GraphicsEngine for the builder's whole lifetime; they are forwarded
+  // to the section builders via the SectionContext.
   Shader& rectangles_shader_;
   Shader& font_shader_;
 

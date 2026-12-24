@@ -106,13 +106,10 @@ class CalendarPage {
   void Rebuild();
 
   // The one place the scene gets built, so the debug channel sees every rebuild
-  // — the ones a state change causes and the ones a keystroke in the title
-  // does. What it cost is worth knowing: the build is CPU work and shows the
-  // same figure on the graphics card as under software rendering.
-  // The one place the scene gets built — and the one place that has to see to
-  // the GL context. A rebuild allocates buffers and textures, and it is driven
-  // by the bus: a panel edit, a loaded project, a keystroke in the title. None
-  // of those is a paint, so nothing has made a context current by then.
+  // and what it cost, and the one place that has to see to the GL context. A
+  // rebuild allocates buffers and textures, and it is driven by the bus: a
+  // panel edit, a loaded project, a keystroke in the title. None of those is a
+  // paint, so nothing has made a context current by then.
   void BuildScene(const char* reason);
 
   application::RenderSurface& render_surface_;
