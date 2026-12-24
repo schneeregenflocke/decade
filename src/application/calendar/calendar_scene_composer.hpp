@@ -26,6 +26,7 @@
 #include "graphics/font.hpp"
 #include "graphics/graphics_engine.hpp"
 #include "graphics/pick_id.hpp"
+#include "graphics/rect.hpp"
 #include "graphics/scene.hpp"
 #include "graphics/scene_graph.hpp"
 #include "graphics/shapes.hpp"
@@ -66,7 +67,8 @@ class CalendarSceneComposer {
   [[nodiscard]] SceneNodeSnapshot SceneSnapshot() const;
 
   // The page-space area the last Build() drew on: the page, grown by whatever
-  // of the calendar runs past it and the page margin beyond that.
+  // of the calendar runs past it and the page margin beyond that. The annual
+  // coverage may use up the margin.
   [[nodiscard]] RectF DrawingExtent() const;
 
   // The sizes the last Build() laid the calendar out at.
@@ -146,6 +148,7 @@ class CalendarSceneComposer {
   TimelineProjection projection_{calendar_config_};
   CalendarLayout layout_;
   std::vector<PickBox> pick_boxes_;
+  RectF annual_coverage_area_;
   calendar_sections::LegendResult legend_;
   CalendarMetrics::TextSizes label_text_sizes_{};
   std::optional<TextEditView> text_edit_;

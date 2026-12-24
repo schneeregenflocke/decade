@@ -87,7 +87,7 @@ BarSceneResult BuildBars(const SectionContext& ctx) {
   return result;
 }
 
-void BuildAnnualCoverage(const SectionContext& ctx) {
+RectF BuildAnnualCoverage(const SectionContext& ctx) {
   const auto& node_cells = ctx.nodes.annual_coverage;
   auto coverage_labels =
       detail::TextPool(ctx, ctx.nodes.annual_coverage_labels);
@@ -96,6 +96,7 @@ void BuildAnnualCoverage(const SectionContext& ctx) {
                                       ? ctx.date_entry_bars.GetSpan()
                                       : 0;
   std::vector<RectF> coverage_cells;
+  RectF drawn = ctx.layout.CalendarArea();
 
   for (std::size_t index = 0; index < drawn_years; ++index) {
     const int current_year =
@@ -127,6 +128,7 @@ void BuildAnnualCoverage(const SectionContext& ctx) {
     coverage_text_cell.SetLeft(coverage_cell.Right() + text_size);
     coverage_text_cell.SetRight(coverage_text_cell.Left() +
                                 ctx.font->TextWidth(coverage_text, text_size));
+    drawn = drawn.Enclosing(coverage_cell).Enclosing(coverage_text_cell);
 
     detail::SetCenteredText(
         ctx, coverage_labels,
@@ -137,6 +139,7 @@ void BuildAnnualCoverage(const SectionContext& ctx) {
   detail::FillRectangles(node_cells, coverage_cells,
                          ctx.shape_config.GetShapeConfiguration(
                              ShapeConfigSet::kAnnualCoverageKey));
+  return drawn;
 }
 
 }  // namespace calendar_sections
