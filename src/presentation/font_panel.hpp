@@ -7,15 +7,22 @@
 #include <QtGui/QFont>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QWidget>
+#include <expected>
 #include <memory>
+#include <string>
 
 #include "../domain/font_config.hpp"
+
+// The font fontconfig resolves `font` to. The error, display-ready: why the
+// calendar cannot draw with it.
+[[nodiscard]] std::expected<FontConfig, std::string> FontConfigFor(
+    FcConfig* config, const QFont& font);
 
 // Chooses the application-wide font. Qt describes a font through family, size,
 // weight and slant; the GL renderer, by contrast, needs a font file —
 // fontconfig does the translation between them.
 //
-// Both get passed on: the file path (what to render with) and the point size
+// Both get passed on: file and face (what to render with) and the point size
 // (how large to render). The size is a pure domain number: Font always rasters
 // at kFontPixelHeight and scales the em-normalised metrics, so the font file
 // does not hang on it.
@@ -47,8 +54,6 @@ class FontPanel : public QWidget {
   struct FcConfigDeleter {
     void operator()(FcConfig* config) const { FcConfigDestroy(config); }
   };
-
-  void ProcessFontData();
 
   // Qt carries no inline font picker, only the modal dialogue — so the button
   // shows the current font and opens it.

@@ -42,6 +42,7 @@ add_executable(decade_tests
 	presentation/test_shape_panel.cpp
 	presentation/test_calendar_panel.cpp
 	presentation/test_csv_import_panel.cpp
+	presentation/test_font_panel.cpp
 	presentation/test_open_edit.cpp
 	presentation/test_page_panel.cpp
 	presentation/test_png_export_panel.cpp

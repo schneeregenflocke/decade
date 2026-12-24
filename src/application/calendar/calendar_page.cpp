@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <exception>
 #include <glm/ext/vector_float2.hpp>
 #include <iostream>
 #include <memory>
@@ -35,7 +36,8 @@ CalendarPage::CalendarPage(GraphicsEngine& graphics_engine,
       snapshot_topic_(snapshot_topic),
       metrics_topic_(metrics_topic),
       font_config_(font_config),
-      font_(std::make_shared<Font>(font_config.FilePath())),
+      font_(std::make_shared<Font>(font_config.FilePath(),
+                                   font_config.FaceIndex())),
       scene_composer_(graphics_engine, scene_, font_, font_config_, page_size_,
                       page_margin_, title_config_, calendar_config_,
                       shape_config_, date_categories_, date_entry_bars_) {}
@@ -60,10 +62,19 @@ void CalendarPage::ReceivePageSetup(const PageSetupConfig& page_setup_config) {
 }
 
 void CalendarPage::ReceiveFont(const FontConfig& font_config) {
-  if (font_config.FilePath() != font_config_.FilePath()) {
+  if (font_config.FilePath() != font_config_.FilePath() ||
+      font_config.FaceIndex() != font_config_.FaceIndex()) {
     // A font is GL: it rasters its glyphs into a texture.
     render_surface_.MakeGraphicsCurrent();
-    font_ = std::make_shared<Font>(font_config.FilePath());
+    // An exception out of a slot ends the program, and a font file that does
+    // not load is no reason to.
+    try {
+      font_ = std::make_shared<Font>(font_config.FilePath(),
+                                     font_config.FaceIndex());
+    } catch (const std::exception& error) {
+      std::cerr << "The calendar keeps its font: " << error.what() << '\n';
+      return;
+    }
   }
   font_config_ = font_config;
   Update();

@@ -8,6 +8,7 @@
 #include <QtGui/QFont>
 #include <QtWidgets/QFontDialog>
 #include <QtWidgets/QHBoxLayout>
+#include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QWidget>
 #include <expected>
@@ -84,8 +85,9 @@ OwnedPattern PatternOf(const QFont& font) {
   return pattern;
 }
 
-// The file fontconfig resolves `font` to. The error: why there is none.
-std::expected<std::string, std::string> FontFilePath(FcConfig* config,
+}  // namespace
+
+std::expected<FontConfig, std::string> FontConfigFor(FcConfig* config,
                                                      const QFont& font) {
   const OwnedPattern pattern = PatternOf(font);
   if (!pattern) {
@@ -114,10 +116,27 @@ std::expected<std::string, std::string> FontFilePath(FcConfig* config,
       file_path == nullptr) {
     return std::unexpected("matched font has no file path");
   }
-  return std::string(reinterpret_cast<const char*>(file_path));
-}
+  // Glyphs get rastered far larger than any bitmap font holds them.
+  FcBool has_outlines = FcTrue;
+  FcPatternGetBool(match.get(), FC_OUTLINE, 0, &has_outlines);
+  if (has_outlines == FcFalse) {
+    return std::unexpected(font.family().toStdString() +
+                           " holds bitmaps; the calendar needs outlines.");
+  }
+  int face_index = 0;
+  FcPatternGetInteger(match.get(), FC_INDEX, 0, &face_index);
 
-}  // namespace
+  FontConfig font_config;
+  font_config.SetFilePath(reinterpret_cast<const char*>(file_path));
+  font_config.SetFaceIndex(face_index);
+  font_config.SetSizePoints(static_cast<float>(font.pointSizeF()));
+  if (decade_debug::LogEnabled()) {
+    std::cout << "font: " << font.family().toStdString() << " "
+              << font.pointSizeF() << " pt, face " << face_index << " of "
+              << font_config.FilePath() << '\n';
+  }
+  return font_config;
+}
 
 FontPanel::FontPanel(QWidget* parent)
     : QWidget(parent), fc_config_(FcInitLoadConfigAndFonts()) {
@@ -130,37 +149,23 @@ FontPanel::FontPanel(QWidget* parent)
   horizontal_layout->addWidget(font_button_);
   setLayout(horizontal_layout);
 
+  auto font_config = FontConfigFor(fc_config_.get(), font_);
+  if (!font_config) {
+    // The desktop may run on a font the calendar cannot draw with.
+    std::cerr << font_config.error() << '\n';
+    font_.setFamily("sans-serif");
+    font_config = FontConfigFor(fc_config_.get(), font_);
+  }
+  if (font_config) {
+    font_config_ = *font_config;
+  }
+
   RefreshButtonLabel();
   connect(font_button_.data(), &QPushButton::clicked, this,
           [this] { ChooseFont(); });
-
-  ProcessFontData();
 }
 
 const FontConfig& FontPanel::GetFontConfig() const { return font_config_; }
-
-void FontPanel::ProcessFontData() {
-  const double point_size = font_.pointSizeF();
-
-  if (decade_debug::LogEnabled()) {
-    std::cout << "face_name: " << font_.family().toStdString()
-              << "\tpoint_size: " << point_size
-              << "\tfont_style: " << static_cast<int>(font_.style())
-              << "\t font_weight: " << static_cast<int>(font_.weight()) << '\n';
-  }
-
-  const auto file_path = FontFilePath(fc_config_.get(), font_);
-  if (!file_path) {
-    std::cerr << "ProcessFontData: " << file_path.error() << '\n';
-    return;
-  }
-
-  font_config_.SetFilePath(*file_path);
-  font_config_.SetSizePoints(static_cast<float>(point_size));
-  if (decade_debug::LogEnabled()) {
-    std::cout << "font_filepath: " << font_config_.FilePath() << '\n';
-  }
-}
 
 void FontPanel::ChooseFont() {
   bool accepted = false;
@@ -169,9 +174,15 @@ void FontPanel::ChooseFont() {
   if (!accepted) {
     return;
   }
+  const auto font_config = FontConfigFor(fc_config_.get(), chosen);
+  if (!font_config) {
+    QMessageBox::warning(this, "Choose Font",
+                         QString::fromStdString(font_config.error()));
+    return;
+  }
   font_ = chosen;
+  font_config_ = *font_config;
   RefreshButtonLabel();
-  ProcessFontData();
   emit FontConfigChosen(font_config_);
 }
 
