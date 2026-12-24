@@ -91,6 +91,26 @@ TEST(CsvIoTest, WindowsLineEndsLeaveNoTrace) {
   EXPECT_TRUE(read->rejected_rows.empty());
 }
 
+TEST(CsvIoTest, SpreadsheetSpellingsRead) {
+  const std::string path = TempCsvPath("decade_spreadsheet.csv");
+  WriteFile(path,
+            "\xEF\xBB\xBF"
+            "23.09.1998,24.11.1998\n"
+            "\"01.01.2022\",\"03.01.2022\"\n"
+            "\"05.01.2022\",\"\"\n");
+
+  auto formatter = MakeFormatter();
+  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+
+  ASSERT_TRUE(read.has_value());
+  EXPECT_TRUE(read->rejected_rows.empty());
+  ASSERT_EQ(read->entries.size(), 3U);
+  EXPECT_EQ(read->entries[0].GetDateInterval().Begin(),
+            Date::FromYmd(1998, 9, 23));
+  EXPECT_EQ(read->entries[1].GetDateInterval().LengthDays(), 3);
+  EXPECT_EQ(read->entries[2].GetDateInterval().LengthDays(), 1);
+}
+
 TEST(CsvIoTest, BlankLinesAreSkipped) {
   const std::string path = TempCsvPath("decade_blank_lines.csv");
   // A leading blank line and blank lines between rows are not entries.

@@ -13,6 +13,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "../../domain/date.hpp"
@@ -33,6 +34,19 @@ class CsvText : public std::ostringstream {
  public:
   static void close() {}
 };
+
+// Spreadsheets put it in front of a CSV file they write as UTF-8.
+constexpr std::string_view kByteOrderMark = "\xEF\xBB\xBF";
+
+// csv2 resolves the quotes inside a quoted cell and leaves the outer pair.
+std::string CellText(const CsvReader::Cell& cell) {
+  std::string text;
+  cell.read_value(text);
+  if (text.size() >= 2 && text.starts_with('"') && text.ends_with('"')) {
+    return text.substr(1, text.size() - 2);
+  }
+  return text;
+}
 
 // A row without a to-date is a single day. One whose to-date does not parse is
 // none, because reading it as a single day would lose the end in silence.
@@ -55,9 +69,13 @@ std::expected<CsvDateEntries, std::string> ReadDateEntriesFromCsv(
     return std::unexpected("Cannot open CSV file: " + file_path);
   }
   const std::string content = file.readAll().toStdString();
+  std::string_view rows = content;
+  if (rows.starts_with(kByteOrderMark)) {
+    rows.remove_prefix(kByteOrderMark.size());
+  }
 
   CsvReader csv_reader;
-  csv_reader.parse_view(content);
+  csv_reader.parse_view(rows);
 
   CsvDateEntries result;
   int row_number = 0;
@@ -69,9 +87,9 @@ std::expected<CsvDateEntries, std::string> ReadDateEntriesFromCsv(
 
     for (const auto& cell : row) {
       if (current_col == 0) {
-        cell.read_value(begin_date_string);
+        begin_date_string = CellText(cell);
       } else if (current_col == 1) {
-        cell.read_value(last_date_string);
+        last_date_string = CellText(cell);
       }
       ++current_col;
     }
