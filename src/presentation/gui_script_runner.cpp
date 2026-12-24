@@ -17,6 +17,7 @@
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QColorDialog>
 #include <QtWidgets/QComboBox>
+#include <QtWidgets/QDialog>
 #include <QtWidgets/QDialogButtonBox>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QLabel>
@@ -338,8 +339,14 @@ StepResult FillFileDialog(const std::string& path) {
   const QString absolute =
       QFileInfo(QString::fromStdString(path)).absoluteFilePath();
   QTest::keyClick(name, Qt::Key_A, Qt::ControlModifier);
-  QTest::keyClicks(name, absolute);
+  // In one piece: letter by letter the dialogue also selects a directory whose
+  // name the path passes through, and Return then enters it.
+  name->insert(absolute);
+  // Returns only once the question whether to replace a file got its answer.
   QTest::keyClick(name, Qt::Key_Return);
+  if ((*dialog)->result() != QDialog::Accepted) {
+    return std::unexpected("the file dialogue did not take " + path);
+  }
   return {};
 }
 

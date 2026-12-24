@@ -40,6 +40,7 @@ add_executable(decade_tests
 	presentation/test_main_menu.cpp
 	presentation/test_gl_canvas.cpp
 	presentation/test_gui_script.cpp
+	presentation/test_gui_script_runner.cpp
 )
 
 set_target_properties(decade_tests PROPERTIES CXX_EXTENSIONS OFF)

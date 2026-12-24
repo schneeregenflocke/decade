@@ -140,7 +140,7 @@ One step per line, words split at blanks, a double-quoted word may hold blanks, 
 - `choose <label> <entry>` — opens the combo box beside the label and picks the entry by keyboard.
 - `pick-color <row> <#rrggbb>` — clicks the row's Color button, types the value into the dialogue's HTML field, clicks OK.
 - `menu <menu> <entry>` — opens a menu of the menu bar and clicks the entry; an ellipsis and the mnemonic `&` do not count.
-- `file-dialog <path>` — types the path into the open file dialogue and confirms.
+- `file-dialog <path>` — types the path into the open file dialogue and confirms. For a file that exists, `click Yes` has to follow and answer whether to replace it.
 - `wait <ms>` — holds the next step back.
 - `quit` — closes the window.
 
