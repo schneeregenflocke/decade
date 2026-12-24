@@ -1,8 +1,10 @@
 #include "file_commands.hpp"
 
+#include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QObject>
 #include <QtCore/QString>
+#include <QtCore/QStringList>
 #include <QtCore/QTime>
 #include <QtWidgets/QAbstractButton>
 #include <QtWidgets/QFileDialog>
@@ -19,6 +21,15 @@
 #include "../domain/png_export_config_store.hpp"
 #include "main_window.hpp"
 #include "png_export_panel.hpp"
+
+namespace {
+
+// "CSV and TXT files (*.csv *.txt)" -> "*.csv", "*.txt".
+QStringList PatternsOf(const QString& filter) {
+  return filter.section('(', 1).section(')', 0, 0).split(' ');
+}
+
+}  // namespace
 
 FileCommands::FileCommands(MainWindow& window,
                            application::ProjectDocument& document)
@@ -217,8 +228,8 @@ std::string FileCommands::AskSavePath(const QString& title,
   if (chosen.isEmpty()) {
     return {};
   }
-  const QFileInfo file_info(chosen);
-  if (!file_info.suffix().isEmpty()) {
+  // By the filter rather than by any dot: "plan.2024" is a name without one.
+  if (QDir::match(PatternsOf(type.filter), QFileInfo(chosen).fileName())) {
     return chosen.toStdString();
   }
   const QString with_extension = chosen + "." + type.extension;

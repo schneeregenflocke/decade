@@ -28,7 +28,8 @@ class FileCommands {
   [[nodiscard]] bool MayLeaveProject();
 
  private:
-  // The dialogue filter and the suffix that may be missing when saving.
+  // The dialogue filter and the suffix a name gets when it carries none of the
+  // ones the filter shows.
   //
   // `const char*` and not `std::string_view`, against the usual preference:
   // these are string literals in a `static constexpr` member, so they have
