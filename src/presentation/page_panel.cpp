@@ -123,8 +123,11 @@ void PageSetupPanel::UpdateSpinControls() {
 void PageSetupPanel::OpenPageSetupDialog() {
   // The printer exists for the dialogue alone: QPageSetupDialog takes one,
   // while the panel's state is the page layout. Constructing it on demand
-  // keeps the printing subsystem out of the startup path.
+  // keeps the printing subsystem out of the startup path. As a PDF printer it
+  // takes every paper and margin; the default printer of the machine would cut
+  // the page down to what it can print.
   QPrinter printer(QPrinter::HighResolution);
+  printer.setOutputFormat(QPrinter::PdfFormat);
   printer.setPageLayout(page_layout_);
 
   QPageSetupDialog dialog(&printer, this);
