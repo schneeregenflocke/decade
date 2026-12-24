@@ -19,7 +19,6 @@
 #include "../../domain/calendar_config.hpp"
 #include "../../domain/calendar_sizing.hpp"
 #include "../../domain/calendar_view.hpp"
-#include "../../domain/date.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/page_setup_config.hpp"
@@ -31,12 +30,6 @@
 namespace persistence {
 
 namespace serialization_detail {
-
-// Dates travel as ISO-8601 strings ("YYYY-MM-DD"); the invalid date is the
-// empty string.
-std::string DateToIsoString(const Date& date);
-
-Date DateFromIsoString(const std::string& text);
 
 // A number no view carries — a file from a later version — falls back to a
 // year per row rather than into an enumerator nobody handles.

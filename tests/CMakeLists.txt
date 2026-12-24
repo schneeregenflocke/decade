@@ -20,6 +20,7 @@ add_executable(decade_tests
 	domain/test_text_edit_buffer.cpp
 	infrastructure/persistence/scoped_file_size_limit.cpp
 	infrastructure/persistence/test_csv_io.cpp
+	infrastructure/persistence/test_iso_date.cpp
 	infrastructure/persistence/test_project_io.cpp
 	infrastructure/persistence/test_value_serialization.cpp
 	application/calendar/test_calendar_layout.cpp

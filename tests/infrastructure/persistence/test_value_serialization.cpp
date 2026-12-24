@@ -49,31 +49,8 @@ Value RoundTrip(const Value& value) {
 
 }  // namespace
 
-TEST(ValueSerializationTest, DateIsoStringRoundTrip) {
-  const Date date = Date::FromYmd(1998, 9, 23);
-  EXPECT_EQ(persistence::serialization_detail::DateToIsoString(date),
-            "1998-09-23");
-  EXPECT_EQ(persistence::serialization_detail::DateFromIsoString("1998-09-23"),
-            date);
-}
-
-TEST(ValueSerializationTest, InvalidDateIsEmptyString) {
-  EXPECT_EQ(persistence::serialization_detail::DateToIsoString(Date()), "");
-  EXPECT_FALSE(
-      persistence::serialization_detail::DateFromIsoString("").IsValid());
-  EXPECT_FALSE(persistence::serialization_detail::DateFromIsoString("garbage")
-                   .IsValid());
-  EXPECT_FALSE(
-      persistence::serialization_detail::DateFromIsoString("1998/09/23")
-          .IsValid());
-  EXPECT_FALSE(
-      persistence::serialization_detail::DateFromIsoString("1998-1a-23")
-          .IsValid());
-}
-
 // Every round trip below moves each field off its default: a key that reads
 // differently than it writes would otherwise pass as the default.
-
 TEST(ValueSerializationTest, DateEntryRoundTrip) {
   DateEntry entry;
   entry.SetDateInterval(
