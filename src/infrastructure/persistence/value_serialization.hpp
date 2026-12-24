@@ -86,7 +86,8 @@ template <typename Value>
   std::vector<Value> values;
   for (const QJsonObject& item : json_fields::ReadObjects(object, key)) {
     Value value;
-    FromJson(item, value);
+    json_fields::ReadAt(json_fields::ItemPlace(key, values.size()),
+                        [&] { FromJson(item, value); });
     values.push_back(std::move(value));
   }
   return values;

@@ -52,7 +52,9 @@ QJsonObject ParseProject(const QByteArray& content) {
 template <typename Value>
 void ReadSection(const QJsonObject& project, QLatin1StringView key,
                  Value& value) {
-  FromJson(json_fields::ReadObject(project, key), value);
+  json_fields::ReadAt(QString(key).toStdString(), [&] {
+    FromJson(json_fields::ReadObject(project, key), value);
+  });
 }
 
 }  // namespace

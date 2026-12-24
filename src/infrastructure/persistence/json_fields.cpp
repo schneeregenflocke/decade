@@ -48,6 +48,10 @@ QJsonArray ReadArray(const QJsonObject& object, QLatin1StringView key) {
 
 }  // namespace
 
+std::string ItemPlace(QLatin1StringView key, std::size_t index) {
+  return QString(key).toStdString() + ", item " + std::to_string(index + 1);
+}
+
 int ReadInt(const QJsonObject& object, QLatin1StringView key, int fallback) {
   const QJsonValue value = object.value(key);
   if (value.isUndefined()) {

@@ -24,6 +24,20 @@ class FormatError : public std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
+// Runs `read` and puts `place` in front of what it complains about, so whoever
+// edited the file by hand finds the spot.
+template <typename Read>
+void ReadAt(const std::string& place, Read read) {
+  try {
+    read();
+  } catch (const FormatError& error) {
+    throw FormatError(place + ": " + error.what());
+  }
+}
+
+// The entries of a list count from 1.
+[[nodiscard]] std::string ItemPlace(QLatin1StringView key, std::size_t index);
+
 [[nodiscard]] int ReadInt(const QJsonObject& object, QLatin1StringView key,
                           int fallback);
 

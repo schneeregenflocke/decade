@@ -232,18 +232,24 @@ QJsonObject ToJson(const ShapeConfigSet& set) {
 void FromJson(const QJsonObject& object, ShapeConfigSet& set) {
   // Matched by key instead of replaced as a list: a shape the file does not
   // know yet keeps its default, and one this version no longer knows drops out.
-  for (const QJsonObject& item : json_fields::ReadObjects(object, "fixed"_L1)) {
-    ShapeConfiguration config =
-        set.GetShapeConfiguration(ReadString(item, "key"_L1, {}));
-    FromJson(item, config);
-    set.UpdateConfiguration(config);
+  const std::vector<QJsonObject> fixed =
+      json_fields::ReadObjects(object, "fixed"_L1);
+  for (std::size_t index = 0; index < fixed.size(); ++index) {
+    json_fields::ReadAt(json_fields::ItemPlace("fixed"_L1, index), [&] {
+      ShapeConfiguration config =
+          set.GetShapeConfiguration(ReadString(fixed[index], "key"_L1, {}));
+      FromJson(fixed[index], config);
+      set.UpdateConfiguration(config);
+    });
   }
 
   const std::vector<QJsonObject> categories =
       json_fields::ReadObjects(object, "categories"_L1);
   set.SyncToDateCategories(categories.size());
   for (std::size_t index = 0; index < categories.size(); ++index) {
-    FromJson(categories[index], set.MutableCategoryConfigurations()[index]);
+    json_fields::ReadAt(json_fields::ItemPlace("categories"_L1, index), [&] {
+      FromJson(categories[index], set.MutableCategoryConfigurations()[index]);
+    });
   }
 }
 
@@ -308,7 +314,9 @@ void FromJson(const QJsonObject& object, CalendarConfig& config) {
   config.SetBandProportions(
       ReadFloats(object, "band_proportions"_L1, config.GetBandProportions()));
   CalendarSizing sizing = config.Sizing();
-  FromJson(json_fields::ReadObject(object, "sizing"_L1), sizing);
+  json_fields::ReadAt("sizing", [&] {
+    FromJson(json_fields::ReadObject(object, "sizing"_L1), sizing);
+  });
   config.SetSizing(sizing);
 }
 

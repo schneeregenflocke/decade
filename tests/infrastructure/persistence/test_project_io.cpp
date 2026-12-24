@@ -135,6 +135,22 @@ TEST(ProjectIoTest, FilesOfAnotherFormatReportError) {
   }
 }
 
+TEST(ProjectIoTest, TheMessageNamesThePlace) {
+  const std::string path = TempFilePath("decade_place.json");
+  WriteFile(path, R"({"format_version": 1, "date_entries": [
+                       {"interval_begin": "2030-01-01",
+                        "interval_end": "2030-01-02"},
+                       {"interval_begin": "2030-01-01",
+                        "interval_end": "2030-02-31"}]})");
+
+  const auto content = ReadProject(path);
+
+  ASSERT_FALSE(content.has_value());
+  EXPECT_EQ(content.error(),
+            "Loading the project file failed: date_entries, item 2: "
+            "\"interval_end\" is not a date");
+}
+
 TEST(ProjectIoTest, AbsentSectionsReadAsDefaults) {
   const std::string path = TempFilePath("decade_sparse.json");
   WriteFile(path, R"({"format_version": 1, "from_the_future": [1, 2],
