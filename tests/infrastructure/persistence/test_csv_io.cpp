@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
 #include <fstream>
+#include <iterator>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -9,6 +11,7 @@
 #include "domain/date_format.hpp"
 #include "domain/date_period.hpp"
 #include "infrastructure/persistence/csv_io.hpp"
+#include "scoped_file_size_limit.hpp"
 
 namespace {
 
@@ -22,6 +25,18 @@ std::string TempCsvPath(const std::string& name) {
 void WriteFile(const std::string& path, const std::string& content) {
   std::ofstream stream(path, std::ios_base::trunc);
   stream << content;
+}
+
+std::string ReadFile(const std::string& path) {
+  std::ifstream stream(path);
+  return {std::istreambuf_iterator<char>(stream),
+          std::istreambuf_iterator<char>()};
+}
+
+DateEntry EntryOf(const Date& begin, const Date& end) {
+  DateEntry entry;
+  entry.SetDateInterval(DatePeriod(begin, end));
+  return entry;
 }
 
 }  // namespace
@@ -137,4 +152,37 @@ TEST(CsvIoTest, UnwritablePathReportsError) {
   auto formatter = MakeFormatter();
   EXPECT_TRUE(persistence::WriteDateEntriesToCsv("/nonexistent/decade.csv",
                                                  entries, formatter));
+}
+
+TEST(CsvIoTest, WritesOneRowOfInclusiveDatesPerEntry) {
+  const std::string path = TempCsvPath("decade_format.csv");
+  auto formatter = MakeFormatter();
+
+  ASSERT_FALSE(persistence::WriteDateEntriesToCsv(
+      path,
+      {EntryOf(Date::FromYmd(1998, 9, 23), Date::FromYmd(1998, 11, 25)),
+       EntryOf(Date::FromYmd(2022, 1, 1), Date::FromYmd(2022, 1, 2))},
+      formatter));
+
+  EXPECT_EQ(ReadFile(path),
+            "23.09.1998,24.11.1998\n"
+            "01.01.2022,01.01.2022\n");
+}
+
+TEST(CsvIoTest, FailedExportKeepsThePreviousFile) {
+  const std::string path = TempCsvPath("decade_failed_export.csv");
+  const std::string previous = "23.09.1998,24.11.1998\n";
+  WriteFile(path, previous);
+  const std::vector<DateEntry> entries(
+      50, EntryOf(Date::FromYmd(2030, 6, 10), Date::FromYmd(2030, 6, 21)));
+  auto formatter = MakeFormatter();
+
+  std::optional<std::string> error;
+  {
+    const ScopedFileSizeLimit limit(100);
+    error = persistence::WriteDateEntriesToCsv(path, entries, formatter);
+  }
+
+  EXPECT_TRUE(error.has_value());
+  EXPECT_EQ(ReadFile(path), previous);
 }

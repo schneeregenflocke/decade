@@ -1,14 +1,14 @@
 #include "csv_io.hpp"
 
+#include <QtCore/QByteArray>
 #include <array>
 #include <cstddef>
 #include <csv2/parameters.hpp>
 #include <csv2/reader.hpp>
 #include <csv2/writer.hpp>
 #include <filesystem>
-#include <fstream>
-#include <ios>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -16,6 +16,7 @@
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_format.hpp"
 #include "../../domain/date_period.hpp"
+#include "file_replacement.hpp"
 
 namespace persistence {
 namespace {
@@ -23,6 +24,12 @@ namespace {
 using CsvReader = csv2::Reader<csv2::delimiter<','>, csv2::quote_character<'"'>,
                                csv2::first_row_is_header<false>,
                                csv2::trim_policy::trim_whitespace>;
+
+// csv2::Writer closes its stream on destruction, which a string stream cannot.
+class CsvText : public std::ostringstream {
+ public:
+  static void close() {}
+};
 
 }  // namespace
 
@@ -80,16 +87,9 @@ std::vector<DateEntry> ReadDateEntriesFromCsv(
 std::optional<std::string> WriteDateEntriesToCsv(
     const std::string& file_path, const std::vector<DateEntry>& date_entries,
     LocaleDateFormatter& date_format) {
-  std::ofstream file_stream(file_path, std::ios_base::trunc);
-  if (!file_stream.is_open()) {
-    return "Cannot open file for writing: " + file_path;
-  }
-
+  CsvText text;
   {
-    // csv2::Writer closes the stream in its destructor — hence the scope of its
-    // own before the state check.
-    csv2::Writer<csv2::delimiter<','>> csv_writer(file_stream);
-
+    csv2::Writer<csv2::delimiter<','>, CsvText> csv_writer(text);
     for (const auto& date_entry : date_entries) {
       const std::array<std::string, 2> date_interval_strings{
           date_format.Format(date_entry.GetDateInterval().Begin()),
@@ -98,11 +98,7 @@ std::optional<std::string> WriteDateEntriesToCsv(
       csv_writer.write_row(date_interval_strings);
     }
   }
-
-  if (!file_stream.good()) {
-    return "Writing to " + file_path + " failed.";
-  }
-  return std::nullopt;
+  return ReplaceFile(file_path, QByteArray::fromStdString(text.str()));
 }
 
 }  // namespace persistence
