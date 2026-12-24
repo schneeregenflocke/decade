@@ -292,6 +292,9 @@ StepResult PickColor(const std::string& row_word, const std::string& hex) {
   if ((*dialog)->isVisible()) {
     return std::unexpected("the colour dialogue did not close");
   }
+  if ((*dialog)->selectedColor() != QColor(QString::fromStdString(hex))) {
+    return std::unexpected("the colour dialogue did not take " + hex);
+  }
   return {};
 }
 
