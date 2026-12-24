@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <optional>
+
 #include "domain/date.hpp"
 #include "domain/date_period.hpp"
 
@@ -66,7 +68,7 @@ TEST(PeriodFromInclusiveDatesTest, EqualDatesYieldSingleDayPeriod) {
 
 TEST(PeriodFromInclusiveDatesTest, MissingToDateYieldsSingleDayPeriod) {
   const DatePeriod period =
-      PeriodFromInclusiveDates(Date::FromYmd(2030, 6, 10), Date());
+      PeriodFromInclusiveDates(Date::FromYmd(2030, 6, 10), std::nullopt);
   EXPECT_EQ(period.Begin(), Date::FromYmd(2030, 6, 10));
   EXPECT_EQ(period.LengthDays(), 1);
 }
@@ -79,17 +81,19 @@ TEST(PeriodFromInclusiveDatesTest, UnusableInputYieldsNullPeriod) {
   // from missing
   EXPECT_TRUE(
       PeriodFromInclusiveDates(Date(), Date::FromYmd(2030, 6, 10)).IsNull());
-  EXPECT_TRUE(PeriodFromInclusiveDates(Date(), Date()).IsNull());
+  EXPECT_TRUE(PeriodFromInclusiveDates(Date(), std::nullopt).IsNull());
+  EXPECT_TRUE(
+      PeriodFromInclusiveDates(Date::FromYmd(2030, 6, 10), Date()).IsNull());
 }
 
 TEST(PeriodFromInclusiveDatesTest, AnEntryCanEndOnTheLastSupportedDay) {
   const Date last = Date::FromYmd(Date::kMaxYear, 12, 31);
 
-  EXPECT_EQ(PeriodFromInclusiveDates(last, Date()).LengthDays(), 1);
+  EXPECT_EQ(PeriodFromInclusiveDates(last, std::nullopt).LengthDays(), 1);
   const DatePeriod open =
       PeriodFromInclusiveDates(Date::FromYmd(2030, 1, 1), last);
   EXPECT_FALSE(open.IsNull());
   EXPECT_EQ(open.Last(), last);
   // The exclusive end itself is no day an entry can hold.
-  EXPECT_TRUE(PeriodFromInclusiveDates(last.AddDays(1), Date()).IsNull());
+  EXPECT_TRUE(PeriodFromInclusiveDates(last.AddDays(1), std::nullopt).IsNull());
 }

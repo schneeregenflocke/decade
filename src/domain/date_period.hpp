@@ -15,6 +15,7 @@
 
 #include <compare>
 #include <cstdint>
+#include <optional>
 
 #include "date.hpp"
 
@@ -47,10 +48,12 @@ class DatePeriod {
 
 // Boundary conversion from user-facing inclusive dates to the half-open
 // model. The user thinks in "from .. to" where the to-date counts:
-//   from=d,  to empty/invalid -> [d, d+1)        (single day)
+//   from=d,  no to            -> [d, d+1)        (single day)
 //   from=d0, to=d1 >= d0      -> [d0, d1+1)
-//   from invalid, or to < from -> null period    (unusable input)
-[[nodiscard]] DatePeriod PeriodFromInclusiveDates(const Date& begin_date,
-                                                  const Date& last_date);
+//   either invalid, or to < from -> null period  (unusable input)
+// An unreadable to-date is not a missing one: taken for a single day it would
+// lose the end in silence.
+[[nodiscard]] DatePeriod PeriodFromInclusiveDates(
+    const Date& begin_date, const std::optional<Date>& last_date);
 
 #endif  // DATE_PERIOD_HPP

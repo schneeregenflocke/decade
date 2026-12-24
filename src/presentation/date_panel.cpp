@@ -8,6 +8,7 @@
 #include <QtCore/QItemSelectionModel>
 #include <QtCore/QObject>
 #include <QtCore/QPointer>
+#include <QtCore/QString>
 #include <QtCore/Qt>
 #include <QtWidgets/QAbstractItemView>
 #include <QtWidgets/QCheckBox>
@@ -19,6 +20,7 @@
 #include <QtWidgets/QWidget>
 #include <algorithm>
 #include <cstddef>
+#include <optional>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -143,7 +145,7 @@ void DateTablePanel::ReceiveDateCategories(
   {
     const domain::detail::ScopedReentryFlag guard(filling_);
     for (int row = 0; row < table()->rowCount(); ++row) {
-      if (RowHoldsPeriod(row)) {
+      if (!PeriodInRow(row).IsNull()) {
         // The store renumbers its entries and sends them, before or after this.
         ShowCategory(row, CategoryNumber(row));
       } else {
@@ -184,19 +186,8 @@ void DateTablePanel::SendDateEntries() {
   std::vector<DateEntry> date_entries;
 
   for (const int row : BuildValidRowsList()) {
-    const auto begin_date =
-        GetDateByCell({.row = row, .column = Columns::first_date});
-    const auto last_date =
-        GetDateByCell({.row = row, .column = Columns::second_date});
-
-    const DatePeriod date_interval =
-        PeriodFromInclusiveDates(begin_date, last_date);
-    if (date_interval.IsNull()) {
-      continue;
-    }
-
     DateEntry date_entry;
-    date_entry.SetDateInterval(date_interval);
+    date_entry.SetDateInterval(PeriodInRow(row));
     date_entry.SetCategory(CategoryNumber(row));
     date_entries.push_back(date_entry);
   }
@@ -208,18 +199,16 @@ void DateTablePanel::UpdateDeleteButton() {
   delete_button()->setEnabled(!SelectedRows().empty());
 }
 
-bool DateTablePanel::RowHoldsPeriod(int row) {
-  const auto begin_date =
-      GetDateByCell({.row = row, .column = Columns::first_date});
-  const auto last_date =
-      GetDateByCell({.row = row, .column = Columns::second_date});
-  return !PeriodFromInclusiveDates(begin_date, last_date).IsNull();
+DatePeriod DateTablePanel::PeriodInRow(int row) {
+  return PeriodFromInclusiveDates(
+      DateInCell({.row = row, .column = Columns::first_date}).value_or(Date()),
+      DateInCell({.row = row, .column = Columns::second_date}));
 }
 
 std::vector<int> DateTablePanel::ValidRows() {
   std::vector<int> valid_rows;
   for (int row = 0; row < table()->rowCount(); ++row) {
-    if (RowHoldsPeriod(row)) {
+    if (!PeriodInRow(row).IsNull()) {
       valid_rows.push_back(row);
     }
   }
@@ -230,7 +219,7 @@ std::vector<int> DateTablePanel::BuildValidRowsList() {
   std::vector<int> valid_rows_list;
 
   for (int row = 0; row < table()->rowCount(); ++row) {
-    if (RowHoldsPeriod(row)) {
+    if (!PeriodInRow(row).IsNull()) {
       valid_rows_list.push_back(row);
       continue;
     }
@@ -303,8 +292,12 @@ void DateTablePanel::RemoveRow(int row) {
   table()->removeRow(row);
 }
 
-Date DateTablePanel::GetDateByCell(CellIndex cell) {
-  return date_format_.Parse(CellText(cell.row, ColumnIndex(cell.column)));
+std::optional<Date> DateTablePanel::DateInCell(CellIndex cell) {
+  const std::string text = CellText(cell.row, ColumnIndex(cell.column));
+  if (QString::fromStdString(text).trimmed().isEmpty()) {
+    return std::nullopt;
+  }
+  return date_format_.Parse(text);
 }
 
 void DateTablePanel::ShowCategory(int row, int number) {

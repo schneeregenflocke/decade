@@ -73,7 +73,8 @@ class DateTablePanel : public TablePanelBase {
 
   void UpdateDeleteButton();
 
-  [[nodiscard]] bool RowHoldsPeriod(int row);
+  // Null where the row is no entry: half-typed, or with a date nobody can read.
+  [[nodiscard]] DatePeriod PeriodInRow(int row);
 
   // The rows holding a usable period, in ascending order: the row of entry i
   // is the i-th of them.
@@ -95,7 +96,8 @@ class DateTablePanel : public TablePanelBase {
 
   void RemoveRow(int row);
 
-  Date GetDateByCell(CellIndex cell);
+  // Nothing where the cell is empty.
+  std::optional<Date> DateInCell(CellIndex cell);
 
   // The cell shows the category's name and holds its number beside it: a name
   // may change or occur twice. A number without a category shows the default

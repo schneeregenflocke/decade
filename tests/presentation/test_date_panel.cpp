@@ -138,6 +138,14 @@ class EntriesInCategories {
     Table().item(row, kFromColumn)->setText(text);
   }
 
+  void TypeToDate(int row, const QString& text) {
+    Table().item(row, kToColumn)->setText(text);
+  }
+
+  [[nodiscard]] QString ShownToDate(int row) {
+    return Table().item(row, kToColumn)->text();
+  }
+
   [[nodiscard]] QString ShownCategory(int row) {
     return Table().item(row, kCategoryColumn)->text();
   }
@@ -153,6 +161,7 @@ class EntriesInCategories {
 
  private:
   static constexpr int kFromColumn = 0;
+  static constexpr int kToColumn = 1;
   static constexpr int kCategoryColumn = 3;
 
   QTableWidget& Table() { return *panel_.findChild<QTableWidget*>(); }
@@ -264,5 +273,24 @@ TEST(DateTablePanelCategoryTest, ACorrectedDateFindsItsCategoryAgain) {
   ASSERT_EQ(shown.Categories(), (std::vector<int>{0, 2}));
   shown.TypeFromDate(1, "01.01.2002");
 
+  EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
+}
+
+// Regression: the entry shrank to a single day and the text disappeared.
+TEST(DateTablePanelDateTest, AnUnreadableToDateStaysAsTyped) {
+  EntriesInCategories shown;
+
+  shown.TypeToDate(1, "32.01.2002");
+
+  EXPECT_EQ(shown.ShownToDate(1), "32.01.2002");
+  EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 2}));
+}
+
+TEST(DateTablePanelDateTest, ABlankToDateIsASingleDay) {
+  EntriesInCategories shown;
+
+  shown.TypeToDate(1, " ");
+
+  EXPECT_EQ(shown.ShownToDate(1), "");
   EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
 }

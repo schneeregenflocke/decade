@@ -1,6 +1,7 @@
 #include "date_period.hpp"
 
 #include <cstdint>
+#include <optional>
 
 #include "date.hpp"
 
@@ -24,13 +25,10 @@ std::int64_t DatePeriod::LengthDays() const {
 }
 
 DatePeriod PeriodFromInclusiveDates(const Date& begin_date,
-                                    const Date& last_date) {
-  if (!begin_date.IsValid()) {
+                                    const std::optional<Date>& last_date) {
+  const Date last = last_date.value_or(begin_date);
+  if (!begin_date.IsValid() || !last.IsValid() || last < begin_date) {
     return {};
   }
-  const Date effective_last = last_date.IsValid() ? last_date : begin_date;
-  if (effective_last < begin_date) {
-    return {};
-  }
-  return {begin_date, effective_last.AddDays(1)};
+  return {begin_date, last.AddDays(1)};
 }

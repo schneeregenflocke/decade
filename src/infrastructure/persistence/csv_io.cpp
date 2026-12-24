@@ -72,14 +72,12 @@ Date ReadDate(const std::string& text, LocaleDateFormatter& date_format) {
   return iso_date.IsValid() ? iso_date : date_format.Parse(text);
 }
 
-// A row without a to-date is a single day. One whose to-date does not parse is
-// none, because reading it as a single day would lose the end in silence.
 DatePeriod ReadPeriod(const std::string& begin_text,
                       const std::string& last_text,
                       LocaleDateFormatter& date_format) {
-  const Date last_date = ReadDate(last_text, date_format);
-  if (!last_text.empty() && !last_date.IsValid()) {
-    return {};
+  std::optional<Date> last_date;
+  if (!last_text.empty()) {
+    last_date = ReadDate(last_text, date_format);
   }
   return PeriodFromInclusiveDates(ReadDate(begin_text, date_format), last_date);
 }
