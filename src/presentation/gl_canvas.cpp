@@ -454,8 +454,11 @@ bool GLCanvas::HandleClipboard(int key) {
       CopySelection();
       return true;
     case Qt::Key_X:
-      CopySelection();
-      Send(TextInputEvent::Command(TextInputEvent::Kind::kDeleteBefore));
+      // Without a selection kDeleteBefore takes the character before the caret.
+      if (!SelectedText().empty()) {
+        CopySelection();
+        Send(TextInputEvent::Command(TextInputEvent::Kind::kDeleteBefore));
+      }
       return true;
     case Qt::Key_V:
       Send(TextInputEvent::Insert(ClipboardText()));
@@ -465,11 +468,12 @@ bool GLCanvas::HandleClipboard(int key) {
   }
 }
 
+std::string GLCanvas::SelectedText() const {
+  return selected_text_ ? selected_text_() : std::string();
+}
+
 void GLCanvas::CopySelection() const {
-  if (!selected_text_) {
-    return;
-  }
-  const std::string text = selected_text_();
+  const std::string text = SelectedText();
   if (text.empty()) {
     return;
   }

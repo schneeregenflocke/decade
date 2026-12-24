@@ -229,6 +229,8 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   // editor sees reading the selection and inserting text alone.
   bool HandleClipboard(int key);
 
+  [[nodiscard]] std::string SelectedText() const;
+
   void CopySelection() const;
 
   [[nodiscard]] static std::string ClipboardText();
