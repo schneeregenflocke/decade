@@ -5,6 +5,7 @@
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QTimer>
+#include <QtCore/Qt>
 #include <cstddef>
 #include <fstream>
 #include <iostream>
@@ -28,6 +29,14 @@
 #include "runtime_options.hpp"
 
 namespace application {
+
+namespace {
+
+bool IsProjectFile(const QFileInfo& file) {
+  return file.suffix().compare("json", Qt::CaseInsensitive) == 0;
+}
+
+}  // namespace
 
 StartupScript::StartupScript(const RuntimeOptions& options,
                              ProjectDocument& document)
@@ -68,7 +77,8 @@ void StartupScript::LoadStartupFile() const {
   }
   const std::string& path = *options_.startup_file;
 
-  if (!QFileInfo::exists(QString::fromStdString(path))) {
+  const QFileInfo file(QString::fromStdString(path));
+  if (!file.exists()) {
     std::cerr << "LoadStartupFile: " << path << " not found, skipping\n";
     return;
   }
@@ -76,7 +86,7 @@ void StartupScript::LoadStartupFile() const {
   if (decade_debug::LogEnabled()) {
     std::cout << "LoadStartupFile: loading " << path << '\n';
   }
-  if (path.ends_with(".json")) {
+  if (IsProjectFile(file)) {
     // Headless runs: errors to the console instead of into a modal dialogue,
     // which would block an --exit-after-ms run.
     if (const auto error = document_.LoadProject(path)) {

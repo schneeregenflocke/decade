@@ -24,13 +24,13 @@ class StartupScript {
   void RunAfterGraphics(MainWindow& window, CalendarPage& calendar_page,
                         TitleTextEditor& title_text_editor) const;
 
- private:
-  void SelectStartupTab(MainWindow& window) const;
-
   // Opt-in: what came as a positional argument gets loaded, and nothing else.
   // Without one an empty project starts; a default path relative to the working
   // directory deliberately does not exist.
   void LoadStartupFile() const;
+
+ private:
+  void SelectStartupTab(MainWindow& window) const;
 
   void ApplyDebugHighlights(MainWindow& window, CalendarPage& calendar_page,
                             TitleTextEditor& title_text_editor) const;

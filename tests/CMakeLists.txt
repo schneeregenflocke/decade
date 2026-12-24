@@ -33,6 +33,7 @@ add_executable(decade_tests
 	application/test_png_write_job.cpp
 	application/test_project_document.cpp
 	application/test_runtime_options.cpp
+	application/test_startup_script.cpp
 	presentation/test_categories_panel.cpp
 	presentation/test_date_panel.cpp
 	presentation/test_scene_tree_panel.cpp
