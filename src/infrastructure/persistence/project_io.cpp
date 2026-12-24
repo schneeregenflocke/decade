@@ -4,22 +4,19 @@
 #include <QtCore/qstringfwd.h>
 
 #include <QtCore/QByteArray>
-#include <QtCore/QFile>
-#include <QtCore/QIODevice>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonParseError>
 #include <QtCore/QString>
 #include <exception>
 #include <expected>
-#include <filesystem>
 #include <optional>
 #include <string>
 
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/project_content.hpp"
-#include "file_replacement.hpp"
+#include "file_access.hpp"
 #include "json_fields.hpp"
 #include "value_serialization.hpp"
 
@@ -61,13 +58,13 @@ void ReadSection(const QJsonObject& project, QLatin1StringView key,
 
 std::expected<ProjectContent, std::string> ReadProject(
     const std::string& file_path) {
-  QFile file(std::filesystem::path{file_path});
-  if (!file.open(QIODevice::ReadOnly)) {
-    return std::unexpected("Cannot open project file: " + file_path);
+  const auto file = ReadFile(file_path);
+  if (!file) {
+    return std::unexpected(file.error());
   }
 
   try {
-    const QJsonObject project = ParseProject(file.readAll());
+    const QJsonObject project = ParseProject(*file);
     ProjectContent content;
     content.date_categories =
         ReadValues<DateCategory>(project, "date_categories"_L1);

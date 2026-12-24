@@ -1,15 +1,12 @@
 #include "csv_io.hpp"
 
 #include <QtCore/QByteArray>
-#include <QtCore/QFile>
-#include <QtCore/QIODevice>
 #include <array>
 #include <cstddef>
 #include <csv2/parameters.hpp>
 #include <csv2/reader.hpp>
 #include <csv2/writer.hpp>
 #include <expected>
-#include <filesystem>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -20,7 +17,7 @@
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_format.hpp"
 #include "../../domain/date_period.hpp"
-#include "file_replacement.hpp"
+#include "file_access.hpp"
 #include "iso_date.hpp"
 
 namespace persistence {
@@ -132,11 +129,11 @@ CsvDateEntries ReadRows(std::string_view rows,
 
 std::expected<CsvDateEntries, std::string> ReadDateEntriesFromCsv(
     const std::string& file_path, LocaleDateFormatter& date_format) {
-  QFile file(std::filesystem::path{file_path});
-  if (!file.open(QIODevice::ReadOnly)) {
-    return std::unexpected("Cannot open CSV file: " + file_path);
+  const auto file = ReadFile(file_path);
+  if (!file) {
+    return std::unexpected(file.error());
   }
-  const std::string content = file.readAll().toStdString();
+  const std::string content = file->toStdString();
   std::string_view rows = content;
   if (rows.starts_with(kByteOrderMark)) {
     rows.remove_prefix(kByteOrderMark.size());
