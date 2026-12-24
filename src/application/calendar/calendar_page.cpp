@@ -148,6 +148,8 @@ void CalendarPage::ReceiveHovered(const std::optional<PickId>& hovered) {
 }
 
 void CalendarPage::ReceiveSelectedNodes(const std::vector<std::string>& paths) {
+  // The overlay fills a vertex buffer.
+  render_surface_.MakeGraphicsCurrent();
   scene_composer_.SetSelectedNodes(paths);
   render_surface_.Repaint();
 }
