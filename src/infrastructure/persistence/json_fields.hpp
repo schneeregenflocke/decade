@@ -11,6 +11,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Reading and writing single JSON fields. A field the object does not carry
@@ -69,6 +70,9 @@ template <std::size_t kCount>
   ReadFloatsInto(object, key, fallback);
   return fallback;
 }
+
+// Throws that `key` is not what was `expected`, unless `holds`.
+void Require(bool holds, QLatin1StringView key, std::string_view expected);
 
 // For a field no fallback can stand in for.
 void RequireField(const QJsonObject& object, QLatin1StringView key);

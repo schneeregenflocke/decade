@@ -32,6 +32,7 @@ class PageSetupPanel : public QWidget {
   static constexpr int kPortrait = static_cast<int>(QPageLayout::Portrait);
   static constexpr int kLandscape = static_cast<int>(QPageLayout::Landscape);
 
+  static constexpr double kMinPageSizeMm = 1.0;
   static constexpr double kMaxPageSizeMm = 2000.0;
 
   static PageSetupConfig DefaultPageSetup();

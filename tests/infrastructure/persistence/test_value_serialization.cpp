@@ -104,10 +104,6 @@ TEST(ValueSerializationTest, FontConfigRoundTrip) {
   EXPECT_EQ(loaded.SizePoints(), 12.5F);
 }
 
-TEST(ValueSerializationTest, AnUnknownSlantIsRefused) {
-  EXPECT_THROW(Read<FontConfig>(R"({"slant": 3})"), FormatError);
-}
-
 TEST(ValueSerializationTest, TitleConfigRoundTrip) {
   TitleConfig config;
   config.SetAreaHeight(12.3F);
@@ -293,4 +289,41 @@ TEST(ValueSerializationTest, AnEntryThatEndsBeforeItBeginsIsRefused) {
                  FormatError)
         << end;
   }
+}
+
+TEST(ValueSerializationTest, ValuesThatCannotBeRightThrow) {
+  EXPECT_THROW(Read<PageSetupConfig>(R"({"size": [0, 210]})"), FormatError);
+  EXPECT_THROW(Read<PageSetupConfig>(R"({"size": [297, -1]})"), FormatError);
+  EXPECT_THROW(Read<PageSetupConfig>(
+                   R"({"size": [297, 210], "margins": [1, 1, 1, -1]})"),
+               FormatError);
+  EXPECT_THROW(
+      Read<PageSetupConfig>(R"({"size": [297, 210], "orientation": 2})"),
+      FormatError);
+  EXPECT_THROW(Read<PngExportConfig>(R"({"dpi": 0})"), FormatError);
+  EXPECT_THROW(Read<PngExportConfig>(R"({"dpi": 2401})"), FormatError);
+  EXPECT_THROW(Read<PngExportConfig>(R"({"msaa_samples": 6})"), FormatError);
+  EXPECT_THROW(Read<FontConfig>(R"({"weight": 0})"), FormatError);
+  EXPECT_THROW(Read<FontConfig>(R"({"slant": 3})"), FormatError);
+  EXPECT_THROW(Read<FontConfig>(R"({"size_points": 0})"), FormatError);
+  EXPECT_THROW(Read<TitleConfig>(R"({"area_height": -1})"), FormatError);
+  EXPECT_THROW(Read<TitleConfig>(R"({"font_size_points": 0})"), FormatError);
+  EXPECT_THROW(Read<TitleConfig>(R"({"text_color": [255, 0, 0, 1]})"),
+               FormatError);
+  EXPECT_THROW(Read<ShapeConfigSet>(R"({"fixed": [{"line_width": 1}]})"),
+               FormatError);
+  EXPECT_THROW(Read<ShapeConfigSet>(R"({"categories": [{"line_width": -1}]})"),
+               FormatError);
+  EXPECT_THROW(Read<CalendarConfig>(R"({"first_year": 1399})"), FormatError);
+  EXPECT_THROW(Read<CalendarConfig>(R"({"last_year": 10000})"), FormatError);
+  EXPECT_THROW(
+      Read<CalendarConfig>(R"({"first_year": 2020, "last_year": 2019})"),
+      FormatError);
+  EXPECT_THROW(
+      Read<CalendarConfig>(R"({"band_proportions": [1, 1, 1, -1, 1, 1, 1]})"),
+      FormatError);
+  EXPECT_THROW(Read<CalendarConfig>(R"({"sizing": {"day_width": 0}})"),
+               FormatError);
+  EXPECT_THROW(Read<CalendarConfig>(R"({"sizing": {"legend_height": -1}})"),
+               FormatError);
 }

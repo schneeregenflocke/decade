@@ -91,6 +91,13 @@ struct BurstRecorder {
   }
 };
 
+// A page without a size is the one default no project file may hold.
+void SetPageSize(application::ProjectDocument& document) {
+  PageSetupConfig page_setup;
+  page_setup.SetSize({297.0F, 210.0F});
+  document.PageSetup().ReceivePageSetup(page_setup);
+}
+
 }  // namespace
 
 // The file path has no store: loading and saving alone set it, and the display
@@ -112,6 +119,7 @@ TEST(ProjectDocumentTest, LoadPublishesFilePath) {
   EventBus bus;
   LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
+  SetPageSize(document);
 
   const std::string path = TempFilePath("decade_document_load.json");
   ASSERT_FALSE(document.SaveProject(path).has_value());
@@ -173,6 +181,7 @@ TEST(ProjectDocumentTest, LoadBracketsEveryStorePublishInOneBurst) {
   EventBus bus;
   LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
+  SetPageSize(document);
 
   const std::string path = TempFilePath("decade_document_burst.json");
   ASSERT_FALSE(document.SaveProject(path).has_value());
@@ -348,9 +357,7 @@ namespace {
 class UnsavedChangesTest : public testing::Test {
  protected:
   UnsavedChangesTest() {
-    PageSetupConfig page_setup;
-    page_setup.SetSize({297.0F, 210.0F});
-    document_.PageSetup().ReceivePageSetup(page_setup);
+    SetPageSize(document_);
     document_.DateCategories().SendDefaultValues();
     document_.MarkAsSaved();
   }

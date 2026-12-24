@@ -136,6 +136,12 @@ void ReadFloatsInto(const QJsonObject& object, QLatin1StringView key,
   }
 }
 
+void Require(bool holds, QLatin1StringView key, std::string_view expected) {
+  if (!holds) {
+    ThrowNot(key, expected);
+  }
+}
+
 void RequireField(const QJsonObject& object, QLatin1StringView key) {
   if (!object.contains(key)) {
     throw FormatError('"' + QString(key).toStdString() + "\" is missing");

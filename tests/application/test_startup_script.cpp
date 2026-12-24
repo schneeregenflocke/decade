@@ -9,6 +9,7 @@
 #include "application/runtime_options.hpp"
 #include "application/startup_script.hpp"
 #include "domain/date_format.hpp"
+#include "domain/page_setup_config.hpp"
 #include "domain/title_config.hpp"
 
 namespace {
@@ -27,6 +28,9 @@ class StartupScriptTest : public testing::Test {
     TitleConfig config;
     config.SetTitleText(title);
     document.TitleConfiguration().ReceiveTitleConfig(config);
+    PageSetupConfig page_setup;
+    page_setup.SetSize({297.0F, 210.0F});
+    document.PageSetup().ReceivePageSetup(page_setup);
     std::string path = testing::TempDir() + file_name;
     EXPECT_EQ(document.SaveProject(path), std::nullopt);
     return path;

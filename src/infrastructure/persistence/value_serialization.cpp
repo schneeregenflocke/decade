@@ -7,6 +7,7 @@
 #include <QtCore/QString>
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <glm/ext/vector_float4.hpp>
 #include <string>
@@ -52,14 +53,58 @@ using json_fields::ReadFloats;
 using json_fields::ReadInt;
 using json_fields::ReadString;
 
+struct IntRange {
+  int min;
+  int max;
+};
+
 std::array<float, 4> ColorToArray(const glm::vec4& color) {
   return {color[0], color[1], color[2], color[3]};
+}
+
+// A value beyond its bounds stops the load. Clamped or taken over, it would
+// become permanent with the next save. The limits of the input fields lie
+// within these bounds, so no project of Decade's own gets refused.
+int ReadIntWithin(const QJsonObject& object, QLatin1StringView key,
+                  int fallback, IntRange range) {
+  const int number = ReadInt(object, key, fallback);
+  json_fields::Require(
+      number >= range.min && number <= range.max, key,
+      "from " + std::to_string(range.min) + " to " + std::to_string(range.max));
+  return number;
+}
+
+float ReadPositive(const QJsonObject& object, QLatin1StringView key,
+                   float fallback) {
+  const float number = ReadFloat(object, key, fallback);
+  json_fields::Require(number > 0.0F, key, "above 0");
+  return number;
+}
+
+float ReadNotNegative(const QJsonObject& object, QLatin1StringView key,
+                      float fallback) {
+  const float number = ReadFloat(object, key, fallback);
+  json_fields::Require(number >= 0.0F, key, "0 or above");
+  return number;
+}
+
+template <std::size_t kCount>
+std::array<float, kCount> ReadNotNegatives(
+    const QJsonObject& object, QLatin1StringView key,
+    const std::array<float, kCount>& fallback) {
+  const std::array<float, kCount> numbers = ReadFloats(object, key, fallback);
+  json_fields::Require(std::ranges::min(numbers) >= 0.0F, key,
+                       "a list of numbers from 0 up");
+  return numbers;
 }
 
 glm::vec4 ReadColor(const QJsonObject& object, QLatin1StringView key,
                     const glm::vec4& fallback) {
   const std::array<float, 4> color =
       ReadFloats(object, key, ColorToArray(fallback));
+  const auto [lowest, highest] = std::ranges::minmax(color);
+  json_fields::Require(lowest >= 0.0F && highest <= 1.0F, key,
+                       "a color with channels from 0 to 1");
   return {color[0], color[1], color[2], color[3]};
 }
 
@@ -68,10 +113,7 @@ glm::vec4 ReadColor(const QJsonObject& object, QLatin1StringView key,
 Date RequireDate(const QJsonObject& object, QLatin1StringView key) {
   json_fields::RequireField(object, key);
   const Date date = DateFromIsoString(ReadString(object, key, {}));
-  if (!date.IsValid()) {
-    throw json_fields::FormatError('"' + QString(key).toStdString() +
-                                   "\" is not a date");
-  }
+  json_fields::Require(date.IsValid(), key, "a date");
   return date;
 }
 
@@ -82,7 +124,7 @@ FontSlant FontSlantFromNumber(int number) {
       return slant;
     }
   }
-  throw json_fields::FormatError("\"slant\" is not 0, 1 or 2");
+  throw json_fields::FormatError("\"slant\" is not from 0 to 2");
 }
 
 }  // namespace
@@ -135,10 +177,14 @@ void FromJson(const QJsonObject& object, PageSetupConfig& config) {
   // A default PageSetupConfig measures zero: the page's real default lives in
   // the page panel.
   json_fields::RequireField(object, "size"_L1);
-  config.SetSize(ReadFloats(object, "size"_L1, config.Size()));
-  config.SetMargins(ReadFloats(object, "margins"_L1, config.Margins()));
-  config.SetOrientation(
-      ReadInt(object, "orientation"_L1, config.Orientation()));
+  const std::array<float, 2> size =
+      ReadFloats(object, "size"_L1, config.Size());
+  json_fields::Require(std::ranges::min(size) > 0.0F, "size"_L1,
+                       "a list of numbers above 0");
+  config.SetSize(size);
+  config.SetMargins(ReadNotNegatives(object, "margins"_L1, config.Margins()));
+  config.SetOrientation(ReadIntWithin(
+      object, "orientation"_L1, config.Orientation(), {.min = 0, .max = 1}));
 }
 
 QJsonObject ToJson(const PngExportConfig& config) {
@@ -150,9 +196,15 @@ QJsonObject ToJson(const PngExportConfig& config) {
 }
 
 void FromJson(const QJsonObject& object, PngExportConfig& config) {
-  config.SetDpi(ReadInt(object, "dpi"_L1, config.Dpi()));
-  config.SetMsaaSamples(
-      ReadInt(object, "msaa_samples"_L1, config.MsaaSamples()));
+  config.SetDpi(ReadIntWithin(
+      object, "dpi"_L1, config.Dpi(),
+      {.min = PngExportConfig::kMinDpi, .max = PngExportConfig::kMaxDpi}));
+  const int msaa_samples =
+      ReadIntWithin(object, "msaa_samples"_L1, config.MsaaSamples(),
+                    {.min = 1, .max = PngExportConfig::kMaxMsaaSamples});
+  json_fields::Require(std::has_single_bit(static_cast<unsigned>(msaa_samples)),
+                       "msaa_samples"_L1, "a power of two");
+  config.SetMsaaSamples(msaa_samples);
   config.SetFilePath(ReadString(object, "file_path"_L1, config.FilePath()));
 }
 
@@ -169,11 +221,13 @@ QJsonObject ToJson(const FontConfig& config) {
 void FromJson(const QJsonObject& object, FontConfig& config) {
   config.SetFamily(ReadString(object, "family"_L1, config.Family()));
   config.SetStyleName(ReadString(object, "style_name"_L1, config.StyleName()));
-  config.SetWeight(ReadInt(object, "weight"_L1, config.Weight()));
+  config.SetWeight(ReadIntWithin(
+      object, "weight"_L1, config.Weight(),
+      {.min = FontConfig::kMinWeight, .max = FontConfig::kMaxWeight}));
   config.SetSlant(FontSlantFromNumber(
       ReadInt(object, "slant"_L1, static_cast<int>(config.Slant()))));
   config.SetSizePoints(
-      ReadFloat(object, "size_points"_L1, config.SizePoints()));
+      ReadPositive(object, "size_points"_L1, config.SizePoints()));
 }
 
 QJsonObject ToJson(const TitleConfig& config) {
@@ -187,9 +241,9 @@ QJsonObject ToJson(const TitleConfig& config) {
 
 void FromJson(const QJsonObject& object, TitleConfig& config) {
   config.SetAreaHeight(
-      ReadFloat(object, "area_height"_L1, config.AreaHeight()));
+      ReadNotNegative(object, "area_height"_L1, config.AreaHeight()));
   config.SetFontSizePoints(
-      ReadFloat(object, "font_size_points"_L1, config.FontSizePoints()));
+      ReadPositive(object, "font_size_points"_L1, config.FontSizePoints()));
   config.SetTitleText(ReadString(object, "text"_L1, config.TitleText()));
   config.SetTextColor(ReadColor(object, "text_color"_L1, config.TextColor()));
 }
@@ -218,7 +272,7 @@ void FromJson(const QJsonObject& object, ShapeConfiguration& config) {
       ReadString(object, "key"_L1, config.Key()),
       ReadBool(object, "outline_visible"_L1, config.OutlineVisible()),
       ReadBool(object, "fill_visible"_L1, config.FillVisible()),
-      ReadFloat(object, "line_width"_L1, config.LineWidthDisabled()),
+      ReadNotNegative(object, "line_width"_L1, config.LineWidthDisabled()),
       outline_color, fill_color);
 }
 
@@ -236,6 +290,7 @@ void FromJson(const QJsonObject& object, ShapeConfigSet& set) {
       json_fields::ReadObjects(object, "fixed"_L1);
   for (std::size_t index = 0; index < fixed.size(); ++index) {
     json_fields::ReadAt(json_fields::ItemPlace("fixed"_L1, index), [&] {
+      json_fields::RequireField(fixed[index], "key"_L1);
       ShapeConfiguration config =
           set.GetShapeConfiguration(ReadString(fixed[index], "key"_L1, {}));
       FromJson(fixed[index], config);
@@ -273,18 +328,19 @@ void FromJson(const QJsonObject& object, CalendarSizing& sizing) {
   const CalendarSizing::Heights& heights = sizing.FixedHeights();
   sizing.SetFixesWidth(ReadBool(object, "fixes_width"_L1, sizing.FixesWidth()));
   sizing.SetFixedWidths({
-      .day = ReadFloat(object, "day_width"_L1, widths.day),
-      .row_labels = ReadFloat(object, "row_labels_width"_L1, widths.row_labels),
+      .day = ReadPositive(object, "day_width"_L1, widths.day),
+      .row_labels =
+          ReadNotNegative(object, "row_labels_width"_L1, widths.row_labels),
       .legend_entry =
-          ReadFloat(object, "legend_entry_width"_L1, widths.legend_entry),
+          ReadNotNegative(object, "legend_entry_width"_L1, widths.legend_entry),
   });
   sizing.SetFixesHeight(
       ReadBool(object, "fixes_height"_L1, sizing.FixesHeight()));
   sizing.SetFixedHeights({
-      .parts = ReadFloats(object, "band_part_heights"_L1, heights.parts),
-      .column_labels =
-          ReadFloat(object, "column_labels_height"_L1, heights.column_labels),
-      .legend = ReadFloat(object, "legend_height"_L1, heights.legend),
+      .parts = ReadNotNegatives(object, "band_part_heights"_L1, heights.parts),
+      .column_labels = ReadNotNegative(object, "column_labels_height"_L1,
+                                       heights.column_labels),
+      .legend = ReadNotNegative(object, "legend_height"_L1, heights.legend),
   });
 }
 
@@ -301,18 +357,22 @@ QJsonObject ToJson(const CalendarConfig& config) {
 }
 
 void FromJson(const QJsonObject& object, CalendarConfig& config) {
-  config.SetYears({
-      .first_year = ReadInt(object, "first_year"_L1, config.FirstYear()),
-      .last_year = ReadInt(object, "last_year"_L1, config.LastYear()),
-  });
+  constexpr IntRange kYears{.min = Date::kMinYear, .max = Date::kMaxYear};
+  const int first_year =
+      ReadIntWithin(object, "first_year"_L1, config.FirstYear(), kYears);
+  const int last_year =
+      ReadIntWithin(object, "last_year"_L1, config.LastYear(), kYears);
+  json_fields::Require(last_year >= first_year, "last_year"_L1,
+                       "\"first_year\" or later");
+  config.SetYears({.first_year = first_year, .last_year = last_year});
   config.SetFitYearsToEntries(ReadBool(object, "fit_years_to_entries"_L1,
                                        config.IsFitYearsToEntries()));
   config.SetView(serialization_detail::CalendarViewFromNumber(
       ReadInt(object, "view"_L1, static_cast<int>(config.View()))));
   config.SetShowsAnnualCoverage(ReadBool(object, "shows_annual_coverage"_L1,
                                          config.ShowsAnnualCoverage()));
-  config.SetBandProportions(
-      ReadFloats(object, "band_proportions"_L1, config.GetBandProportions()));
+  config.SetBandProportions(ReadNotNegatives(object, "band_proportions"_L1,
+                                             config.GetBandProportions()));
   CalendarSizing sizing = config.Sizing();
   json_fields::ReadAt("sizing", [&] {
     FromJson(json_fields::ReadObject(object, "sizing"_L1), sizing);

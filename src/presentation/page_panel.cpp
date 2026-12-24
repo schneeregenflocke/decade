@@ -27,9 +27,9 @@ PageSetupPanel::PageSetupPanel(QWidget* parent) : QWidget(parent) {
   auto* page_setup_button = MakeOwned<QPushButton>("Page Setup...", this);
 
   page_width_spin_ = MakeOwned<QDoubleSpinBox>(this);
-  page_width_spin_->setRange(0.0, kMaxPageSizeMm);
+  page_width_spin_->setRange(kMinPageSizeMm, kMaxPageSizeMm);
   page_height_spin_ = MakeOwned<QDoubleSpinBox>(this);
-  page_height_spin_->setRange(0.0, kMaxPageSizeMm);
+  page_height_spin_->setRange(kMinPageSizeMm, kMaxPageSizeMm);
 
   auto* form_layout = MakeOwned<QFormLayout>();
   form_layout->addRow("Width", page_width_spin_.data());

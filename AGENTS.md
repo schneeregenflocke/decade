@@ -159,8 +159,8 @@ Three traps, all silent, each settled in one place.
 A project is one JSON object with a `format_version` and a section per store (`project_io`), read and written through QtCore's `QJsonDocument`. Compatibility comes from how the fields get read, in `json_fields` and `value_serialization`:
 
 - **Found by name.** An absent field keeps its default, an unknown one gets skipped. A field that merely joins therefore breaks neither older nor newer files and leaves `format_version` alone. An older release drops the fields it does not know with its next save.
-- **A wrong type fails the load** and leaves the stores untouched, because falling back would lose the value with the next save.
-- **Required where no default exists:** the page size, whose default lives in the page panel, and the dates of an entry.
+- **A wrong type fails the load** and leaves the stores untouched, because falling back would lose the value with the next save. So does a value that cannot be right, a page of 0 mm or a colour channel of 255. The bounds in `value_serialization` have to hold every value a panel lets through; `test_input_limits` drives the number fields of the panels against them, and a new panel joins it.
+- **Required where no default exists:** the page size, whose default lives in the page panel, and the dates of an entry. The default font is the desktop's, so `ReadProject` gets it handed in.
 - **`format_version` rises when an existing field changes its name or its meaning.** The reader refuses every version but its own; whoever raises it decides whether a migration is worth its cost.
 
 Every field needs a round-trip test with a value off its default: a key misspelt on one side would otherwise read as the default and pass.

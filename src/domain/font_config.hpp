@@ -15,6 +15,10 @@ enum class FontSlant : std::uint8_t {
 // serialisation, no signal -> rule of zero, copyable.
 class FontConfig {
  public:
+  // The bounds of the OpenType and CSS scale: 400 is regular, 700 bold.
+  static constexpr int kMinWeight = 1;
+  static constexpr int kMaxWeight = 1000;
+
   FontConfig() = default;
 
   [[nodiscard]] const std::string& Family() const;
@@ -26,7 +30,6 @@ class FontConfig {
   [[nodiscard]] const std::string& StyleName() const;
   void SetStyleName(std::string value);
 
-  // In the scale of OpenType and CSS: 400 is regular, 700 bold.
   [[nodiscard]] int Weight() const;
   void SetWeight(int value);
 

@@ -19,8 +19,15 @@ namespace {
 using persistence::ReadProject;
 using persistence::WriteProject;
 
-ProjectContent SeededProject() {
+// A page without a size is the one default no file may hold.
+ProjectContent EmptyProject() {
   ProjectContent content;
+  content.page_setup.SetSize({297.0F, 210.0F});
+  return content;
+}
+
+ProjectContent SeededProject() {
+  ProjectContent content = EmptyProject();
   content.date_categories = {DateCategory("Seeded")};
   DateEntry entry;
   entry.SetDateInterval(
@@ -95,7 +102,7 @@ TEST(ProjectIoTest, RoundTripKeepsCategoriesAndEntries) {
 }
 
 TEST(ProjectIoTest, RoundTripKeepsThePngExportConfig) {
-  ProjectContent source;
+  ProjectContent source = EmptyProject();
   source.png_export.SetDpi(300);
   source.png_export.SetMsaaSamples(4);
   source.png_export.SetFilePath("out/a.png");
@@ -111,7 +118,7 @@ TEST(ProjectIoTest, RoundTripKeepsThePngExportConfig) {
 }
 
 TEST(ProjectIoTest, RoundTripKeepsTheFont) {
-  ProjectContent source;
+  ProjectContent source = EmptyProject();
   source.font.SetFamily("Lato");
   const std::string path = TempFilePath("decade_font.json");
   ASSERT_EQ(WriteProject(path, source), std::nullopt);
