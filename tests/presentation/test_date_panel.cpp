@@ -142,6 +142,14 @@ class EntriesInCategories {
     Table().item(row, kToColumn)->setText(text);
   }
 
+  [[nodiscard]] QString FromFault(int row) {
+    return Table().item(row, kFromColumn)->toolTip();
+  }
+
+  [[nodiscard]] QString ToFault(int row) {
+    return Table().item(row, kToColumn)->toolTip();
+  }
+
   [[nodiscard]] QString ShownToDate(int row) {
     return Table().item(row, kToColumn)->text();
   }
@@ -293,4 +301,44 @@ TEST(DateTablePanelDateTest, ABlankToDateIsASingleDay) {
 
   EXPECT_EQ(shown.ShownToDate(1), "");
   EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
+}
+
+TEST(DateTablePanelMarkTest, TheCellAtFaultSaysWhy) {
+  EntriesInCategories shown;
+
+  shown.TypeFromDate(0, "no date");
+  EXPECT_TRUE(shown.FromFault(0).startsWith("This is not a date."))
+      << shown.FromFault(0).toStdString();
+  EXPECT_EQ(shown.ToFault(0), "");
+
+  shown.TypeFromDate(0, "");
+  EXPECT_TRUE(shown.FromFault(0).startsWith("The first day is missing."));
+
+  shown.TypeFromDate(0, "11.01.2001");
+  EXPECT_EQ(shown.FromFault(0), "");
+  EXPECT_TRUE(shown.ToFault(0).startsWith("The entry ends before it begins."));
+
+  shown.TypeToDate(1, "32.01.2002");
+  EXPECT_TRUE(shown.ToFault(1).startsWith("This is not a date."));
+}
+
+TEST(DateTablePanelMarkTest, ACorrectedDateTakesTheMarkAway) {
+  EntriesInCategories shown;
+  shown.TypeFromDate(0, "11.01.2001");
+  ASSERT_NE(shown.ToFault(0), "");
+
+  shown.TypeFromDate(0, "02.01.2001");
+
+  EXPECT_EQ(shown.FromFault(0), "");
+  EXPECT_EQ(shown.ToFault(0), "");
+}
+
+TEST(DateTablePanelMarkTest, ARowWithoutDatesIsNoError) {
+  EntriesInCategories shown;
+
+  shown.TypeFromDate(0, "");
+  shown.TypeToDate(0, "");
+
+  EXPECT_EQ(shown.FromFault(0), "");
+  EXPECT_EQ(shown.ToFault(0), "");
 }

@@ -10,11 +10,13 @@
 #include <QtCore/QPointer>
 #include <QtCore/QString>
 #include <QtCore/Qt>
+#include <QtGui/QColor>
 #include <QtWidgets/QAbstractItemView>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QPushButton>
+#include <QtWidgets/QStyle>
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QTableWidgetItem>
 #include <QtWidgets/QWidget>
@@ -292,6 +294,51 @@ void DateTablePanel::RemoveRow(int row) {
   table()->removeRow(row);
 }
 
+void DateTablePanel::MarkDatesAtFault(int row) {
+  const CellIndex from_cell{.row = row, .column = Columns::first_date};
+  const CellIndex to_cell{.row = row, .column = Columns::second_date};
+  const std::optional<Date> from = DateInCell(from_cell);
+  const std::optional<Date> to = DateInCell(to_cell);
+  const auto unreadable = [](const std::optional<Date>& date) {
+    return date.has_value() && !date->IsValid();
+  };
+  const QString not_a_date =
+      "This is not a date. Write it like " +
+      QString::fromStdString(date_format_.Format(Date::FromYmd(2024, 12, 31))) +
+      ".";
+
+  QString from_fault;
+  if (unreadable(from)) {
+    from_fault = not_a_date;
+  } else if (!from && to) {
+    from_fault = "The first day is missing.";
+  }
+  QString to_fault;
+  if (unreadable(to)) {
+    to_fault = not_a_date;
+  } else if (from_fault.isEmpty() && from && to && *to < *from) {
+    to_fault = "The entry ends before it begins.";
+  }
+  MarkCell(from_cell, from_fault);
+  MarkCell(to_cell, to_fault);
+}
+
+void DateTablePanel::MarkCell(CellIndex cell, const QString& fault) {
+  constexpr QColor kFaultColor(220, 50, 47, 70);
+  QTableWidgetItem* item = table()->item(cell.row, ColumnIndex(cell.column));
+  if (fault.isEmpty()) {
+    item->setBackground({});
+    item->setIcon({});
+    item->setToolTip({});
+    return;
+  }
+  item->setBackground(kFaultColor);
+  // The selection covers the background, and the row just edited is selected.
+  item->setIcon(style()->standardIcon(QStyle::SP_MessageBoxWarning));
+  item->setToolTip(fault + " The calendar leaves this row out.");
+  WidenColumnToContents(ColumnIndex(cell.column));
+}
+
 std::optional<Date> DateTablePanel::DateInCell(CellIndex cell) {
   const std::string text = CellText(cell.row, ColumnIndex(cell.column));
   if (QString::fromStdString(text).trimmed().isEmpty()) {
@@ -334,9 +381,12 @@ void DateTablePanel::OnItemChanged(const QTableWidgetItem* item) {
   // else stays as typed, so the user sees what they wrote.
   const std::string edited_string = item->text().toStdString();
   const Date edited_date = date_format_.Parse(edited_string);
-  if (edited_date.IsValid()) {
+  {
     const domain::detail::ScopedReentryFlag guard(filling_);
-    SetCellText(item->row(), column, date_format_.Format(edited_date));
+    if (edited_date.IsValid()) {
+      SetCellText(item->row(), column, date_format_.Format(edited_date));
+    }
+    MarkDatesAtFault(item->row());
   }
 
   SendDateEntries();

@@ -88,6 +88,14 @@ void TablePanelBase::FitColumnsOnFirstFill(bool was_empty) {
   }
 }
 
+void TablePanelBase::WidenColumnToContents(int column) {
+  const int width = table_->columnWidth(column);
+  table_->resizeColumnToContents(column);
+  if (table_->columnWidth(column) < width) {
+    table_->setColumnWidth(column, width);
+  }
+}
+
 void TablePanelBase::FillEmptyRow(int row) {
   for (int column = 0; std::cmp_less(column, columns_.size()); ++column) {
     auto* item = MakeOwned<QTableWidgetItem>();

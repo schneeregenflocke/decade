@@ -49,6 +49,9 @@ class TablePanelBase : public QWidget {
   // the user's, and a fill does not undo them.
   void FitColumnsOnFirstFill(bool was_empty);
 
+  // A column the user drew wider stays as it is.
+  void WidenColumnToContents(int column);
+
   // Creates the cells of a row; without them there is nothing to read or write.
   void FillEmptyRow(int row);
 

@@ -2,6 +2,7 @@
 #define DATE_PANEL_HPP
 
 #include <QtCore/QPointer>
+#include <QtCore/QString>
 #include <QtCore/Qt>
 #include <QtWidgets/QAbstractItemView>
 #include <QtWidgets/QCheckBox>
@@ -80,8 +81,8 @@ class DateTablePanel : public TablePanelBase {
   // is the i-th of them.
   [[nodiscard]] std::vector<int> ValidRows();
 
-  // ValidRows, and a row that does not parse keeps its two date cells and
-  // loses its derived columns — it is a half-typed entry, not an error.
+  // ValidRows, and a row that holds no period keeps its two date cells and
+  // loses its derived columns.
   std::vector<int> BuildValidRowsList();
 
   [[nodiscard]] std::vector<int> SelectedRows() const;
@@ -95,6 +96,14 @@ class DateTablePanel : public TablePanelBase {
   void InsertRow(int row);
 
   void RemoveRow(int row);
+
+  // A date nobody can read, or a period running backwards, takes the row out of
+  // the calendar; the cell at fault says so. A row without any date has just
+  // been added and is no error.
+  void MarkDatesAtFault(int row);
+
+  // An empty `fault` takes the mark away.
+  void MarkCell(CellIndex cell, const QString& fault);
 
   // Nothing where the cell is empty.
   std::optional<Date> DateInCell(CellIndex cell);
