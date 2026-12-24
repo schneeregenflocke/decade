@@ -119,13 +119,16 @@ void SceneTreePanel::ReceiveShapeConfigSet(
   RefreshDetail();
 }
 
-void SceneTreePanel::SelectNodeByPath(const std::string& path) {
+bool SceneTreePanel::SelectNodeByPath(const std::string& path) {
   if (tree_ == nullptr) {
-    return;
+    return false;
   }
-  if (QTreeWidgetItem* item = FindItemAt(path); item != nullptr) {
-    tree_->setCurrentItem(item);
+  QTreeWidgetItem* item = FindItemAt(path);
+  if (item == nullptr) {
+    return false;
   }
+  tree_->setCurrentItem(item);
+  return true;
 }
 
 void SceneTreePanel::ReceiveSelectedNodes(

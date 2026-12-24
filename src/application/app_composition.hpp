@@ -37,6 +37,9 @@ class AppComposition {
   AppComposition(AppComposition&&) = delete;
   AppComposition& operator=(AppComposition&&) = delete;
 
+  // Whether the command line asked for something the run could not do.
+  [[nodiscard]] bool StartupFailed() const;
+
  private:
   // Runs as soon as the GL context stands — only here may GL state be touched,
   // and only here is there anything to wire.

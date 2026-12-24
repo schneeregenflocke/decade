@@ -1,6 +1,8 @@
 #ifndef STARTUP_SCRIPT_HPP
 #define STARTUP_SCRIPT_HPP
 
+#include <string>
+
 #include "../presentation/main_window.hpp"
 #include "calendar/calendar_page.hpp"
 #include "calendar/title_text_editor.hpp"
@@ -19,30 +21,36 @@ class StartupScript {
  public:
   StartupScript(const RuntimeOptions& options, ProjectDocument& document);
 
-  void RunBeforeGraphics(MainWindow& window) const;
+  void RunBeforeGraphics(MainWindow& window);
 
   void RunAfterGraphics(MainWindow& window, CalendarPage& calendar_page,
-                        TitleTextEditor& title_text_editor) const;
+                        TitleTextEditor& title_text_editor);
 
   // Opt-in: what came as a positional argument gets loaded, and nothing else.
   // Without one an empty project starts; a default path relative to the working
   // directory deliberately does not exist.
-  void LoadStartupFile() const;
+  void LoadStartupFile();
+
+  // Whether anything the command line asked for could not be done.
+  [[nodiscard]] bool Failed() const;
 
  private:
-  void SelectStartupTab(MainWindow& window) const;
+  void Fail(const std::string& message);
+
+  void SelectStartupTab(MainWindow& window);
 
   void ApplyDebugHighlights(MainWindow& window, CalendarPage& calendar_page,
-                            TitleTextEditor& title_text_editor) const;
+                            TitleTextEditor& title_text_editor);
 
-  void WriteRequestedImages(MainWindow& window) const;
+  void WriteRequestedImages(MainWindow& window);
 
   // Last, so the script meets the window the other options prepared. A script
   // that does not parse ends the run before its first step.
-  void StartGuiScript(MainWindow& window) const;
+  void StartGuiScript(MainWindow& window);
 
   const RuntimeOptions& options_;
   ProjectDocument& document_;
+  bool failed_;
 };
 
 }  // namespace application

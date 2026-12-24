@@ -61,6 +61,8 @@ AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
 
 AppComposition::~AppComposition() { ReleaseGraphics(); }
 
+bool AppComposition::StartupFailed() const { return startup_script_.Failed(); }
+
 void AppComposition::OnGraphicsReady() {
   try {
     CalendarPage& calendar_page =

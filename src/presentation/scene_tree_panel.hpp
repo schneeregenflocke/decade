@@ -44,8 +44,8 @@ class SceneTreePanel : public QWidget {
 
   // Selects the tree item at `path` alone, driving the normal selection path
   // (detail plus highlight emit). A debug/screenshot aid for exercising the
-  // panel without a pointer device; a no-op when the path is unknown.
-  void SelectNodeByPath(const std::string& path);
+  // panel without a pointer device. False when no node carries the path.
+  [[nodiscard]] bool SelectNodeByPath(const std::string& path);
 
   // The selection came from outside — from the canvas or the entries table.
   // The tree follows without reporting it back: otherwise the value would run

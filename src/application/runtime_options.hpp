@@ -37,12 +37,14 @@ struct RuntimeOptions {
   bool debug_log{false};
   // A GUI script to play once the window stands (GuiScriptRunner).
   std::optional<std::string> gui_script;
+  // The command line held something the run leaves out, with a word on stderr.
+  bool has_ignored_value{false};
 };
 
-// The mark of a non-interactive run: an image capture or an auto exit is asked
-// for. No modal dialogue may stand there — it blocks the run until the timeout
-// instead of reporting. This run needs a display too; headless in the literal
-// sense it is not.
+// The mark of a non-interactive run: an image capture, an auto exit or a GUI
+// script is asked for. No modal dialogue may stand there — it blocks the run
+// until the timeout instead of reporting. This run needs a display too;
+// headless in the literal sense it is not.
 [[nodiscard]] bool IsNonInteractiveRun(const RuntimeOptions& options);
 
 // Registers every runtime option at the parser. The descriptions turn up in the
@@ -50,7 +52,7 @@ struct RuntimeOptions {
 void AddRuntimeOptions(QCommandLineParser& parser);
 
 // Builds the options out of the parsed command line parser. Implausible numeric
-// values get ignored with a warning on stderr.
+// values and a second file get ignored with a warning on stderr.
 [[nodiscard]] RuntimeOptions RuntimeOptionsFromParser(
     const QCommandLineParser& parser);
 

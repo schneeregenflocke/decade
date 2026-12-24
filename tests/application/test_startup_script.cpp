@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <fstream>
 #include <optional>
 #include <string>
 
@@ -31,9 +32,19 @@ class StartupScriptTest : public testing::Test {
     return path;
   }
 
-  void Load(const std::string& path) {
+  // Whether loading the file at start worked out.
+  bool Load(const std::string& path) {
     options_.startup_file = path;
-    StartupScript(options_, document_).LoadStartupFile();
+    StartupScript script(options_, document_);
+    script.LoadStartupFile();
+    return !script.Failed();
+  }
+
+  static std::string WriteFile(const std::string& file_name,
+                               const std::string& content) {
+    std::string path = testing::TempDir() + file_name;
+    std::ofstream(path) << content;
+    return path;
   }
 
   ProjectDocument& document() { return document_; }
@@ -50,7 +61,7 @@ class StartupScriptTest : public testing::Test {
 TEST_F(StartupScriptTest, LoadsAProject) {
   const std::string path = SaveProjectTitled("Plan", "startup.json");
 
-  Load(path);
+  EXPECT_TRUE(Load(path));
 
   EXPECT_EQ(document().TitleConfiguration().Get().TitleText(), "Plan");
   EXPECT_EQ(document().FilePath(), path);
@@ -61,8 +72,36 @@ TEST_F(StartupScriptTest, LoadsAProject) {
 TEST_F(StartupScriptTest, LoadsAProjectWithAnUpperCaseSuffix) {
   const std::string path = SaveProjectTitled("Plan", "STARTUP.JSON");
 
-  Load(path);
+  EXPECT_TRUE(Load(path));
 
   EXPECT_EQ(document().TitleConfiguration().Get().TitleText(), "Plan");
   EXPECT_EQ(document().FilePath(), path);
+}
+
+TEST_F(StartupScriptTest, WithoutAFileNothingFails) {
+  const RuntimeOptions options;
+  StartupScript script(options, document());
+
+  script.LoadStartupFile();
+
+  EXPECT_FALSE(script.Failed());
+}
+
+TEST_F(StartupScriptTest, AFileThatDoesNotLoadFailsTheStart) {
+  EXPECT_FALSE(Load(testing::TempDir() + "decade_no_such_file.json"));
+  EXPECT_FALSE(Load(WriteFile("startup_broken.json", "{")));
+  EXPECT_FALSE(Load(WriteFile("startup_text.csv", "no dates here\n")));
+}
+
+// A header row holds no period either, so a rejected row alone is no failure.
+TEST_F(StartupScriptTest, ACsvFileWithAHeaderRowLoads) {
+  EXPECT_TRUE(Load(
+      WriteFile("startup_header.csv", "Begin,End\n2024-01-01,2024-01-31\n")));
+}
+
+TEST_F(StartupScriptTest, AnIgnoredOptionValueFailsTheStart) {
+  RuntimeOptions options;
+  options.has_ignored_value = true;
+
+  EXPECT_TRUE(StartupScript(options, document()).Failed());
 }

@@ -67,7 +67,7 @@ cmake --install build            # bin/decade, share/decade/licenses/
 
 ### Startup file
 
-A startup file (CSV, or a project as `.json`) gets passed as a positional argument alone; without one, an empty project starts.
+A startup file (a project as `.json`, in either case, or CSV) gets passed as a positional argument alone; without one, an empty project starts.
 
 ```bash
 # CSV import
@@ -86,6 +86,8 @@ The binary honours several command line options in GNU syntax (`--name=value` or
 Take `--dump-png` for a clean high-DPI export of the drawing itself, `--dump-window-png` for the real GUI including chrome. `--dump-window-png` gets queued on the event loop, so the first paint has already happened.
 
 **The two channels.** A run without `--debug-log` writes **nothing** on stdout, and on stderr only what the user has to act on: a startup file that would not load, an option value that got ignored, a shader that would not compile, a device that failed. Everything else — progress, versions, sizes, frame rates, the shader inventory — is diagnosis and hangs on `--debug-log`. A silent run therefore means "nothing to report", and any line at all is worth reading. The switch itself lives in `decade_debug::LogEnabled()` (`src/common/debug_log.hpp`), which `RunDecadeApp` sets from the option.
+
+**The exit code** is 0 when the run did everything the command line asked for, and 1 otherwise: a startup file that did not load, an image that was not written, a tab, node or entry that does not exist, an option value that got ignored, a script that could not be read or whose step failed. The window opens and stays all the same, so an interactive run goes on after a failed startup file and returns the code once it closes. CSV rows without a period are a notice alone, because a header row is one too.
 
 **Steering:**
 

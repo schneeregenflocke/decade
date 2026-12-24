@@ -18,7 +18,7 @@ namespace application {
 bool IsNonInteractiveRun(const RuntimeOptions& options) {
   return options.dump_png_path.has_value() ||
          options.dump_window_png_path.has_value() ||
-         options.exit_after_ms.has_value();
+         options.exit_after_ms.has_value() || options.gui_script.has_value();
 }
 
 void AddRuntimeOptions(QCommandLineParser& parser) {
@@ -78,6 +78,29 @@ std::optional<int> FoundNumber(const QCommandLineParser& parser,
   return value;
 }
 
+// What the command line holds and the run leaves out.
+bool HasIgnoredValue(const QCommandLineParser& parser,
+                     const RuntimeOptions& options) {
+  const auto dropped = [&parser](const QString& name,
+                                 const std::optional<int>& number) {
+    return parser.isSet(name) && !number;
+  };
+  bool ignored = dropped("dump-png-dpi", options.dump_png_dpi) ||
+                 dropped("exit-after-ms", options.exit_after_ms) ||
+                 dropped("debug-hover-bar", options.debug_hover_bar);
+  if (options.dump_png_dpi && !options.dump_png_path) {
+    std::cerr << "--dump-png-dpi has no effect without --dump-png\n";
+    ignored = true;
+  }
+  const auto files = parser.positionalArguments();
+  if (files.size() > 1) {
+    std::cerr << "one file gets loaded at start; ignored: "
+              << files.sliced(1).join(", ").toStdString() << '\n';
+    ignored = true;
+  }
+  return ignored;
+}
+
 }  // namespace
 
 RuntimeOptions RuntimeOptionsFromParser(const QCommandLineParser& parser) {
@@ -101,6 +124,7 @@ RuntimeOptions RuntimeOptionsFromParser(const QCommandLineParser& parser) {
   options.exit_after_ms = FoundNumber(parser, "exit-after-ms", 1);
   options.debug_hover_bar = FoundNumber(parser, "debug-hover-bar", 0);
 
+  options.has_ignored_value = HasIgnoredValue(parser, options);
   return options;
 }
 }  // namespace application

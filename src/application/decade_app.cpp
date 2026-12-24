@@ -8,6 +8,7 @@
 #include <QtCore/QtMessageHandler>
 #include <QtGui/QSurfaceFormat>
 #include <QtWidgets/QApplication>
+#include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -69,7 +70,7 @@ int RunDecadeApp(int& argument_count, char** arguments) {
     locale_services = std::make_unique<LocaleServices>();
   } catch (const std::exception& exception) {
     std::cerr << exception.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 
   if (decade_debug::LogEnabled()) {
@@ -78,6 +79,10 @@ int RunDecadeApp(int& argument_count, char** arguments) {
 
   const AppComposition composition(locale_services->date_formatter(),
                                    runtime_options);
-  return QApplication::exec();
+  const int exit_code = QApplication::exec();
+  // An interactive start goes on after a failed startup file, so the code
+  // tells about it once the window closes.
+  return exit_code == EXIT_SUCCESS && composition.StartupFailed() ? EXIT_FAILURE
+                                                                  : exit_code;
 }
 }  // namespace application

@@ -76,6 +76,20 @@ TEST(RuntimeOptionsTest, ImplausibleNumbersCountAsAbsent) {
   EXPECT_EQ(options.debug_hover_bar, std::nullopt);
 }
 
+TEST(RuntimeOptionsTest, WhatTheRunLeavesOutGetsNoticed) {
+  for (const QStringList& arguments :
+       {QStringList{"--dump-png=a.png", "--dump-png-dpi=0"},
+        QStringList{"--exit-after-ms=-5"}, QStringList{"--debug-hover-bar=one"},
+        QStringList{"--dump-png-dpi=300"},
+        QStringList{"first.json", "second.json"}}) {
+    EXPECT_TRUE(OptionsFrom(arguments).has_ignored_value)
+        << arguments.join(' ').toStdString();
+  }
+  EXPECT_FALSE(OptionsFrom({"--dump-png=a.png", "--dump-png-dpi=300",
+                            "--exit-after-ms=5", "first.json"})
+                   .has_ignored_value);
+}
+
 // Regression: a number beyond an int wrapped around, 4294967596 into 300.
 TEST(RuntimeOptionsTest, NumbersOutOfRangeCountAsAbsent) {
   const auto options =
@@ -86,8 +100,8 @@ TEST(RuntimeOptionsTest, NumbersOutOfRangeCountAsAbsent) {
 }
 
 TEST(RuntimeOptionsTest, ACaptureOrAnAutoExitRunsWithoutAnybodyWatching) {
-  for (const char* argument :
-       {"--dump-png=a.png", "--dump-window-png=a.png", "--exit-after-ms=1"}) {
+  for (const char* argument : {"--dump-png=a.png", "--dump-window-png=a.png",
+                               "--exit-after-ms=1", "--script=steps.txt"}) {
     EXPECT_TRUE(application::IsNonInteractiveRun(OptionsFrom({argument})))
         << argument;
   }
