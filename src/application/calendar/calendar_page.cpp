@@ -8,7 +8,9 @@
 #include <memory>
 #include <optional>
 #include <ratio>
+#include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../../common/debug_log.hpp"
@@ -21,23 +23,39 @@
 #include "../../domain/state_topics.hpp"
 #include "../../domain/text_edit_view.hpp"
 #include "../../domain/title_config.hpp"
+#include "../../infrastructure/font_lookup.hpp"
 #include "../render_surface.hpp"
 #include "graphics/font.hpp"
 #include "graphics/graphics_engine.hpp"
 #include "graphics/pick_id.hpp"
 #include "page_geometry.hpp"
 
+namespace {
+
+FontFile RequireFontFile(const FontLookup& font_lookup,
+                         const FontConfig& font_config) {
+  auto font_file = font_lookup.FileOf(font_config);
+  if (!font_file) {
+    throw std::runtime_error(font_file.error());
+  }
+  return *std::move(font_file);
+}
+
+}  // namespace
+
 CalendarPage::CalendarPage(GraphicsEngine& graphics_engine,
                            application::RenderSurface& render_surface,
+                           const FontLookup& font_lookup,
                            const FontConfig& font_config,
                            domain::SceneSnapshotTopic& snapshot_topic,
                            domain::CalendarMetricsTopic& metrics_topic)
     : render_surface_(render_surface),
       snapshot_topic_(snapshot_topic),
       metrics_topic_(metrics_topic),
+      font_lookup_(font_lookup),
       font_config_(font_config),
-      font_(std::make_shared<Font>(font_config.FilePath(),
-                                   font_config.FaceIndex())),
+      font_file_(RequireFontFile(font_lookup, font_config)),
+      font_(std::make_shared<Font>(font_file_.path, font_file_.face_index)),
       scene_composer_(graphics_engine, scene_, font_, font_config_, page_size_,
                       page_margin_, title_config_, calendar_config_,
                       shape_config_, date_categories_, date_entry_bars_) {}
@@ -62,19 +80,19 @@ void CalendarPage::ReceivePageSetup(const PageSetupConfig& page_setup_config) {
 }
 
 void CalendarPage::ReceiveFont(const FontConfig& font_config) {
-  if (font_config.FilePath() != font_config_.FilePath() ||
-      font_config.FaceIndex() != font_config_.FaceIndex()) {
-    // A font is GL: it rasters its glyphs into a texture.
-    render_surface_.MakeGraphicsCurrent();
-    // An exception out of a slot ends the program, and a font file that does
-    // not load is no reason to.
-    try {
-      font_ = std::make_shared<Font>(font_config.FilePath(),
-                                     font_config.FaceIndex());
-    } catch (const std::exception& error) {
-      std::cerr << "The calendar keeps its font: " << error.what() << '\n';
-      return;
+  // An exception out of a slot ends the program, and a font that does not load
+  // is no reason to.
+  try {
+    const FontFile font_file = RequireFontFile(font_lookup_, font_config);
+    if (font_file != font_file_) {
+      // A font is GL: it rasters its glyphs into a texture.
+      render_surface_.MakeGraphicsCurrent();
+      font_ = std::make_shared<Font>(font_file.path, font_file.face_index);
+      font_file_ = font_file;
     }
+  } catch (const std::exception& error) {
+    std::cerr << "The calendar keeps its font: " << error.what() << '\n';
+    return;
   }
   font_config_ = font_config;
   Update();

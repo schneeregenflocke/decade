@@ -1,75 +1,45 @@
-#include <fontconfig/fontconfig.h>
 #include <gtest/gtest.h>
 
-#include <QtCore/QString>
 #include <QtGui/QFont>
-#include <memory>
-#include <string>
+#include <QtWidgets/QPushButton>
 
+#include "domain/font_config.hpp"
 #include "presentation/font_panel.hpp"
 
 namespace {
 
-template <auto Destroy>
-struct Destroyer {
-  template <typename Object>
-  void operator()(Object* object) const {
-    Destroy(object);
-  }
-};
-using OwnedConfig = std::unique_ptr<FcConfig, Destroyer<&FcConfigDestroy>>;
-using OwnedPattern = std::unique_ptr<FcPattern, Destroyer<&FcPatternDestroy>>;
-using OwnedObjects =
-    std::unique_ptr<FcObjectSet, Destroyer<&FcObjectSetDestroy>>;
-using OwnedFonts = std::unique_ptr<FcFontSet, Destroyer<&FcFontSetDestroy>>;
-
-// Which fonts there are depends on the machine; an empty name means none.
-std::string InstalledBitmapFamily(FcConfig* config) {
-  const OwnedPattern bitmaps(FcPatternCreate());
-  FcPatternAddBool(bitmaps.get(), FC_OUTLINE, FcFalse);
-  const OwnedObjects wanted(FcObjectSetCreate());
-  FcObjectSetAdd(wanted.get(), FC_FAMILY);
-  const OwnedFonts found(FcFontList(config, bitmaps.get(), wanted.get()));
-  FcChar8* family = nullptr;
-  if (!found || found->nfont == 0 ||
-      FcPatternGetString(*found->fonts, FC_FAMILY, 0, &family) !=
-          FcResultMatch) {
-    return {};
-  }
-  return reinterpret_cast<const char*>(family);
+FontConfig BoldItalic() {
+  FontConfig font_config;
+  font_config.SetFamily("Nimbus Roman");
+  font_config.SetWeight(700);
+  font_config.SetSlant(FontSlant::kItalic);
+  font_config.SetSizePoints(12.5F);
+  return font_config;
 }
-
-class FontConfigForTest : public testing::Test {
- protected:
-  FcConfig* config() { return config_.get(); }
-
- private:
-  OwnedConfig config_{FcInitLoadConfigAndFonts()};
-};
 
 }  // namespace
 
-TEST_F(FontConfigForTest, AnOutlineFontCarriesFileAndSize) {
-  QFont font("sans-serif");
-  font.setPointSizeF(17.0);
+TEST(FontPanelTest, AFontSurvivesTheWayThroughTheDialogue) {
+  const FontConfig back = FontConfigFrom(QFontFrom(BoldItalic()));
 
-  const auto font_config = FontConfigFor(config(), font);
-
-  ASSERT_TRUE(font_config.has_value()) << font_config.error();
-  EXPECT_FALSE(font_config->FilePath().empty());
-  EXPECT_EQ(font_config->SizePoints(), 17.0F);
+  EXPECT_EQ(back.Family(), "Nimbus Roman");
+  EXPECT_EQ(back.Weight(), 700);
+  EXPECT_EQ(back.Slant(), FontSlant::kItalic);
+  EXPECT_EQ(back.SizePoints(), 12.5F);
 }
 
-// Regression: such a font reached the renderer, whose exception ended the
-// program.
-TEST_F(FontConfigForTest, ABitmapFontGetsRefused) {
-  const std::string family = InstalledBitmapFamily(config());
-  if (family.empty()) {
-    GTEST_SKIP() << "no bitmap font installed";
-  }
+TEST(FontPanelTest, AFontSizedInPixelsHasASizeInPoints) {
+  QFont font;
+  font.setPixelSize(20);
 
-  const auto font_config =
-      FontConfigFor(config(), QFont(QString::fromStdString(family)));
+  EXPECT_GT(FontConfigFrom(font).SizePoints(), 0.0F);
+}
 
-  EXPECT_FALSE(font_config.has_value());
+TEST(FontPanelTest, TheButtonShowsAReceivedFont) {
+  FontPanel panel(nullptr);
+  panel.ReceiveFontConfig(BoldItalic());
+
+  const auto* button = panel.findChild<QPushButton*>();
+  ASSERT_NE(button, nullptr);
+  EXPECT_EQ(button->text(), "Nimbus Roman 12.5");
 }

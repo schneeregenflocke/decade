@@ -1,22 +1,31 @@
 #ifndef FONT_CONFIG_HPP
 #define FONT_CONFIG_HPP
 
+#include <cstdint>
 #include <string>
 
-// The application-wide chosen font: the file, which of its faces, and the size
-// in points. A pure domain value, no serialisation, no signal -> rule of zero,
-// copyable.
+enum class FontSlant : std::uint8_t {
+  kUpright,
+  kItalic,
+  kOblique,
+};
+
+// The font of the calendar's labels the way a user names it. Which file that is
+// depends on the machine; `FontLookup` answers it. A pure domain value, no
+// serialisation, no signal -> rule of zero, copyable.
 class FontConfig {
  public:
   FontConfig() = default;
 
-  [[nodiscard]] const std::string& FilePath() const;
-  void SetFilePath(std::string value);
+  [[nodiscard]] const std::string& Family() const;
+  void SetFamily(std::string value);
 
-  // One file may hold several faces: a collection its members, a variable font
-  // its named styles.
-  [[nodiscard]] int FaceIndex() const;
-  void SetFaceIndex(int value);
+  // In the scale of OpenType and CSS: 400 is regular, 700 bold.
+  [[nodiscard]] int Weight() const;
+  void SetWeight(int value);
+
+  [[nodiscard]] FontSlant Slant() const;
+  void SetSlant(FontSlant value);
 
   [[nodiscard]] float SizePoints() const;
   void SetSizePoints(float value);
@@ -24,10 +33,13 @@ class FontConfig {
   [[nodiscard]] float SizeMillimetres() const;
 
  private:
+  static constexpr int kRegularWeight = 400;
   static constexpr float kDefaultSizePoints = 10.0F;
 
-  std::string file_path_;
-  int face_index_{0};
+  // Not a font but a role, which every system fills with one of its own.
+  std::string family_{"sans-serif"};
+  int weight_{kRegularWeight};
+  FontSlant slant_{FontSlant::kUpright};
   float size_points_{kDefaultSizePoints};
 };
 #endif  // FONT_CONFIG_HPP

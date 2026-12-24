@@ -4,6 +4,7 @@
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QTimer>
+#include <QtGui/QGuiApplication>
 #include <QtWidgets/QMessageBox>
 #include <cstdlib>
 #include <exception>
@@ -13,7 +14,10 @@
 #include <utility>
 
 #include "../domain/date_format.hpp"
+#include "../domain/font_config.hpp"
+#include "../infrastructure/font_lookup.hpp"
 #include "../presentation/file_commands.hpp"
+#include "../presentation/font_panel.hpp"
 #include "../presentation/gl_canvas.hpp"
 #include "../presentation/main_window.hpp"
 #include "../presentation/open_edit.hpp"
@@ -26,6 +30,20 @@
 #include "startup_script.hpp"
 
 namespace application {
+
+namespace {
+
+// The desktop may run on a font the calendar cannot draw with.
+FontConfig ApplicationFont(const FontLookup& font_lookup) {
+  FontConfig font_config = FontConfigFrom(QGuiApplication::font());
+  if (const auto font_file = font_lookup.FileOf(font_config); !font_file) {
+    std::cerr << font_file.error() << '\n';
+    font_config.SetFamily(FontConfig().Family());
+  }
+  return font_config;
+}
+
+}  // namespace
 
 AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
                                RuntimeOptions options)
@@ -55,6 +73,12 @@ AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
   });
   QObject::connect(window_.get(), &MainWindow::Closing, &connection_scope_,
                    [this] { ReleaseGraphics(); });
+  window_->Font().SetDrawnFamilySource([this](const FontConfig& font_config) {
+    return font_lookup_.FileOf(font_config).transform([](const FontFile& file) {
+      return file.family;
+    });
+  });
+  window_->Font().ReceiveFontConfig(ApplicationFont(font_lookup_));
 
   startup_script_.RunBeforeGraphics(*window_);
 
@@ -73,7 +97,7 @@ void AppComposition::OnGraphicsReady() {
   try {
     CalendarPage& calendar_page =
         calendar_page_.emplace(window_->Canvas().Engine(), window_->Canvas(),
-                               window_->Font().GetFontConfig(),
+                               font_lookup_, window_->Font().GetFontConfig(),
                                bus_.scene_snapshot, bus_.calendar_metrics);
     wiring_.emplace(bus_, Components(calendar_page));
     startup_script_.RunAfterGraphics(*window_, calendar_page,

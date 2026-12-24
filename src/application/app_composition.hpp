@@ -7,6 +7,7 @@
 #include <string>
 
 #include "../domain/date_format.hpp"
+#include "../infrastructure/font_lookup.hpp"
 #include "../presentation/file_commands.hpp"
 #include "../presentation/main_window.hpp"
 #include "app_binder.hpp"
@@ -79,6 +80,7 @@ class AppComposition {
   EventBus bus_;
 
   RuntimeOptions runtime_options_;
+  FontLookup font_lookup_;
   ProjectDocument document_;
   InteractionController interaction_controller_;
   TitleTextEditor title_text_editor_;

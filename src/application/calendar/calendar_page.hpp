@@ -17,6 +17,7 @@
 #include "../../domain/state_topics.hpp"
 #include "../../domain/text_edit_view.hpp"
 #include "../../domain/title_config.hpp"
+#include "../../infrastructure/font_lookup.hpp"
 #include "../render_surface.hpp"
 #include "calendar_scene_composer.hpp"
 #include "graphics/font.hpp"
@@ -34,7 +35,7 @@ class CalendarPage {
  public:
   CalendarPage(GraphicsEngine& graphics_engine,
                application::RenderSurface& render_surface,
-               const FontConfig& font_config,
+               const FontLookup& font_lookup, const FontConfig& font_config,
                domain::SceneSnapshotTopic& snapshot_topic,
                domain::CalendarMetricsTopic& metrics_topic);
 
@@ -115,10 +116,12 @@ class CalendarPage {
   std::size_t build_count_{0};
   domain::SceneSnapshotTopic& snapshot_topic_;
   domain::CalendarMetricsTopic& metrics_topic_;
+  const FontLookup& font_lookup_;
 
   PhysicsWorld physics_world_;
 
   FontConfig font_config_;
+  FontFile font_file_;
   std::shared_ptr<Font> font_;
   RectF page_size_;
   RectF page_margin_;

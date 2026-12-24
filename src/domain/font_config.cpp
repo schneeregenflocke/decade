@@ -5,15 +5,17 @@
 
 #include "typography.hpp"
 
-const std::string& FontConfig::FilePath() const { return file_path_; }
+const std::string& FontConfig::Family() const { return family_; }
 
-void FontConfig::SetFilePath(std::string value) {
-  file_path_ = std::move(value);
-}
+void FontConfig::SetFamily(std::string value) { family_ = std::move(value); }
 
-int FontConfig::FaceIndex() const { return face_index_; }
+int FontConfig::Weight() const { return weight_; }
 
-void FontConfig::SetFaceIndex(int value) { face_index_ = value; }
+void FontConfig::SetWeight(int value) { weight_ = value; }
+
+FontSlant FontConfig::Slant() const { return slant_; }
+
+void FontConfig::SetSlant(FontSlant value) { slant_ = value; }
 
 float FontConfig::SizePoints() const { return size_points_; }
 
