@@ -7,11 +7,14 @@
 #include <QtWidgets/QMainWindow>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QMenuBar>
+#include <QtWidgets/QTableWidget>
+#include <QtWidgets/QTableWidgetItem>
 #include <fstream>
 #include <string>
 
 #include "presentation/gui_script.hpp"
 #include "presentation/gui_script_runner.hpp"
+#include "presentation/make_owned.hpp"
 
 namespace {
 
@@ -36,6 +39,16 @@ class GuiScriptRunnerTest : public testing::Test {
     GuiScriptRunner runner(*steps, window_, [this] { window_.close(); });
     runner.Start();
     return QApplication::exec();
+  }
+
+  // A table of one cell, headed "Name".
+  QTableWidgetItem& ShowCellReading(const QString& text) {
+    auto* table = MakeOwned<QTableWidget>(1, 1);
+    table->setHorizontalHeaderLabels({"Name"});
+    auto* cell = MakeOwned<QTableWidgetItem>(text);
+    table->setItem(0, 0, cell);
+    window_.setCentralWidget(table);
+    return *cell;
   }
 
   const std::string& Chosen() const { return chosen_; }
@@ -83,4 +96,18 @@ TEST_F(GuiScriptRunnerTest, AnAnsweredQuestionLetsTheFileDialogClose) {
                        "\nclick Yes\nquit"),
             0);
   EXPECT_EQ(Chosen(), path);
+}
+
+TEST_F(GuiScriptRunnerTest, EditingACellReplacesItsText) {
+  const QTableWidgetItem& cell = ShowCellReading("before");
+
+  EXPECT_EQ(ExitCodeOf("edit-cell 1 Name after\nquit"), 0);
+  EXPECT_EQ(cell.text(), "after");
+}
+
+TEST_F(GuiScriptRunnerTest, AnEmptyTextClearsTheCell) {
+  const QTableWidgetItem& cell = ShowCellReading("before");
+
+  EXPECT_EQ(ExitCodeOf("edit-cell 1 Name \"\"\nquit"), 0);
+  EXPECT_EQ(cell.text(), "");
 }

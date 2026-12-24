@@ -171,6 +171,8 @@ StepResult EditCell(const std::string& row_word, const std::string& header,
     return std::unexpected("the cell did not open an editor");
   }
   QTest::keyClick(editor, Qt::Key_A, Qt::ControlModifier);
+  // Typing replaces a selection, but an empty text types nothing.
+  QTest::keyClick(editor, Qt::Key_Delete);
   QTest::keyClicks(editor, QString::fromStdString(text));
   QTest::keyClick(editor, Qt::Key_Return);
   // The delegate commits on Return through a queued call, so the editor sees
