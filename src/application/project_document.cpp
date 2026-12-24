@@ -19,6 +19,7 @@
 #include "../domain/date_format.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
+#include "../domain/project_content.hpp"
 #include "../domain/shape_configuration_store.hpp"
 #include "../domain/state_topics.hpp"
 #include "../domain/title_config.hpp"
@@ -66,21 +67,17 @@ std::optional<std::string> ProjectDocument::LoadProject(std::string file_path) {
   // Seven stores get filled one after another and every one of them publishes.
   // The bracket makes that one change for whoever rebuilds on it (#36).
   const StateBurst burst(state_burst_topic_);
-  if (auto error = persistence::LoadProject(
-          file_path, date_categories_store_, date_entry_store_,
-          page_setup_store_, title_config_store_, shape_configuration_store_,
-          calendar_configuration_store_, png_export_config_store_)) {
-    return error;
+  const auto content = persistence::ReadProject(file_path);
+  if (!content) {
+    return content.error();
   }
+  Adopt(*content);
   SetFilePath(std::move(file_path));
   return std::nullopt;
 }
 
 std::optional<std::string> ProjectDocument::SaveProject(std::string file_path) {
-  if (auto error = persistence::SaveProject(
-          file_path, date_categories_store_, date_entry_store_,
-          page_setup_store_, title_config_store_, shape_configuration_store_,
-          calendar_configuration_store_, png_export_config_store_)) {
+  if (auto error = persistence::WriteProject(file_path, Content())) {
     return error;
   }
   SetFilePath(std::move(file_path));
@@ -148,6 +145,30 @@ CalendarConfigStore& ProjectDocument::CalendarConfiguration() {
 
 PngExportConfigStore& ProjectDocument::PngExportConfiguration() {
   return png_export_config_store_;
+}
+
+ProjectContent ProjectDocument::Content() const {
+  return {
+      .date_categories = date_categories_store_.Get().Items(),
+      .date_entries = date_entry_store_.Get().Items(),
+      .page_setup = page_setup_store_.Get(),
+      .title = title_config_store_.Get(),
+      .shapes = shape_configuration_store_.Get(),
+      .calendar = calendar_configuration_store_.Get(),
+      .png_export = png_export_config_store_.Get(),
+  };
+}
+
+void ProjectDocument::Adopt(const ProjectContent& content) {
+  // The order counts: categories before entries, because the entry store
+  // derives category-dependent state on receipt.
+  date_categories_store_.ReceiveDateCategories(content.date_categories);
+  date_entry_store_.ReceiveDateEntries(content.date_entries);
+  page_setup_store_.ReceivePageSetup(content.page_setup);
+  title_config_store_.ReceiveTitleConfig(content.title);
+  shape_configuration_store_.ReceiveShapeConfigSet(content.shapes);
+  calendar_configuration_store_.ReceiveCalendarConfig(content.calendar);
+  png_export_config_store_.ReceivePngExportConfig(content.png_export);
 }
 
 void ProjectDocument::ConnectStores(EventBus& bus) {

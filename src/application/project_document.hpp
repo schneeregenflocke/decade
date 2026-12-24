@@ -13,6 +13,7 @@
 #include "../domain/date_format.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
+#include "../domain/project_content.hpp"
 #include "../domain/shape_configuration_store.hpp"
 #include "../domain/state_topics.hpp"
 #include "../domain/title_config_store.hpp"
@@ -67,6 +68,12 @@ class ProjectDocument {
   [[nodiscard]] PngExportConfigStore& PngExportConfiguration();
 
  private:
+  [[nodiscard]] ProjectContent Content() const;
+
+  // Fills the stores through their Receive inputs, so every change gets
+  // published exactly as on user input.
+  void Adopt(const ProjectContent& content);
+
   void ConnectStores(EventBus& bus);
 
   // The path changes with loading and saving alone; the display learns it over

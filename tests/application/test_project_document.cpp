@@ -206,6 +206,38 @@ std::string WriteOneEntryCsv(const std::string& name) {
 
 }  // namespace
 
+// The file gets read in full before a store hears of it.
+TEST(ProjectDocumentTest, AFailedLoadLeavesTheDocumentAlone) {
+  EventBus bus;
+  LocaleDateFormatter formatter("de_CH");
+  application::ProjectDocument document(bus, formatter);
+  ASSERT_TRUE(
+      document.ImportCsv(WriteOneEntryCsv("decade_untouched.csv")).has_value());
+  const std::string path = TempFilePath("decade_document_broken.json");
+  std::ofstream(path) << R"({"format_version": 1, "page_setup":
+                             {"size": [297, 210]}, "title": 7})";
+
+  ASSERT_TRUE(document.LoadProject(path).has_value());
+
+  EXPECT_EQ(document.DateEntries().Get().Items().size(), 1U);
+  EXPECT_EQ(document.TitleConfiguration().Get().TitleText(),
+            "decade_untouched");
+}
+
+TEST(ProjectDocumentTest, AProjectWithoutCategoriesLoadsWithTheDefaultOne) {
+  EventBus bus;
+  LocaleDateFormatter formatter("de_CH");
+  application::ProjectDocument document(bus, formatter);
+  const std::string path = TempFilePath("decade_document_sparse.json");
+  std::ofstream(path) << R"({"format_version": 1, "page_setup":
+                             {"size": [297, 210]}})";
+
+  ASSERT_EQ(document.LoadProject(path), std::nullopt);
+
+  ASSERT_EQ(document.DateCategories().Get().Items().size(), 1U);
+  EXPECT_EQ(document.DateCategories().Get().Items()[0].GetName(), "Default");
+}
+
 TEST(ProjectDocumentTest, CsvImportTitlesTheCalendarAfterTheFile) {
   const std::string csv_path = WriteOneEntryCsv("decade_trips_2024.csv");
   EventBus bus;

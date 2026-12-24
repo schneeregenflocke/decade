@@ -95,7 +95,7 @@ What the list does not show:
 
 ### Event flow
 
-One typed topic per domain event on an in-process bus; the consumers get wired in `app_binder::Bind`. New state takes a value object and a `*Store` in `domain/`, a topic in `domain/state_topics.hpp`, a panel, the topic as a member of `EventBus` and its consumers in the binder; persisted state adds a `ToJson`/`FromJson` pair in `infrastructure/persistence/value_serialization.hpp` and a line in `project_io`.
+One typed topic per domain event on an in-process bus; the consumers get wired in `app_binder::Bind`. New state takes a value object and a `*Store` in `domain/`, a topic in `domain/state_topics.hpp`, a panel, the topic as a member of `EventBus` and its consumers in the binder; persisted state adds a member to `ProjectContent`, which `ProjectDocument` collects from the stores and hands back to them, a `ToJson`/`FromJson` pair in `infrastructure/persistence/value_serialization.hpp` and a line in `project_io`.
 
 - **Two directions.** A panel edit is a command and goes straight to the owning store's `Receive*`; the new state is a fact and goes over the bus. Panel signals carry the edit's name (`…Edited`, `…Chosen`), topics the fact's (`Published`). A producer in presentation without an injected topic (font, tree selection) gets connected to the topic's `Publish` by the binder. The scene tree only displays.
 - **Bursts.** `state_burst` brackets a run of store changes (loading a project fills seven) (RAII `StateBurst`), so a consumer may rebuild once; ignoring it stays correct.
