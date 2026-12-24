@@ -1,13 +1,16 @@
 #include "date_entry_bars.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
 
 #include "bar.hpp"
+#include "date.hpp"
 #include "date_category.hpp"
 #include "date_entry.hpp"
+#include "date_period.hpp"
 #include "timeline_projection.hpp"
 
 void DateEntryBars::ReceiveDateEntries(
@@ -59,10 +62,17 @@ void DateEntryBars::ProcessCoveredDays() {
   covered_days_.clear();
   covered_days_.resize(GetSpan());
 
+  // The entries come sorted by begin, so what earlier ones covered ends at one
+  // date, and only the days from there on are new.
+  Date covered_until;
   for (const auto& bar : bars_) {
-    // Stored periods are never null (filtered upstream), so the split is
-    // well-defined.
-    for (const auto& year_part : SplitAtYearBoundaries(bar.Period())) {
+    const DatePeriod uncovered(std::max(bar.Period().Begin(), covered_until),
+                               bar.Period().End());
+    if (uncovered.IsNull()) {
+      continue;
+    }
+    covered_until = uncovered.End();
+    for (const auto& year_part : SplitAtYearBoundaries(uncovered)) {
       const auto covered_days_index =
           static_cast<size_t>(year_part.Begin().Year() - GetFirstYear());
       covered_days_[covered_days_index] += year_part.LengthDays();

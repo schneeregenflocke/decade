@@ -263,10 +263,29 @@ TEST(DateEntryBarsTest, LastYearComesFromLatestEndNotLatestBegin) {
   for (size_t index = 0; index < bars.GetSpan(); ++index) {
     total += bars.GetCoveredDays(index);
   }
-  const auto expected =
-      Date::DaysBetween(Date::FromYmd(2000, 1, 1), Date::FromYmd(2010, 1, 1)) +
-      Date::DaysBetween(Date::FromYmd(2001, 6, 1), Date::FromYmd(2001, 6, 10));
-  EXPECT_EQ(total, expected);
+  // The second entry lies within the first one and adds no day.
+  EXPECT_EQ(total, long_entry.GetDateInterval().LengthDays());
+}
+
+TEST(DateEntryBarsTest, ADayCountsOnceHoweverManyEntriesOverlap) {
+  DateEntryBars bars;
+  SeedDefaultCategory(bars);
+  DateEntry over_new_year;
+  over_new_year.SetDateInterval(
+      DatePeriod(Date::FromYmd(2030, 12, 30), Date::FromYmd(2031, 1, 3)));
+
+  bars.ReceiveDateEntries({
+      MakeEntry(2030, 1, 1, 1, 11),   // 10 days
+      MakeEntry(2030, 1, 6, 1, 16),   // 5 of them new
+      MakeEntry(2030, 1, 7, 1, 8),    // none
+      MakeEntry(2030, 1, 16, 1, 17),  // touches, 1 day
+      over_new_year,                  // 2 days, then 2 days
+      MakeEntry(2031, 1, 1, 1, 5),    // 2 of them new
+  });
+
+  ASSERT_EQ(bars.GetSpan(), 2U);
+  EXPECT_EQ(bars.GetCoveredDays(0), 18);
+  EXPECT_EQ(bars.GetCoveredDays(1), 4);
 }
 
 // Null periods (no contained day) carry no data and are filtered out.
