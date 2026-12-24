@@ -1,7 +1,5 @@
 #include <gtest/gtest.h>
-#include <sys/resource.h>
 
-#include <csignal>
 #include <fstream>
 #include <iterator>
 #include <optional>
@@ -22,6 +20,7 @@
 #include "domain/state_topics.hpp"
 #include "domain/title_config_store.hpp"
 #include "infrastructure/persistence/project_io.hpp"
+#include "scoped_file_size_limit.hpp"
 
 namespace {
 
@@ -87,30 +86,6 @@ std::string ReadFile(const std::string& path) {
   return {std::istreambuf_iterator<char>(stream),
           std::istreambuf_iterator<char>()};
 }
-
-// Lets every write past the given file size fail, as a full disk would. Unlike
-// a read-only directory this also holds for root, which CI runs as.
-class ScopedFileSizeLimit {
- public:
-  explicit ScopedFileSizeLimit(rlim_t bytes)
-      : previous_handler_(std::signal(SIGXFSZ, SIG_IGN)) {
-    getrlimit(RLIMIT_FSIZE, &previous_limit_);
-    const rlimit limit{.rlim_cur = bytes, .rlim_max = previous_limit_.rlim_max};
-    setrlimit(RLIMIT_FSIZE, &limit);
-  }
-  ~ScopedFileSizeLimit() {
-    setrlimit(RLIMIT_FSIZE, &previous_limit_);
-    std::signal(SIGXFSZ, previous_handler_);
-  }
-  ScopedFileSizeLimit(const ScopedFileSizeLimit&) = delete;
-  ScopedFileSizeLimit& operator=(const ScopedFileSizeLimit&) = delete;
-  ScopedFileSizeLimit(ScopedFileSizeLimit&&) = delete;
-  ScopedFileSizeLimit& operator=(ScopedFileSizeLimit&&) = delete;
-
- private:
-  rlimit previous_limit_{};
-  void (*previous_handler_)(int);
-};
 
 }  // namespace
 

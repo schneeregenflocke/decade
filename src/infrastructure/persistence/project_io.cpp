@@ -9,7 +9,6 @@
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonParseError>
-#include <QtCore/QSaveFile>
 #include <QtCore/QString>
 #include <exception>
 #include <filesystem>
@@ -31,6 +30,7 @@
 #include "../../domain/shape_configuration_store.hpp"
 #include "../../domain/title_config.hpp"
 #include "../../domain/title_config_store.hpp"
+#include "file_replacement.hpp"
 #include "json_fields.hpp"
 #include "value_serialization.hpp"
 
@@ -137,18 +137,7 @@ std::optional<std::string> SaveProject(
       {"calendar"_L1, ToJson(calendar_configuration_store.Get())},
       {"png_export"_L1, ToJson(png_export_config_store.Get())},
   };
-  const QByteArray content = QJsonDocument(project).toJson();
-
-  // Writes beside the target and replaces it on commit, so a failed save leaves
-  // the previous file as it was.
-  QSaveFile file(QString::fromStdString(file_path));
-  if (!file.open(QIODevice::WriteOnly)) {
-    return "Cannot open file for writing: " + file_path;
-  }
-  if (file.write(content) != content.size() || !file.commit()) {
-    return "Writing to " + file_path + " failed.";
-  }
-  return std::nullopt;
+  return ReplaceFile(file_path, QJsonDocument(project).toJson());
 }
 
 }  // namespace persistence
