@@ -106,6 +106,18 @@ TEST(DateCategoryStoreTest, SendDefaultValuesEmitsOneDefaultCategory) {
   EXPECT_EQ(captured[0].GetName(), "Default");
 }
 
+// Every date entry points at a category, so there has to be one.
+TEST(DateCategoryStoreTest, AnEmptyListTurnsIntoTheDefaultCategory) {
+  domain::DateCategoriesTopic topic;
+  DateCategoryStore store(topic);
+  store.ReceiveDateCategories(MakeCategories({"a", "b"}));
+
+  store.ReceiveDateCategories({});
+
+  ASSERT_EQ(store.Get().Items().size(), 1U);
+  EXPECT_EQ(store.Get().Items()[0].GetName(), "Default");
+}
+
 TEST(DateCategoryStoreTest, ReentryGuardBlocksRecursiveReceive) {
   // A slot that re-calls Receive on the same store would cause an infinite
   // signal storm. The re-entry guard must suppress the inner call entirely.

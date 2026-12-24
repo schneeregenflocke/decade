@@ -18,6 +18,8 @@ class DateCategoryStore {
   DateCategoryStore(DateCategoryStore&&) = delete;
   DateCategoryStore& operator=(DateCategoryStore&&) = delete;
 
+  // An empty list turns into the default category, because every date entry
+  // points at one.
   void ReceiveDateCategories(
       const std::vector<DateCategory>& incoming_date_categories);
 

@@ -6,6 +6,14 @@
 #include "detail/reentry_guard.hpp"
 #include "state_topics.hpp"
 
+namespace {
+
+std::vector<DateCategory> DefaultCategories() {
+  return {DateCategory("Default")};
+}
+
+}  // namespace
+
 DateCategoryStore::DateCategoryStore(domain::DateCategoriesTopic& topic)
     : topic_(topic) {}
 
@@ -15,7 +23,9 @@ void DateCategoryStore::ReceiveDateCategories(
     return;
   }
   const domain::detail::ScopedReentryFlag guard(emitting_);
-  date_categories_.Assign(incoming_date_categories);
+  date_categories_.Assign(incoming_date_categories.empty()
+                              ? DefaultCategories()
+                              : incoming_date_categories);
   topic_.Publish(date_categories_.Items());
 }
 
@@ -24,7 +34,5 @@ const DateCategories& DateCategoryStore::Get() const {
 }
 
 void DateCategoryStore::SendDefaultValues() {
-  std::vector<DateCategory> temporary_date_categories;
-  temporary_date_categories.emplace_back("Default");
-  ReceiveDateCategories(temporary_date_categories);
+  ReceiveDateCategories(DefaultCategories());
 }

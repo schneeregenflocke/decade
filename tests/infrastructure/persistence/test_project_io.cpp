@@ -221,6 +221,8 @@ TEST(ProjectIoTest, AbsentSectionsLoadAsDefaults) {
 
   ASSERT_FALSE(error.has_value()) << *error;
   EXPECT_TRUE(stores.date_entries.Get().Items().empty());
+  ASSERT_EQ(stores.date_categories.Get().Items().size(), 1U);
+  EXPECT_EQ(stores.date_categories.Get().Items()[0].GetName(), "Default");
   EXPECT_EQ(stores.page_setup.Get().Size()[0], 297.0F);
   EXPECT_EQ(stores.png_export.Get().Dpi(), PngExportConfig::kDefaultDpi);
 }
