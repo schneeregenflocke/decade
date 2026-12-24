@@ -36,6 +36,32 @@ TEST(LocaleDateFormatterTest, ParseRejectsGarbage) {
   EXPECT_FALSE(formatter.Parse("").IsValid());
 }
 
+// Regression: only the beginning got read, so a row in another CSV dialect
+// silently turned into a single day.
+TEST(LocaleDateFormatterTest, ParseRejectsTextBehindTheDate) {
+  LocaleDateFormatter formatter("de_CH");
+  EXPECT_FALSE(formatter.Parse("23.09.1998;24.11.1998").IsValid());
+  EXPECT_FALSE(formatter.Parse("23.09.1998abc").IsValid());
+}
+
+// Regression: ICU rolled these over, 1998-09-23 into 18.02.2029.
+TEST(LocaleDateFormatterTest, ParseRejectsDaysThatDoNotExist) {
+  LocaleDateFormatter formatter("de_CH");
+  EXPECT_FALSE(formatter.Parse("1998-09-23").IsValid());
+  EXPECT_FALSE(formatter.Parse("31.02.2020").IsValid());
+  EXPECT_FALSE(formatter.Parse("29.02.2001").IsValid());
+  EXPECT_FALSE(formatter.Parse("23.13.2001").IsValid());
+  EXPECT_EQ(formatter.Parse("29.02.2000"), Date::FromYmd(2000, 2, 29));
+}
+
+TEST(LocaleDateFormatterTest, ParseAcceptsOtherSpellingsOfTheDate) {
+  LocaleDateFormatter formatter("de_CH");
+  for (const auto* text : {" 23.09.1998 ", "23.9.1998", "23/09/1998",
+                           "23-09-1998", "23 09 1998"}) {
+    EXPECT_EQ(formatter.Parse(text), Date::FromYmd(1998, 9, 23)) << text;
+  }
+}
+
 TEST(LocaleDateFormatterTest, RoundTripsAcrossLocales) {
   for (const auto* locale_name : {"de_CH", "en_US", "ja_JP"}) {
     LocaleDateFormatter formatter(locale_name);

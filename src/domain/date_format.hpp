@@ -8,9 +8,9 @@
 //
 // Output always carries a 4-digit year (the locale's short pattern is widened
 // from "yy" to "yyyy"), so round-trips are unambiguous for any year. Parsing
-// uses the locale's original short pattern leniently: ICU accepts both 2-digit
-// years (pivoted around the current date, e.g. "98" -> 1998) and full years
-// ("1998" -> 1998).
+// uses the locale's original short pattern: ICU accepts other separators and
+// both 2-digit years (pivoted around the current date, e.g. "98" -> 1998) and
+// full years ("1998" -> 1998).
 //
 // Like detail/icu_date_backend.hpp this component is deliberately ICU-coupled;
 // it is the second (and last) replacement point when switching date libraries.
@@ -35,7 +35,7 @@ class LocaleDateFormatter {
 
   [[nodiscard]] std::string Format(const Date& date);
 
-  // Returns an invalid Date when the text is not parseable as a date in this
+  // Returns an invalid Date unless the whole text is one existing date in this
   // locale.
   [[nodiscard]] Date Parse(const std::string& text);
 

@@ -53,6 +53,9 @@ LocaleDateFormatter::LocaleDateFormatter(const std::string& locale_name) {
   // Same conventions as detail/icu_date_backend.hpp: fixed GMT (exact day
   // arithmetic) and proleptic Gregorian for the whole supported year range.
   calendar_->setGregorianChange(std::numeric_limits<UDate>::lowest(), status);
+  // A lenient calendar rolls a day that does not exist over: 31.02. turns into
+  // 02.03., and an ISO date in a day-first locale into a date decades away.
+  calendar_->setLenient(static_cast<UBool>(false));
   for (auto* formatter : {parse_formatter_.get(), format_formatter_.get()}) {
     formatter->setTimeZone(*icu::TimeZone::getGMT());
     formatter->setLenient(static_cast<UBool>(true));
@@ -86,15 +89,16 @@ std::string LocaleDateFormatter::Format(const Date& date) {
 }
 
 Date LocaleDateFormatter::Parse(const std::string& text) {
-  const icu::UnicodeString source =
+  icu::UnicodeString source =
       icu::UnicodeString::fromUTF8(icu::StringPiece(text));
+  source.trim();
   icu::ParsePosition position(0);
-  const UDate millis = parse_formatter_->parse(source, position);
-  if (position.getIndex() == 0) {
+  calendar_->clear();
+  parse_formatter_->parse(source, *calendar_, position);
+  if (position.getIndex() == 0 || position.getIndex() != source.length()) {
     return {};
   }
   UErrorCode status = U_ZERO_ERROR;
-  calendar_->setTime(millis, status);
   const int year = calendar_->get(UCAL_YEAR, status);
   const int month = calendar_->get(UCAL_MONTH, status) + 1;
   const int day = calendar_->get(UCAL_DATE, status);
