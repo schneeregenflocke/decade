@@ -20,6 +20,12 @@ class FontConfig {
   [[nodiscard]] const std::string& Family() const;
   void SetFamily(std::string value);
 
+  // The cut within the family, such as "Condensed SemiBold"; empty names none.
+  // It tells widths apart, which weight and slant cannot, and those two stand
+  // in for it where the family has no cut of that name.
+  [[nodiscard]] const std::string& StyleName() const;
+  void SetStyleName(std::string value);
+
   // In the scale of OpenType and CSS: 400 is regular, 700 bold.
   [[nodiscard]] int Weight() const;
   void SetWeight(int value);
@@ -38,6 +44,7 @@ class FontConfig {
 
   // Not a font but a role, which every system fills with one of its own.
   std::string family_{"sans-serif"};
+  std::string style_name_;
   int weight_{kRegularWeight};
   FontSlant slant_{FontSlant::kUpright};
   float size_points_{kDefaultSizePoints};

@@ -39,6 +39,10 @@ OwnedPattern PatternOf(const FontConfig& font_config) {
     return pattern;
   }
   FcPatternAddString(pattern.get(), FC_FAMILY, FcTextOf(font_config.Family()));
+  if (!font_config.StyleName().empty()) {
+    FcPatternAddString(pattern.get(), FC_STYLE,
+                       FcTextOf(font_config.StyleName()));
+  }
 
   // FC_SIZE is a double according to fontconfig.h (the point size); an
   // integer here would be a type break that fontconfig matches worse in

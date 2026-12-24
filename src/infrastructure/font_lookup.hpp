@@ -26,7 +26,7 @@ struct FontFile {
 //
 // Source: fontconfig font properties
 // (https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-user.html) —
-// names and types of FC_FAMILY, FC_WEIGHT, FC_SLANT, FC_SIZE.
+// names and types of FC_FAMILY, FC_STYLE, FC_WEIGHT, FC_SLANT, FC_SIZE.
 class FontLookup {
  public:
   FontLookup();

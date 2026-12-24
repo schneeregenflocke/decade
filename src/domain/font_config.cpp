@@ -9,6 +9,12 @@ const std::string& FontConfig::Family() const { return family_; }
 
 void FontConfig::SetFamily(std::string value) { family_ = std::move(value); }
 
+const std::string& FontConfig::StyleName() const { return style_name_; }
+
+void FontConfig::SetStyleName(std::string value) {
+  style_name_ = std::move(value);
+}
+
 int FontConfig::Weight() const { return weight_; }
 
 void FontConfig::SetWeight(int value) { weight_ = value; }

@@ -51,6 +51,7 @@ FontConfig FontConfigFrom(const QFont& font) {
                                  : QFontInfo(font).pointSizeF();
   FontConfig font_config;
   font_config.SetFamily(font.family().toStdString());
+  font_config.SetStyleName(font.styleName().toStdString());
   font_config.SetWeight(font.weight());
   font_config.SetSlant(SlantFrom(font.style()));
   font_config.SetSizePoints(static_cast<float>(size_points));
@@ -59,6 +60,7 @@ FontConfig FontConfigFrom(const QFont& font) {
 
 QFont QFontFrom(const FontConfig& font_config) {
   QFont font(QString::fromStdString(font_config.Family()));
+  font.setStyleName(QString::fromStdString(font_config.StyleName()));
   font.setWeight(static_cast<QFont::Weight>(font_config.Weight()));
   font.setStyle(QtStyleFrom(font_config.Slant()));
   font.setPointSizeF(static_cast<double>(font_config.SizePoints()));

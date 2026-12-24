@@ -11,6 +11,7 @@ namespace {
 FontConfig BoldItalic() {
   FontConfig font_config;
   font_config.SetFamily("Nimbus Roman");
+  font_config.SetStyleName("Bold Italic");
   font_config.SetWeight(700);
   font_config.SetSlant(FontSlant::kItalic);
   font_config.SetSizePoints(12.5F);
@@ -23,6 +24,7 @@ TEST(FontPanelTest, AFontSurvivesTheWayThroughTheDialogue) {
   const FontConfig back = FontConfigFrom(QFontFrom(BoldItalic()));
 
   EXPECT_EQ(back.Family(), "Nimbus Roman");
+  EXPECT_EQ(back.StyleName(), "Bold Italic");
   EXPECT_EQ(back.Weight(), 700);
   EXPECT_EQ(back.Slant(), FontSlant::kItalic);
   EXPECT_EQ(back.SizePoints(), 12.5F);
