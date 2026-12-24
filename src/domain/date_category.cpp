@@ -27,17 +27,6 @@ const std::vector<DateCategory>& DateCategories::Items() const {
   return date_categories_;
 }
 
-int DateCategories::GetNumber(const std::string& name) const {
-  const auto find_lambda = [&](const DateCategory& compare) {
-    return compare.GetName() == name;
-  };
-  const auto found = std::ranges::find_if(date_categories_, find_lambda);
-  if (found != date_categories_.end()) {
-    return found->GetNumber();
-  }
-  throw std::runtime_error("number not found");
-}
-
 std::string DateCategories::GetName(int number) const {
   const auto find_lambda = [&](const DateCategory& compare) {
     return compare.GetNumber() == number;

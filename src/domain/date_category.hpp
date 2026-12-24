@@ -36,8 +36,6 @@ class DateCategories {
 
   [[nodiscard]] const std::vector<DateCategory>& Items() const;
 
-  [[nodiscard]] int GetNumber(const std::string& name) const;
-
   [[nodiscard]] std::string GetName(int number) const;
 
   [[nodiscard]] std::vector<std::string> GetDateCategoryNames() const;

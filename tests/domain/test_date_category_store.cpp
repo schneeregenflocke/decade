@@ -66,19 +66,18 @@ TEST(DateCategoryStoreTest, ReceiveEmitsSignalToConnectedSlot) {
   EXPECT_EQ(observed_size, 2U);
 }
 
-TEST(DateCategoryStoreTest, GetNumberAndGetNameRoundTrip) {
+TEST(DateCategoryStoreTest, GetNameFindsTheCategoryOfANumber) {
   domain::DateCategoriesTopic topic;
   DateCategoryStore store(topic);
   store.ReceiveDateCategories(MakeCategories({"x", "y", "z"}));
-  EXPECT_EQ(store.Get().GetNumber("y"), 1);
   EXPECT_EQ(store.Get().GetName(2), "z");
 }
 
-TEST(DateCategoryStoreTest, GetNumberThrowsForUnknownName) {
+TEST(DateCategoryStoreTest, GetNameThrowsForAnUnknownNumber) {
   domain::DateCategoriesTopic topic;
   DateCategoryStore store(topic);
   store.ReceiveDateCategories(MakeCategories({"only"}));
-  EXPECT_THROW((void)store.Get().GetNumber("missing"), std::runtime_error);
+  EXPECT_THROW((void)store.Get().GetName(1), std::runtime_error);
 }
 
 TEST(DateCategoryStoreTest, GetCategoryMaxReflectsCurrentSize) {
