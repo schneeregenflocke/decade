@@ -158,6 +158,60 @@ TEST(ProjectIoTest, TheMessageNamesThePlace) {
             "\"interval_end\" is not a date");
 }
 
+namespace {
+
+// What reading a file with these sections complains about; empty for nothing.
+std::string ComplaintAbout(const std::string& sections) {
+  const std::string path = TempFilePath("decade_sections.json");
+  WriteFile(path, R"({"format_version": 1,
+                      "page_setup": {"size": [297, 210]}, )" +
+                      sections + "}");
+  const auto content = ReadProject(path);
+  return content ? std::string() : content.error();
+}
+
+std::string EntryIn(const std::string& category) {
+  return R"("date_entries": [{"interval_begin": "2030-01-01",
+                              "interval_end": "2030-01-02",
+                              "category": )" +
+         category + "}]";
+}
+
+}  // namespace
+
+TEST(ProjectIoTest, AnEntryNeedsACategoryOfTheFile) {
+  const std::string two_categories =
+      R"("date_categories": [{"name": "Trips"}, {"name": "Work"}], )";
+
+  EXPECT_EQ(ComplaintAbout(two_categories + EntryIn("1")), "");
+  EXPECT_EQ(ComplaintAbout(EntryIn("0")), "");
+  EXPECT_EQ(ComplaintAbout(two_categories + EntryIn("2")),
+            "Loading the project file failed: date_entries, item 1: "
+            "\"category\" is not a category of the file, 0 to 1");
+  EXPECT_NE(ComplaintAbout(two_categories + EntryIn("-1")), "");
+  EXPECT_NE(ComplaintAbout(EntryIn("1")), "");
+}
+
+TEST(ProjectIoTest, ACategoryNumberTellsItsPlace) {
+  EXPECT_EQ(ComplaintAbout(R"("date_categories": [{"number": 0},
+                                                  {"number": 1}])"),
+            "");
+  EXPECT_EQ(ComplaintAbout(R"("date_categories": [{"number": 0},
+                                                  {"number": 2}])"),
+            "Loading the project file failed: date_categories, item 2: "
+            "\"number\" is not 1, its place in the list counted from 0");
+}
+
+TEST(ProjectIoTest, NoMoreCategoryShapesThanCategories) {
+  EXPECT_EQ(ComplaintAbout(R"("date_categories": [{}],
+                              "shapes": {"categories": [{}]})"),
+            "");
+  EXPECT_EQ(ComplaintAbout(R"("date_categories": [{}],
+                              "shapes": {"categories": [{}, {}]})"),
+            "Loading the project file failed: shapes: \"categories\" is not a "
+            "list of at most 1 items, one per category");
+}
+
 TEST(ProjectIoTest, AbsentSectionsReadAsDefaults) {
   const std::string path = TempFilePath("decade_sparse.json");
   WriteFile(path, R"({"format_version": 1, "from_the_future": [1, 2],

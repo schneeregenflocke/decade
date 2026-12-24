@@ -8,10 +8,13 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonParseError>
 #include <QtCore/QString>
+#include <algorithm>
+#include <cstddef>
 #include <exception>
 #include <expected>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
@@ -49,6 +52,54 @@ QJsonObject ParseProject(const QByteArray& content) {
   return project;
 }
 
+// The entries name a category by its place in the list, so a number telling
+// another place would move them to another category.
+std::vector<DateCategory> ReadDateCategories(const QJsonObject& project) {
+  std::vector<DateCategory> categories;
+  for (const QJsonObject& item :
+       json_fields::ReadObjects(project, "date_categories"_L1)) {
+    const std::size_t index = categories.size();
+    const int place = static_cast<int>(index);
+    DateCategory category;
+    category.SetNumber(place);
+    json_fields::ReadAt(
+        json_fields::ItemPlace("date_categories"_L1, index), [&] {
+          FromJson(item, category);
+          json_fields::Require(
+              category.GetNumber() == place, "number"_L1,
+              std::to_string(place) + ", its place in the list counted from 0");
+        });
+    categories.push_back(category);
+  }
+  return categories;
+}
+
+// Without a single category every entry belongs to the first one to come.
+void RequireKnownCategories(const ProjectContent& content) {
+  const auto last_category = static_cast<int>(
+      std::max<std::size_t>(content.date_categories.size(), 1) - 1);
+  for (std::size_t index = 0; index < content.date_entries.size(); ++index) {
+    const int category = content.date_entries[index].GetCategory();
+    json_fields::ReadAt(json_fields::ItemPlace("date_entries"_L1, index), [&] {
+      json_fields::Require(
+          category >= 0 && category <= last_category, "category"_L1,
+          "a category of the file, 0 to " + std::to_string(last_category));
+    });
+  }
+}
+
+// A surplus one gets cut off at the end, wherever the category is missing.
+void RequireNoSurplusShapes(const ProjectContent& content) {
+  const std::size_t categories = content.date_categories.size();
+  json_fields::ReadAt("shapes", [&] {
+    json_fields::Require(
+        content.shapes.CategoryConfigurations().size() <= categories,
+        "categories"_L1,
+        "a list of at most " + std::to_string(categories) +
+            " items, one per category");
+  });
+}
+
 template <typename Value>
 void ReadSection(const QJsonObject& project, QLatin1StringView key,
                  Value& value) {
@@ -70,8 +121,7 @@ std::expected<ProjectContent, std::string> ReadProject(
     const QJsonObject project = ParseProject(*file);
     ProjectContent content;
     content.font = default_font;
-    content.date_categories =
-        ReadValues<DateCategory>(project, "date_categories"_L1);
+    content.date_categories = ReadDateCategories(project);
     content.date_entries = ReadValues<DateEntry>(project, "date_entries"_L1);
     ReadSection(project, "page_setup"_L1, content.page_setup);
     ReadSection(project, "font"_L1, content.font);
@@ -79,6 +129,8 @@ std::expected<ProjectContent, std::string> ReadProject(
     ReadSection(project, "shapes"_L1, content.shapes);
     ReadSection(project, "calendar"_L1, content.calendar);
     ReadSection(project, "png_export"_L1, content.png_export);
+    RequireKnownCategories(content);
+    RequireNoSurplusShapes(content);
     return content;
   } catch (const std::exception& read_error) {
     return std::unexpected("Loading the project file failed: " +

@@ -10,6 +10,7 @@
 #include <bit>
 #include <cstddef>
 #include <glm/ext/vector_float4.hpp>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -286,13 +287,16 @@ QJsonObject ToJson(const ShapeConfigSet& set) {
 void FromJson(const QJsonObject& object, ShapeConfigSet& set) {
   // Matched by key instead of replaced as a list: a shape the file does not
   // know yet keeps its default, and one this version no longer knows drops out.
+  std::set<std::string> keys;
   const std::vector<QJsonObject> fixed =
       json_fields::ReadObjects(object, "fixed"_L1);
   for (std::size_t index = 0; index < fixed.size(); ++index) {
     json_fields::ReadAt(json_fields::ItemPlace("fixed"_L1, index), [&] {
       json_fields::RequireField(fixed[index], "key"_L1);
-      ShapeConfiguration config =
-          set.GetShapeConfiguration(ReadString(fixed[index], "key"_L1, {}));
+      const std::string key = ReadString(fixed[index], "key"_L1, {});
+      json_fields::Require(keys.insert(key).second, "key"_L1,
+                           "a key of its own: " + key);
+      ShapeConfiguration config = set.GetShapeConfiguration(key);
       FromJson(fixed[index], config);
       set.UpdateConfiguration(config);
     });
@@ -303,7 +307,10 @@ void FromJson(const QJsonObject& object, ShapeConfigSet& set) {
   set.SyncToDateCategories(categories.size());
   for (std::size_t index = 0; index < categories.size(); ++index) {
     json_fields::ReadAt(json_fields::ItemPlace("categories"_L1, index), [&] {
-      FromJson(categories[index], set.MutableCategoryConfigurations()[index]);
+      ShapeConfiguration& config = set.MutableCategoryConfigurations()[index];
+      FromJson(categories[index], config);
+      // The place decides; the key says the same for whoever reads the file.
+      config.SetKey(ShapeConfigSet::DynamicConfigurationKey(index));
     });
   }
 }

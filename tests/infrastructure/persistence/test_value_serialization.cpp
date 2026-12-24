@@ -254,6 +254,17 @@ TEST(ValueSerializationTest, ShapesMissingInTheFileKeepTheirDefaults) {
             ShapeConfigSet::DynamicConfigurationKey(0));
 }
 
+// Whoever deletes a category by hand leaves the keys of the later ones as they
+// were.
+TEST(ValueSerializationTest, ACategoryShapeTakesItsKeyFromItsPlace) {
+  const auto loaded = Read<ShapeConfigSet>(
+      R"({"categories": [{"key": "category_7", "line_width": 2}]})");
+
+  EXPECT_EQ(loaded.GetDynamicConfiguration(0).Key(),
+            ShapeConfigSet::DynamicConfigurationKey(0));
+  EXPECT_EQ(loaded.GetDynamicConfiguration(0).LineWidthDisabled(), 2.0F);
+}
+
 TEST(ValueSerializationTest, FieldsOfTheWrongTypeThrow) {
   EXPECT_THROW(Read<PngExportConfig>(R"({"dpi": "450"})"), FormatError);
   EXPECT_THROW(Read<PngExportConfig>(R"({"dpi": 1.5})"), FormatError);
@@ -311,6 +322,9 @@ TEST(ValueSerializationTest, ValuesThatCannotBeRightThrow) {
   EXPECT_THROW(Read<TitleConfig>(R"({"text_color": [255, 0, 0, 1]})"),
                FormatError);
   EXPECT_THROW(Read<ShapeConfigSet>(R"({"fixed": [{"line_width": 1}]})"),
+               FormatError);
+  EXPECT_THROW(Read<ShapeConfigSet>(R"({"fixed": [{"key": "day_shapes"},
+                                                  {"key": "day_shapes"}]})"),
                FormatError);
   EXPECT_THROW(Read<ShapeConfigSet>(R"({"categories": [{"line_width": -1}]})"),
                FormatError);
