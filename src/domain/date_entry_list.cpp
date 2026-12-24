@@ -69,7 +69,7 @@ int DateEntryList::LastYear() const {
 }
 
 void DateEntryList::Sort() {
-  std::ranges::sort(date_entries_, {}, [](const DateEntry& entry) {
+  std::ranges::stable_sort(date_entries_, {}, [](const DateEntry& entry) {
     return entry.GetDateInterval().Begin();
   });
 }

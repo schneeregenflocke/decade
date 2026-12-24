@@ -69,6 +69,26 @@ TEST(DateEntryListCharacterisation, NumbersCountSurvivorsNotInputPositions) {
             Date::FromYmd(2030, 3, 1));
 }
 
+// Entries that begin on one day keep the order they arrived in, however many
+// they are. Every edit sends the whole table through Assign, so rows would
+// otherwise change places under the user.
+TEST(DateEntryListCharacterisation, EntriesOfOneBeginDateKeepTheirOrder) {
+  constexpr int kEntries = 40;
+  DateEntryList list;
+  list.AssignDateCategories(MakeCategories(kEntries));
+  std::vector<DateEntry> incoming;
+  for (int category = 0; category < kEntries; ++category) {
+    incoming.push_back(MakeEntry(2030, 1, 1, 2030, 1, 5, category));
+  }
+  list.Assign(incoming);
+
+  ASSERT_EQ(list.Items().size(), incoming.size());
+  for (int index = 0; index < kEntries; ++index) {
+    EXPECT_EQ(list.Items()[static_cast<std::size_t>(index)].GetCategory(),
+              index);
+  }
+}
+
 // An incoming number carries no weight — Assign overwrites it. The caller
 // cannot pin an entry's position by handing one in.
 TEST(DateEntryListCharacterisation, IncomingNumbersAreOverwritten) {
