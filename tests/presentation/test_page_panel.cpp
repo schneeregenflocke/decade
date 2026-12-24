@@ -7,11 +7,14 @@
 #include <QtPrintSupport/QPageSetupDialog>
 #include <QtTest/QTest>
 #include <QtWidgets/QApplication>
+#include <QtWidgets/QComboBox>
 #include <QtWidgets/QDoubleSpinBox>
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QPushButton>
+#include <QtWidgets/QRadioButton>
 #include <QtWidgets/QWidget>
 #include <array>
+#include <functional>
 #include <vector>
 
 #include "domain/page_setup_config.hpp"
@@ -47,7 +50,6 @@ QDoubleSpinBox* SizeField(const PageSetupPanel& panel, const QString& label) {
 void TypeInto(QDoubleSpinBox& field, const QString& text) {
   field.selectAll();
   QTest::keyClicks(&field, text);
-  QTest::keyClick(&field, Qt::Key_Return);
 }
 
 // The panel beside every page setup it sent.
@@ -65,12 +67,15 @@ class PageSetupPanelTest : public testing::Test {
     return sent_;
   }
 
-  // Opens the page setup dialogue and confirms it untouched.
-  void ConfirmPageSetupDialog() {
-    QTimer::singleShot(0, &panel_, [] {
+  // Opens the page setup dialogue, makes the edit in it and confirms.
+  void ConfirmPageSetupDialog(
+      const std::function<void(QPageSetupDialog&)>& edit =
+          [](QPageSetupDialog&) {}) {
+    QTimer::singleShot(0, &panel_, [&edit] {
       auto* dialog =
           qobject_cast<QPageSetupDialog*>(QApplication::activeModalWidget());
       ASSERT_NE(dialog, nullptr);
+      edit(*dialog);
       dialog->accept();
     });
     panel_.findChild<QPushButton*>()->click();
@@ -124,4 +129,72 @@ TEST_F(PageSetupPanelTest, TheDialogueKeepsAPageItWasShown) {
   EXPECT_EQ(sent().back().Size(), shown.Size());
   EXPECT_EQ(sent().back().Margins(), shown.Margins());
   EXPECT_EQ(sent().back().Orientation(), shown.Orientation());
+}
+
+TEST_F(PageSetupPanelTest, ASizeCloseToAStandardPaperStaysAsReceived) {
+  const PageSetupConfig shown = MakePageSetup({297.0F, 211.0F}, kLandscape);
+
+  panel().ReceivePageSetup(shown);
+  EXPECT_EQ(SizeField(panel(), "Height")->value(), 211.0);
+
+  panel().SendPageSetup();
+  EXPECT_EQ(sent().back().Size(), shown.Size());
+}
+
+TEST_F(PageSetupPanelTest, ASizeCloseToAStandardPaperStaysAsTyped) {
+  auto* height = SizeField(panel(), "Height");
+
+  TypeInto(*height, "209.8");
+
+  EXPECT_EQ(height->text(), "209.8");
+  EXPECT_EQ(sent().back().Size(), (std::array<float, 2>{297.0F, 209.8F}));
+}
+
+TEST_F(PageSetupPanelTest, TypingASizeKeepsTheMargins) {
+  // The first digit is a page narrower than its margins.
+  TypeInto(*SizeField(panel(), "Width"), "300");
+
+  EXPECT_EQ(sent().back().Size(), (std::array<float, 2>{300.0F, 210.0F}));
+  EXPECT_EQ(sent().back().Margins(),
+            (std::array<float, 4>{15.0F, 15.0F, 15.0F, 15.0F}));
+}
+
+TEST_F(PageSetupPanelTest, TheDialogueKeepsASizeCloseToAStandardPaper) {
+  const PageSetupConfig shown = MakePageSetup({297.0F, 209.8F}, kLandscape);
+  panel().ReceivePageSetup(shown);
+
+  ConfirmPageSetupDialog();
+
+  ASSERT_EQ(sent().size(), 1U);
+  EXPECT_EQ(sent().back().Size(), shown.Size());
+}
+
+TEST_F(PageSetupPanelTest, TheDialogueNamesAStandardPaper) {
+  panel().ReceivePageSetup(MakePageSetup({420.0F, 297.0F}, kLandscape));
+
+  ConfirmPageSetupDialog([](const QPageSetupDialog& dialog) {
+    EXPECT_EQ(dialog.findChild<QComboBox*>("pageSizeCombo")->currentText(),
+              "A3");
+  });
+}
+
+TEST_F(PageSetupPanelTest, TurningThePageInTheDialogueSwapsItsSides) {
+  panel().ReceivePageSetup(MakePageSetup({297.0F, 209.8F}, kLandscape));
+
+  ConfirmPageSetupDialog([](const QPageSetupDialog& dialog) {
+    dialog.findChild<QRadioButton*>("portrait")->click();
+  });
+
+  EXPECT_EQ(sent().back().Size(), (std::array<float, 2>{209.8F, 297.0F}));
+  EXPECT_EQ(sent().back().Orientation(), kPortrait);
+}
+
+TEST_F(PageSetupPanelTest, TheDialogueSetsAnotherPaper) {
+  ConfirmPageSetupDialog([](const QPageSetupDialog& dialog) {
+    auto* papers = dialog.findChild<QComboBox*>("pageSizeCombo");
+    papers->setCurrentIndex(papers->findText("A3"));
+  });
+
+  EXPECT_EQ(sent().back().Size(), (std::array<float, 2>{420.0F, 297.0F}));
+  EXPECT_EQ(sent().back().Orientation(), kLandscape);
 }

@@ -1,18 +1,9 @@
 #ifndef PAGE_PANEL_HPP
 #define PAGE_PANEL_HPP
 
-#include <QtCore/QMarginsF>
 #include <QtCore/QPointer>
-#include <QtCore/QSizeF>
 #include <QtGui/QPageLayout>
-#include <QtGui/QPageSize>
-#include <QtPrintSupport/QPageSetupDialog>
-#include <QtPrintSupport/QPrinter>
-#include <QtWidgets/QDialog>
 #include <QtWidgets/QDoubleSpinBox>
-#include <QtWidgets/QFormLayout>
-#include <QtWidgets/QPushButton>
-#include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWidget>
 
 #include "../domain/page_setup_config.hpp"
@@ -42,18 +33,16 @@ class PageSetupPanel : public QWidget {
   static constexpr int kLandscape = static_cast<int>(QPageLayout::Landscape);
 
   static constexpr double kMaxPageSizeMm = 2000.0;
-  static constexpr qreal kPageMarginMm = 15.0;
 
-  [[nodiscard]] bool IsLandscape() const;
+  static PageSetupConfig DefaultPageSetup();
 
-  // QPageSize always reports the paper in portrait; the orientation is a
-  // separate flag. Every swap in this file follows from that.
-  [[nodiscard]] QSizeF PaperSizeMillimetres() const;
+  // The page as the dialogue takes it: QPageSize always reports the paper in
+  // portrait, and the orientation is a separate flag.
+  [[nodiscard]] QPageLayout PageLayout() const;
 
-  // QPageSize matches a free size back onto a standard paper name where one
-  // fits, which is what keeps "A4" showing in the dialogue after a round trip
-  // through the two spin boxes.
-  void SetPaperSizeMillimetres(const QSizeF& size_millimetres);
+  // Takes over what the dialogue changed and nothing else: QPageSize turns a
+  // size close to a standard paper into that paper.
+  void TakeOverChanges(const QPageLayout& offered, const QPageLayout& accepted);
 
   void UpdateSpinControls();
 
@@ -61,10 +50,7 @@ class PageSetupPanel : public QWidget {
 
   void OnSpinChanged();
 
-  QPageLayout page_layout_{
-      QPageSize(QPageSize::A4), QPageLayout::Landscape,
-      QMarginsF(kPageMarginMm, kPageMarginMm, kPageMarginMm, kPageMarginMm),
-      QPageLayout::Millimeter};
+  PageSetupConfig page_setup_{DefaultPageSetup()};
 
   QPointer<QDoubleSpinBox> page_width_spin_;
   QPointer<QDoubleSpinBox> page_height_spin_;

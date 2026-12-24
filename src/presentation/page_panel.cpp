@@ -52,89 +52,90 @@ PageSetupPanel::PageSetupPanel(QWidget* parent) : QWidget(parent) {
           [this](double) { OnSpinChanged(); });
 }
 
-void PageSetupPanel::SendPageSetup() {
-  PageSetupConfig page_setup_config;
-
-  const QSizeF paper = PaperSizeMillimetres();
-  const bool landscape = IsLandscape();
-
-  page_setup_config.SetOrientation(landscape ? kLandscape : kPortrait);
-  page_setup_config.SetSize(
-      landscape ? std::array<float, 2>{static_cast<float>(paper.height()),
-                                       static_cast<float>(paper.width()),}
-                : std::array<float, 2>{static_cast<float>(paper.width()),
-                                       static_cast<float>(paper.height()),});
-
-  const QMarginsF margins = page_layout_.margins(QPageLayout::Millimeter);
-  page_setup_config.SetMargins({
-      static_cast<float>(margins.left()),
-      static_cast<float>(margins.bottom()),
-      static_cast<float>(margins.right()),
-      static_cast<float>(margins.top()),
-  });
-
-  emit PageSetupEdited(page_setup_config);
-}
+void PageSetupPanel::SendPageSetup() { emit PageSetupEdited(page_setup_); }
 
 void PageSetupPanel::ReceivePageSetup(
     const PageSetupConfig& page_setup_config) {
-  page_layout_.setOrientation(page_setup_config.Orientation() == kLandscape
-                                  ? QPageLayout::Landscape
-                                  : QPageLayout::Portrait);
-
-  const std::array<float, 2>& size = page_setup_config.Size();
-  SetPaperSizeMillimetres(
-      IsLandscape()
-          ? QSizeF(static_cast<qreal>(size[1]), static_cast<qreal>(size[0]))
-          : QSizeF(static_cast<qreal>(size[0]), static_cast<qreal>(size[1])));
-
-  const std::array<float, 4>& margins = page_setup_config.Margins();
-  page_layout_.setMargins(QMarginsF(
-      static_cast<qreal>(margins[0]), static_cast<qreal>(margins[3]),
-      static_cast<qreal>(margins[2]), static_cast<qreal>(margins[1])));
-
+  page_setup_ = page_setup_config;
   UpdateSpinControls();
 }
 
 void PageSetupPanel::SendDefaultValues() { SendPageSetup(); }
 
-bool PageSetupPanel::IsLandscape() const {
-  return page_layout_.orientation() == QPageLayout::Landscape;
+PageSetupConfig PageSetupPanel::DefaultPageSetup() {
+  constexpr std::array<float, 2> kLandscapeA4Mm{297.0F, 210.0F};
+  constexpr float kMarginMm = 15.0F;
+
+  PageSetupConfig page_setup;
+  page_setup.SetSize(kLandscapeA4Mm);
+  page_setup.SetMargins({kMarginMm, kMarginMm, kMarginMm, kMarginMm});
+  page_setup.SetOrientation(kLandscape);
+  return page_setup;
 }
 
-QSizeF PageSetupPanel::PaperSizeMillimetres() const {
-  return page_layout_.pageSize().size(QPageSize::Millimeter);
+QPageLayout PageSetupPanel::PageLayout() const {
+  const bool landscape = page_setup_.Orientation() == kLandscape;
+  const auto [width, height] = page_setup_.Size();
+  const QSizeF size(static_cast<qreal>(width), static_cast<qreal>(height));
+  const auto [left, bottom, right, top] = page_setup_.Margins();
+  return {QPageSize(landscape ? size.transposed() : size, QPageSize::Millimeter,
+                    {}, QPageSize::ExactMatch),
+          landscape ? QPageLayout::Landscape : QPageLayout::Portrait,
+          QMarginsF(static_cast<qreal>(left), static_cast<qreal>(top),
+                    static_cast<qreal>(right), static_cast<qreal>(bottom)),
+          QPageLayout::Millimeter};
 }
 
-void PageSetupPanel::SetPaperSizeMillimetres(const QSizeF& size_millimetres) {
-  page_layout_.setPageSize(QPageSize(size_millimetres, QPageSize::Millimeter));
+void PageSetupPanel::TakeOverChanges(const QPageLayout& offered,
+                                     const QPageLayout& accepted) {
+  if (accepted.pageSize() != offered.pageSize()) {
+    // The full rectangle has the orientation applied.
+    const QSizeF size = accepted.fullRect(QPageLayout::Millimeter).size();
+    page_setup_.SetSize(
+        {static_cast<float>(size.width()), static_cast<float>(size.height())});
+  } else if (accepted.orientation() != offered.orientation()) {
+    const auto [width, height] = page_setup_.Size();
+    page_setup_.SetSize({height, width});
+  }
+  page_setup_.SetOrientation(accepted.orientation() == QPageLayout::Landscape
+                                 ? kLandscape
+                                 : kPortrait);
+  const QMarginsF margins = accepted.margins(QPageLayout::Millimeter);
+  if (margins != offered.margins(QPageLayout::Millimeter)) {
+    page_setup_.SetMargins({
+        static_cast<float>(margins.left()),
+        static_cast<float>(margins.bottom()),
+        static_cast<float>(margins.right()),
+        static_cast<float>(margins.top()),
+    });
+  }
 }
 
 void PageSetupPanel::UpdateSpinControls() {
-  const QSizeF paper = PaperSizeMillimetres();
-  const bool landscape = IsLandscape();
+  const auto [width, height] = page_setup_.Size();
 
   updating_ = true;
-  page_width_spin_->setValue(landscape ? paper.height() : paper.width());
-  page_height_spin_->setValue(landscape ? paper.width() : paper.height());
+  page_width_spin_->setValue(static_cast<double>(width));
+  page_height_spin_->setValue(static_cast<double>(height));
   updating_ = false;
 }
 
 void PageSetupPanel::OpenPageSetupDialog() {
   // The printer exists for the dialogue alone: QPageSetupDialog takes one,
-  // while the panel's state is the page layout. Constructing it on demand
+  // while the panel's state is the page setup. Constructing it on demand
   // keeps the printing subsystem out of the startup path. As a PDF printer it
   // takes every paper and margin; the default printer of the machine would cut
   // the page down to what it can print.
   QPrinter printer(QPrinter::HighResolution);
   printer.setOutputFormat(QPrinter::PdfFormat);
-  printer.setPageLayout(page_layout_);
+  const QPageLayout offered = PageLayout();
+  printer.setPageLayout(offered);
 
   QPageSetupDialog dialog(&printer, this);
   if (dialog.exec() != QDialog::Accepted) {
     return;
   }
-  page_layout_ = printer.pageLayout();
+  TakeOverChanges(offered, printer.pageLayout());
   UpdateSpinControls();
   SendPageSetup();
 }
@@ -143,9 +144,9 @@ void PageSetupPanel::OnSpinChanged() {
   if (updating_) {
     return;
   }
-  const double width = page_width_spin_->value();
-  const double height = page_height_spin_->value();
-  SetPaperSizeMillimetres(IsLandscape() ? QSizeF(height, width)
-                                        : QSizeF(width, height));
+  page_setup_.SetSize({
+      static_cast<float>(page_width_spin_->value()),
+      static_cast<float>(page_height_spin_->value()),
+  });
   SendPageSetup();
 }
