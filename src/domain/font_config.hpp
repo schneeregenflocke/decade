@@ -2,9 +2,6 @@
 #define FONT_CONFIG_HPP
 
 #include <string>
-#include <utility>
-
-#include "typography.hpp"
 
 // The application-wide chosen font: the file and the size in points. A pure
 // domain value, no serialisation, no signal -> rule of zero, copyable.

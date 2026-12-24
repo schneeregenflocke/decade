@@ -1,7 +1,6 @@
 #ifndef TITLE_CONFIG_STORE_HPP
 #define TITLE_CONFIG_STORE_HPP
 
-#include "detail/reentry_guard.hpp"
 #include "state_topics.hpp"
 #include "title_config.hpp"
 

@@ -11,7 +11,6 @@
 
 #include "elided_path_label.hpp"
 #include "font_panel.hpp"
-#include "make_owned.hpp"
 #include "page_panel.hpp"
 #include "title_panel.hpp"
 

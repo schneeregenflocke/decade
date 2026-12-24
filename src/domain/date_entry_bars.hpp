@@ -3,14 +3,12 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <string>
 #include <vector>
 
 #include "bar.hpp"
 #include "date_category.hpp"
 #include "date_entry.hpp"
 #include "date_entry_list.hpp"
-#include "timeline_projection.hpp"
 
 // A read model for the drawing: it holds the same prepared entry list and
 // derives from it the bars plus the days each year covers. It publishes

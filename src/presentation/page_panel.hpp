@@ -14,10 +14,8 @@
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWidget>
-#include <array>
 
 #include "../domain/page_setup_config.hpp"
-#include "make_owned.hpp"
 
 class PageSetupPanel : public QWidget {
   Q_OBJECT

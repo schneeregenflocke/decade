@@ -4,7 +4,6 @@
 #include <vector>
 
 #include "date_category.hpp"
-#include "detail/reentry_guard.hpp"
 #include "shape_configuration.hpp"
 #include "state_topics.hpp"
 

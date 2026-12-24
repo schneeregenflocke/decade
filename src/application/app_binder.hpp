@@ -28,7 +28,6 @@
 #include "calendar/title_text_editor.hpp"
 #include "event_bus.hpp"
 #include "project_document.hpp"
-#include "state_burst.hpp"
 
 // Everything the wiring reaches: stores, panels, rendering adapter and GL
 // canvas. Which of them may send what to whom — a panel edit is a command to

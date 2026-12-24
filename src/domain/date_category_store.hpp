@@ -4,7 +4,6 @@
 #include <vector>
 
 #include "date_category.hpp"
-#include "detail/reentry_guard.hpp"
 #include "state_topics.hpp"
 
 // Owns a DateCategories value and publishes every change on the injected topic.

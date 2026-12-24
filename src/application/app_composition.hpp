@@ -10,7 +10,6 @@
 #include "../presentation/file_commands.hpp"
 #include "../presentation/main_window.hpp"
 #include "app_binder.hpp"
-#include "app_config.hpp"
 #include "calendar/calendar_page.hpp"
 #include "calendar/interaction_controller.hpp"
 #include "calendar/title_text_editor.hpp"

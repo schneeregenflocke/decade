@@ -6,7 +6,6 @@
 
 #include "calendar_config.hpp"
 #include "date_entry.hpp"
-#include "detail/reentry_guard.hpp"
 #include "state_topics.hpp"
 
 // Owns a CalendarConfig value and publishes it on the injected topic. It has

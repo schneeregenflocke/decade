@@ -1,22 +1,18 @@
 #ifndef CALENDAR_PAGE_HPP
 #define CALENDAR_PAGE_HPP
 
-#include <chrono>
 #include <glm/vec2.hpp>
-#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
-#include "../../common/debug_log.hpp"
 #include "../../domain/calendar_config.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_entry_bars.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/page_setup_config.hpp"
-#include "../../domain/scene_snapshot.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/state_topics.hpp"
 #include "../../domain/text_edit_view.hpp"
@@ -28,7 +24,6 @@
 #include "graphics/pick_id.hpp"
 #include "graphics/rect.hpp"
 #include "graphics/scene.hpp"
-#include "page_geometry.hpp"
 #include "physics/physics_world.hpp"
 
 // Rendering adapter: owns the domain state relevant to the calendar drawing,

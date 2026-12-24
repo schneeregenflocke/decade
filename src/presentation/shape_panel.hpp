@@ -15,12 +15,9 @@
 #include <vector>
 
 #include "../domain/date_category.hpp"
-#include "../domain/detail/reentry_guard.hpp"
 #include "../domain/shape_configuration.hpp"
 #include "alpha_slider.hpp"
-#include "casts.hpp"
 #include "color_button.hpp"
-#include "make_owned.hpp"
 
 // The home of the shape configurations: the list on the left keys them, the
 // fields on the right edit the selected one. The scene tree mirrors the same

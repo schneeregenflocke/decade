@@ -7,12 +7,9 @@
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QTableWidgetItem>
 #include <QtWidgets/QWidget>
-#include <cstddef>
-#include <string>
 #include <vector>
 
 #include "../domain/date_category.hpp"
-#include "../domain/detail/reentry_guard.hpp"
 #include "../domain/shape_configuration.hpp"
 #include "table_panel_base.hpp"
 

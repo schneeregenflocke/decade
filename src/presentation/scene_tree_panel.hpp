@@ -14,12 +14,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "../domain/detail/reentry_guard.hpp"
 #include "../domain/scene_snapshot.hpp"
 #include "../domain/shape_configuration.hpp"
-#include "../domain/typography.hpp"
-#include "casts.hpp"
-#include "make_owned.hpp"
 
 // Presentation: master/detail view of the render scene graph. A collapsible
 // tree on the left mirrors the GL-free SceneNodeSnapshot (delivered via the

@@ -1,7 +1,6 @@
 #ifndef PAGE_SETUP_STORE_HPP
 #define PAGE_SETUP_STORE_HPP
 
-#include "detail/reentry_guard.hpp"
 #include "page_setup_config.hpp"
 #include "state_topics.hpp"
 

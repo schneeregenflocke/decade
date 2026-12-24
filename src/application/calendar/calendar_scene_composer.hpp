@@ -2,11 +2,9 @@
 #define CALENDAR_SCENE_COMPOSER_HPP
 
 #include <cstddef>
-#include <glm/gtc/matrix_transform.hpp>
 #include <glm/vec2.hpp>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -20,7 +18,6 @@
 #include "../../domain/text_edit_view.hpp"
 #include "../../domain/timeline_projection.hpp"
 #include "../../domain/title_config.hpp"
-#include "bar_sections.hpp"
 #include "calendar_layout.hpp"
 #include "calendar_scene_nodes.hpp"
 #include "graphics/font.hpp"
@@ -28,14 +25,9 @@
 #include "graphics/pick_id.hpp"
 #include "graphics/rect.hpp"
 #include "graphics/scene.hpp"
-#include "graphics/scene_graph.hpp"
-#include "graphics/shapes.hpp"
-#include "grid_sections.hpp"
 #include "legend_section.hpp"
 #include "scene_highlighter.hpp"
-#include "scene_snapshot_builder.hpp"
 #include "section_context.hpp"
-#include "title_section.hpp"
 
 // Builds and fills the calendar scene graph from domain state. This is the
 // rendering/layout half of the former CalendarPage: it borrows the Scene (whose

@@ -7,7 +7,6 @@
 #include "band_part.hpp"
 #include "calendar_sizing.hpp"
 #include "calendar_view.hpp"
-#include "date.hpp"
 #include "date_period.hpp"
 
 // Pure domain value: the year span of the calendar, stored as the half-open

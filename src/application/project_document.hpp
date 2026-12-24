@@ -15,10 +15,7 @@
 #include "../domain/shape_configuration_store.hpp"
 #include "../domain/state_topics.hpp"
 #include "../domain/title_config_store.hpp"
-#include "../infrastructure/persistence/csv_io.hpp"
-#include "../infrastructure/persistence/project_io.hpp"
 #include "event_bus.hpp"
-#include "state_burst.hpp"
 
 namespace application {
 

@@ -1,13 +1,8 @@
 #ifndef MOUSE_INTERACTION_HPP
 #define MOUSE_INTERACTION_HPP
 
-#include <cmath>
-#include <glm/ext/matrix_clip_space.hpp>
-#include <glm/glm.hpp>
 #include <glm/vec2.hpp>
-#include <iostream>
 
-#include "../common/debug_log.hpp"
 #include "graphics/mvp_matrices.hpp"
 #include "graphics/pan_zoom_camera.hpp"
 

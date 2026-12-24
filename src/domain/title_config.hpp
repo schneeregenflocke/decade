@@ -3,9 +3,6 @@
 
 #include <glm/vec4.hpp>
 #include <string>
-#include <utility>
-
-#include "typography.hpp"
 
 // Pure domain value. No serialization, no signal -> Rule of Zero, copyable.
 class TitleConfig {

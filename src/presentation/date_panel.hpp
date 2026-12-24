@@ -10,21 +10,14 @@
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QTableWidgetItem>
 #include <QtWidgets/QWidget>
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <exception>
-#include <ranges>
-#include <string>
 #include <vector>
 
 #include "../domain/date.hpp"
 #include "../domain/date_category.hpp"
 #include "../domain/date_entry.hpp"
 #include "../domain/date_format.hpp"
-#include "../domain/date_period.hpp"
-#include "../domain/detail/reentry_guard.hpp"
-#include "make_owned.hpp"
 #include "table_panel_base.hpp"
 
 // The panel is the user-facing boundary for date intervals: the "To Date"

@@ -6,7 +6,6 @@
 #include "date_category.hpp"
 #include "date_entry.hpp"
 #include "date_entry_list.hpp"
-#include "detail/reentry_guard.hpp"
 #include "state_topics.hpp"
 
 // Owns the entries of a project and publishes every change on the injected
