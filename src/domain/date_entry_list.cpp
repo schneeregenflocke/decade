@@ -83,13 +83,14 @@ void DateEntryList::AssignNumbers() {
 }
 
 void DateEntryList::AssignInterIntervals() {
-  for (auto iterator = date_entries_.begin(); iterator != date_entries_.end();
-       ++iterator) {
-    const auto next = iterator + 1;
-    if (next != date_entries_.end()) {
-      iterator->SetDateInterInterval(DatePeriod(
-          iterator->GetDateInterval().End(), next->GetDateInterval().Begin()));
-    }
+  for (std::size_t index = 0; index < date_entries_.size(); ++index) {
+    DateEntry& entry = date_entries_[index];
+    const bool has_next = index + 1 < date_entries_.size();
+    entry.SetDateInterInterval(
+        has_next
+            ? DatePeriod(entry.GetDateInterval().End(),
+                         date_entries_[index + 1].GetDateInterval().Begin())
+            : DatePeriod());
   }
 }
 

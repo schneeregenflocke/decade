@@ -141,19 +141,18 @@ TEST(DateEntryListCharacterisation, OverlappingEntriesLeaveAReversedGap) {
   EXPECT_TRUE(gap.IsNull());
 }
 
-// The loop stops at the second to last entry, so the last one keeps whatever
-// gap it brought along. Assign copies the incoming entries wholesale, and a
-// stale gap out of a project file therefore survives the funnel.
-TEST(DateEntryListCharacterisation, LastEntryKeepsItsIncomingGap) {
+// Nothing follows the last entry, whatever gap it brought along: the entry
+// that used to follow it may just have been deleted.
+TEST(DateEntryListCharacterisation, LastEntryHasNoGap) {
   DateEntryList list;
-  DateEntry last = MakeEntry(2030, 5, 1, 2030, 5, 10);
-  last.SetDateInterInterval(
-      DatePeriod(Date::FromYmd(1999, 1, 1), Date::FromYmd(1999, 12, 31)));
-  list.Assign({MakeEntry(2030, 1, 1, 2030, 1, 10), last});
+  list.Assign(
+      {MakeEntry(2030, 1, 1, 2030, 1, 10), MakeEntry(2030, 5, 1, 2030, 5, 10)});
+  ASSERT_FALSE(list.Items()[0].GetDateInterInterval().IsNull());
 
-  ASSERT_EQ(list.Items().size(), 2U);
-  EXPECT_EQ(list.Items()[1].GetDateInterInterval().Begin(),
-            Date::FromYmd(1999, 1, 1));
+  list.Assign({list.Items()[0]});
+
+  ASSERT_EQ(list.Items().size(), 1U);
+  EXPECT_TRUE(list.Items()[0].GetDateInterInterval().IsNull());
 }
 
 // --- Clamping the category ---
