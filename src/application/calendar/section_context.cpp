@@ -1,14 +1,17 @@
 #include "section_context.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <glm/ext/vector_float3.hpp>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "../../domain/band_part.hpp"
 #include "../../domain/date.hpp"
 #include "../../domain/date_period.hpp"
 #include "calendar_scene_nodes.hpp"
+#include "graphics/font.hpp"
 #include "graphics/rect.hpp"
 #include "graphics/scene_graph.hpp"
 #include "graphics/scene_shape_filler.hpp"
@@ -26,6 +29,16 @@ void SetCenteredText(const SectionContext& ctx,
                      float size) {
   scene_shapes::SetCenteredText(pool.Next(name).shape, text, center, size,
                                 ctx.font);
+}
+
+float CommonTextSize(const SectionContext& ctx, const RectF& frame,
+                     const std::vector<std::string>& labels,
+                     Font::TextScale scale) {
+  const auto widest =
+      std::ranges::max_element(labels, {}, [&](const std::string& label) {
+        return ctx.font->TextWidth(label, 1.0F);
+      });
+  return ctx.font->AdjustTextSize(frame, *widest, scale);
 }
 
 RectF PeriodArea(const SectionContext& ctx, const DatePeriod& period,

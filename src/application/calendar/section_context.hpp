@@ -93,6 +93,13 @@ void SetCenteredText(const SectionContext& ctx,
                      const std::string& text, const glm::vec3& center,
                      float size);
 
+// The size every label fits the frame at: the one the widest of them does.
+// Precondition: there is a label.
+[[nodiscard]] float CommonTextSize(const SectionContext& ctx,
+                                   const RectF& frame,
+                                   const std::vector<std::string>& labels,
+                                   Font::TextScale scale);
+
 // Where `period` lies in the given part of its row. Precondition: the period
 // lies within one row, as SplitAtRowBoundaries cuts it.
 [[nodiscard]] RectF PeriodArea(const SectionContext& ctx,

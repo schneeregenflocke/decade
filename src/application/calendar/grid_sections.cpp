@@ -1,6 +1,5 @@
 #include "grid_sections.hpp"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -87,15 +86,11 @@ float LabelSize(const SectionContext& ctx, bool fitted_to_frame,
   if (!fitted_to_frame || labels.empty()) {
     return ctx.font_config.SizeMillimetres();
   }
-  const auto widest =
-      std::ranges::max_element(labels, {}, [&](const std::string& label) {
-        return ctx.font->TextWidth(label, 1.0F);
-      });
-  return ctx.font->AdjustTextSize(frame, *widest,
-                                  Font::TextScale{
-                                      .height_ratio = detail::kFontScaleMax,
-                                      .width_ratio = detail::kFontScaleMax,
-                                  });
+  return detail::CommonTextSize(ctx, frame, labels,
+                                Font::TextScale{
+                                    .height_ratio = detail::kFontScaleMax,
+                                    .width_ratio = detail::kFontScaleMax,
+                                });
 }
 
 }  // namespace
