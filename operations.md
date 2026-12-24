@@ -259,7 +259,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 #### CI
 
-CI runs on our own [Forgejo instance](https://forgejo.blem.ch/), not on GitHub Actions. The old workflow file `.github/workflows/cmake.yml` runs on demand alone (`on: workflow_dispatch`, so `gh workflow run cmake.yml`) and takes part in no push. The chain, analogous to `blem-website`:
+CI runs on our own [Forgejo instance](https://forgejo.blem.ch/), not on GitHub Actions. `.github/workflows/cmake.yml` runs on demand alone (`gh workflow run cmake.yml`) and takes part in no push; it builds what Forgejo leaves out, a Release with the GCC Ubuntu ships. The chain, analogous to `blem-website`:
 
 - `git push origin main` (GitHub) → the GitHub webhook calls the `mirror-sync` API → the pull mirror `github-mirror/decade` syncs at once → the sync fires the push event for `.forgejo/workflows/build.yml`.
 - The workflow (`runs-on: runner-laptop-omen`) runs in an `ubuntu:26.04` container **exclusively** on the CI runner on the laptop `omen` — `runner-<host>` is the exclusive runner label (against the shared `ubuntu-ci`). The heavy C++ build (Qt, submodules) must not land on `rpi4`, an RPi 4 with 4 GB of RAM: there it fails on the 1200 MB limit the runner caps job containers at. Is the laptop off, the job waits in the queue instead of falling back to another host. The runner stack is [`forgejo-runner-shared`](https://github.com/schneeregenflocke/stacks/tree/main/forgejo-runner-shared), deployed by Ansible as `forgejo-runner-shared-laptop-omen`; the label scheme stands in the [runner README](https://github.com/schneeregenflocke/stacks/blob/main/forgejo-runner-homelab/README.md).

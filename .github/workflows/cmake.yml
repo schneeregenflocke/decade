@@ -1,7 +1,9 @@
 name: CMake
 
-# Manual-only: this workflow is never triggered by push or pull_request.
-# Run it from the Actions tab ("Run workflow") or via `gh workflow run cmake.yml`.
+# Manual-only: every push gets built on Forgejo (.forgejo/workflows/build.yml).
+# This one adds what that leaves out, a Release build with the compiler Ubuntu
+# ships. Run it from the Actions tab ("Run workflow") or via
+# `gh workflow run cmake.yml`.
 on:
   workflow_dispatch:
 
@@ -10,10 +12,11 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pinned like the container on Forgejo: #embed needs GCC 15.
+    runs-on: ubuntu-26.04
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
