@@ -11,9 +11,12 @@ namespace calendar_sections {
 
 [[nodiscard]] BarSceneResult BuildBars(const SectionContext& ctx);
 
-// Returns the area drawn on. Overlapping entries count more than once, so a
-// bar may run past the calendar area, and its label stands behind it.
-[[nodiscard]] RectF BuildAnnualCoverage(const SectionContext& ctx);
+// Where the percentage beside a coverage bar stands: right of it, and inside
+// its end once it would leave the calendar.
+[[nodiscard]] RectF CoverageLabelArea(const RectF& bar, float text_width,
+                                      const RectF& calendar_area);
+
+void BuildAnnualCoverage(const SectionContext& ctx);
 
 }  // namespace calendar_sections
 

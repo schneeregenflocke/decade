@@ -87,7 +87,20 @@ BarSceneResult BuildBars(const SectionContext& ctx) {
   return result;
 }
 
-RectF BuildAnnualCoverage(const SectionContext& ctx) {
+RectF CoverageLabelArea(const RectF& bar, float text_width,
+                        const RectF& calendar_area) {
+  const float gap = bar.Height();
+  RectF label = bar;
+  label.SetLeft(bar.Right() + gap);
+  label.SetRight(label.Left() + text_width);
+  if (label.Right() > calendar_area.Right()) {
+    label.SetRight(bar.Right() - gap);
+    label.SetLeft(label.Right() - text_width);
+  }
+  return label;
+}
+
+void BuildAnnualCoverage(const SectionContext& ctx) {
   const auto& node_cells = ctx.nodes.annual_coverage;
   auto coverage_labels =
       detail::TextPool(ctx, ctx.nodes.annual_coverage_labels);
@@ -96,7 +109,6 @@ RectF BuildAnnualCoverage(const SectionContext& ctx) {
                                       ? ctx.date_entry_bars.GetSpan()
                                       : 0;
   std::vector<RectF> coverage_cells;
-  RectF drawn = ctx.layout.CalendarArea();
 
   for (std::size_t index = 0; index < drawn_years; ++index) {
     const int current_year =
@@ -124,11 +136,9 @@ RectF BuildAnnualCoverage(const SectionContext& ctx) {
     const auto coverage_text = coverage_stream.str();
     const float text_size = ctx.layout.BandPartHeight(BandPart::kCoverage);
 
-    RectF coverage_text_cell = coverage_cell;
-    coverage_text_cell.SetLeft(coverage_cell.Right() + text_size);
-    coverage_text_cell.SetRight(coverage_text_cell.Left() +
-                                ctx.font->TextWidth(coverage_text, text_size));
-    drawn = drawn.Enclosing(coverage_cell).Enclosing(coverage_text_cell);
+    const RectF coverage_text_cell = CoverageLabelArea(
+        coverage_cell, ctx.font->TextWidth(coverage_text, text_size),
+        ctx.layout.CalendarArea());
 
     detail::SetCenteredText(
         ctx, coverage_labels,
@@ -139,7 +149,6 @@ RectF BuildAnnualCoverage(const SectionContext& ctx) {
   detail::FillRectangles(node_cells, coverage_cells,
                          ctx.shape_config.GetShapeConfiguration(
                              ShapeConfigSet::kAnnualCoverageKey));
-  return drawn;
 }
 
 }  // namespace calendar_sections

@@ -140,7 +140,6 @@ class CalendarSceneComposer {
   TimelineProjection projection_{calendar_config_};
   CalendarLayout layout_;
   std::vector<PickBox> pick_boxes_;
-  RectF annual_coverage_area_;
   calendar_sections::LegendResult legend_;
   CalendarMetrics::TextSizes label_text_sizes_{};
   std::optional<TextEditView> text_edit_;

@@ -109,7 +109,7 @@ void CalendarSceneComposer::Build() {
   calendar_sections::BarSceneResult bars = calendar_sections::BuildBars(ctx);
   pick_boxes_.insert(pick_boxes_.end(), bars.pick_boxes.begin(),
                      bars.pick_boxes.end());
-  annual_coverage_area_ = calendar_sections::BuildAnnualCoverage(ctx);
+  calendar_sections::BuildAnnualCoverage(ctx);
   legend_ = calendar_sections::BuildLegend(ctx);
 
   // Hand the fresh entry nodes to the highlighter, which re-applies the
@@ -122,8 +122,7 @@ RectF CalendarSceneComposer::DrawingExtent() const {
   // What runs past the page keeps the page's margin there too.
   const RectF drawn =
       layout_.CalendarArea().Enclosing(legend_.area).Expand(page_margin_);
-  return page_size_.Enclosing(drawn.Shift(origin.x, origin.y))
-      .Enclosing(annual_coverage_area_.Shift(origin.x, origin.y));
+  return page_size_.Enclosing(drawn.Shift(origin.x, origin.y));
 }
 
 CalendarMetrics CalendarSceneComposer::Metrics() const {
