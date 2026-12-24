@@ -4,20 +4,12 @@
 #include <fontconfig/fontconfig.h>
 
 #include <QtCore/QPointer>
-#include <QtCore/QString>
 #include <QtGui/QFont>
-#include <QtWidgets/QFontDialog>
-#include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QWidget>
-#include <cstring>
-#include <iostream>
 #include <memory>
-#include <string>
 
-#include "../common/debug_log.hpp"
 #include "../domain/font_config.hpp"
-#include "make_owned.hpp"
 
 // Chooses the application-wide font. Qt describes a font through family, size,
 // weight and slant; the GL renderer, by contrast, needs a font file —
@@ -55,19 +47,6 @@ class FontPanel : public QWidget {
   struct FcConfigDeleter {
     void operator()(FcConfig* config) const { FcConfigDestroy(config); }
   };
-
-  // Qt counts its weights in the OpenType and CSS scale (Thin 100 … Black 900,
-  // and any number in between), fontconfig in its own uneven 0…215 one
-  // (fontconfig.h, FC_WEIGHT_*). fontconfig converts between them itself, and
-  // interpolates — which a table of the named steps could not.
-  //
-  // Source: FcWeightFromOpenTypeDouble
-  // (https://man.archlinux.org/man/FcWeightFromOpenTypeDouble.3)
-  static double FcWeightFromQtWeight(QFont::Weight weight);
-
-  // Qt knows three styles, fontconfig the same three slants — the mapping is
-  // one to one.
-  static int FcSlantFromQtStyle(QFont::Style style);
 
   void ProcessFontData();
 
