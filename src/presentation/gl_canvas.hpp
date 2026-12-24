@@ -10,6 +10,7 @@
 #include <QtCore/QEvent>
 #include <QtCore/QString>
 #include <QtGui/QClipboard>
+#include <QtGui/QEnterEvent>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QImage>
 #include <QtGui/QKeyEvent>
@@ -165,6 +166,10 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   void mouseReleaseEvent(QMouseEvent* event) override;
 
   void mouseMoveEvent(QMouseEvent* event) override;
+
+  // The pointer can come back without a movement, when a dialogue over the
+  // canvas closes.
+  void enterEvent(QEnterEvent* event) override;
 
   void leaveEvent(QEvent* event) override;
 

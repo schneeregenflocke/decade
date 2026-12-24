@@ -7,6 +7,7 @@
 #include <QtCore/QString>
 #include <QtCore/Qt>
 #include <QtGui/QClipboard>
+#include <QtGui/QEnterEvent>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QImage>
 #include <QtGui/QKeyEvent>
@@ -238,6 +239,11 @@ void GLCanvas::mouseReleaseEvent(QMouseEvent* event) {
 void GLCanvas::mouseMoveEvent(QMouseEvent* event) {
   HandlePointer(PhysicalPosition(event->position()),
                 event->buttons() != Qt::NoButton, 0);
+}
+
+void GLCanvas::enterEvent(QEnterEvent* event) {
+  QOpenGLWidget::enterEvent(event);
+  HandlePointer(PhysicalPosition(event->position()), false, 0);
 }
 
 void GLCanvas::leaveEvent(QEvent* event) {

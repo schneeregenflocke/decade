@@ -2,11 +2,14 @@
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QEvent>
+#include <QtCore/QPointF>
 #include <QtCore/QString>
 #include <QtCore/Qt>
 #include <QtGui/QClipboard>
+#include <QtGui/QEnterEvent>
 #include <QtGui/QGuiApplication>
 #include <QtTest/QTest>
+#include <glm/vec2.hpp>
 #include <string>
 
 #include "application/calendar/text_input_event.hpp"
@@ -134,4 +137,18 @@ TEST(GLCanvasTest, ReportsThePointerLeaving) {
   QCoreApplication::sendEvent(&canvas, &leave);
 
   EXPECT_EQ(left, 1);
+}
+
+// A dialogue over the canvas closes, and the pointer is back without a
+// movement.
+TEST(GLCanvasTest, ReportsWhereThePointerEnters) {
+  GLCanvas canvas(nullptr);
+  int reported = 0;
+  canvas.SetPointerMoveCallback([&reported](glm::vec2) { ++reported; });
+
+  const QPointF position(10, 10);
+  QEnterEvent enter(position, position, position);
+  QCoreApplication::sendEvent(&canvas, &enter);
+
+  EXPECT_EQ(reported, 1);
 }
