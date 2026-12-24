@@ -83,7 +83,12 @@ void StartupScript::LoadStartupFile() const {
     }
     return;
   }
-  document_.ImportCsv(path);
+  const auto imported = document_.ImportCsv(path);
+  if (!imported) {
+    std::cerr << "LoadStartupFile: " << imported.error() << '\n';
+  } else if (*imported) {
+    std::cerr << "LoadStartupFile: " << **imported << '\n';
+  }
 }
 
 void StartupScript::ApplyDebugHighlights(

@@ -8,6 +8,7 @@
 // a boundary where the inclusive user form is converted to the internal
 // half-open period (PeriodFromInclusiveDates on read, Last() on write).
 
+#include <expected>
 #include <optional>
 #include <string>
 #include <vector>
@@ -17,8 +18,16 @@
 
 namespace persistence {
 
-std::vector<DateEntry> ReadDateEntriesFromCsv(const std::string& file_path,
-                                              LocaleDateFormatter& date_format);
+struct CsvDateEntries {
+  std::vector<DateEntry> entries;
+  // The rows without a valid period, counted from 1. Blank rows count but do
+  // not get rejected.
+  std::vector<int> rejected_rows;
+};
+
+// The error: display-ready, why the file could not be read.
+[[nodiscard]] std::expected<CsvDateEntries, std::string> ReadDateEntriesFromCsv(
+    const std::string& file_path, LocaleDateFormatter& date_format);
 
 // The return: empty on success, otherwise the display-ready error message — as
 // with the project I/O. An export that failed unnoticed would look to the user

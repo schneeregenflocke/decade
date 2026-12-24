@@ -73,11 +73,17 @@ void FileCommands::SaveProjectAs() {
 }
 
 void FileCommands::ImportCsv() {
-  const std::string file_path = AskOpenPath("Import file", kCsvFile.filter);
+  const QString title = "Import file";
+  const std::string file_path = AskOpenPath(title, kCsvFile.filter);
   if (file_path.empty()) {
     return;
   }
-  document_.ImportCsv(file_path);
+  const auto imported = document_.ImportCsv(file_path);
+  if (!imported) {
+    Report(title, imported.error());
+  } else if (*imported) {
+    QMessageBox::warning(&window_, title, QString::fromStdString(**imported));
+  }
 }
 
 void FileCommands::ExportCsv() {

@@ -1,18 +1,21 @@
 #include "csv_io.hpp"
 
 #include <QtCore/QByteArray>
+#include <QtCore/QFile>
+#include <QtCore/QIODevice>
 #include <array>
 #include <cstddef>
 #include <csv2/parameters.hpp>
 #include <csv2/reader.hpp>
 #include <csv2/writer.hpp>
+#include <expected>
 #include <filesystem>
 #include <optional>
 #include <sstream>
 #include <string>
-#include <system_error>
 #include <vector>
 
+#include "../../domain/date.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_format.hpp"
 #include "../../domain/date_period.hpp"
@@ -31,28 +34,35 @@ class CsvText : public std::ostringstream {
   static void close() {}
 };
 
+// A row without a to-date is a single day. One whose to-date does not parse is
+// none, because reading it as a single day would lose the end in silence.
+DatePeriod ReadPeriod(const std::string& begin_text,
+                      const std::string& last_text,
+                      LocaleDateFormatter& date_format) {
+  const Date last_date = date_format.Parse(last_text);
+  if (!last_text.empty() && !last_date.IsValid()) {
+    return {};
+  }
+  return PeriodFromInclusiveDates(date_format.Parse(begin_text), last_date);
+}
+
 }  // namespace
 
-std::vector<DateEntry> ReadDateEntriesFromCsv(
+std::expected<CsvDateEntries, std::string> ReadDateEntriesFromCsv(
     const std::string& file_path, LocaleDateFormatter& date_format) {
-  std::vector<DateEntry> date_entries;
-
-  // csv2::Reader::mmap maps the file through its constructor, which throws a
-  // std::system_error for a missing or empty file rather than returning false.
-  // Guard against that here so a bad path yields an empty result, not an
-  // exception.
-  std::error_code error;
-  if (!std::filesystem::is_regular_file(file_path, error) ||
-      std::filesystem::file_size(file_path, error) == 0) {
-    return date_entries;
+  QFile file(std::filesystem::path{file_path});
+  if (!file.open(QIODevice::ReadOnly)) {
+    return std::unexpected("Cannot open CSV file: " + file_path);
   }
+  const std::string content = file.readAll().toStdString();
 
   CsvReader csv_reader;
-  if (!csv_reader.mmap(file_path)) {
-    return date_entries;
-  }
+  csv_reader.parse_view(content);
 
+  CsvDateEntries result;
+  int row_number = 0;
   for (const auto& row : csv_reader) {
+    ++row_number;
     size_t current_col = 0;
     std::string begin_date_string;
     std::string last_date_string;
@@ -66,22 +76,22 @@ std::vector<DateEntry> ReadDateEntriesFromCsv(
       ++current_col;
     }
 
-    // Skip blank lines (including the trailing empty line csv2 reports for a
-    // file ending in a newline). A row with any content is kept; an
-    // unparseable one becomes a null period that the store drops downstream.
     if (begin_date_string.empty() && last_date_string.empty()) {
       continue;
     }
 
-    const auto begin_date = date_format.Parse(begin_date_string);
-    const auto last_date = date_format.Parse(last_date_string);
-
+    const DatePeriod period =
+        ReadPeriod(begin_date_string, last_date_string, date_format);
+    if (period.IsNull()) {
+      result.rejected_rows.push_back(row_number);
+      continue;
+    }
     DateEntry date_entry;
-    date_entry.SetDateInterval(PeriodFromInclusiveDates(begin_date, last_date));
-    date_entries.push_back(date_entry);
+    date_entry.SetDateInterval(period);
+    result.entries.push_back(date_entry);
   }
 
-  return date_entries;
+  return result;
 }
 
 std::optional<std::string> WriteDateEntriesToCsv(

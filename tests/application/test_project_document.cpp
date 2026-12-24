@@ -87,7 +87,7 @@ struct BurstRecorder {
 // learns it over the topic alone.
 TEST(ProjectDocumentTest, SavePublishesFilePath) {
   EventBus bus;
-  LocaleDateFormatter formatter;
+  LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
   const PathRecorder recorder(bus);
 
@@ -100,7 +100,7 @@ TEST(ProjectDocumentTest, SavePublishesFilePath) {
 
 TEST(ProjectDocumentTest, LoadPublishesFilePath) {
   EventBus bus;
-  LocaleDateFormatter formatter;
+  LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   const std::string path = TempFilePath("decade_document_load.json");
@@ -115,7 +115,7 @@ TEST(ProjectDocumentTest, LoadPublishesFilePath) {
 // A failed load must misplace neither the path nor the display.
 TEST(ProjectDocumentTest, FailedLoadKeepsFilePath) {
   EventBus bus;
-  LocaleDateFormatter formatter;
+  LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   const std::string path = TempFilePath("decade_document_kept.json");
@@ -131,7 +131,7 @@ TEST(ProjectDocumentTest, FailedLoadKeepsFilePath) {
 
 TEST(ProjectDocumentTest, FreshDocumentHasNoFilePath) {
   EventBus bus;
-  LocaleDateFormatter formatter;
+  LocaleDateFormatter formatter("de_CH");
   const application::ProjectDocument document(bus, formatter);
 
   EXPECT_FALSE(document.HasFilePath());
@@ -142,7 +142,7 @@ TEST(ProjectDocumentTest, FreshDocumentHasNoFilePath) {
 // arrive inside one bracket (#36).
 TEST(ProjectDocumentTest, LoadBracketsEveryStorePublishInOneBurst) {
   EventBus bus;
-  LocaleDateFormatter formatter;
+  LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   const std::string path = TempFilePath("decade_document_burst.json");
@@ -166,11 +166,11 @@ TEST(ProjectDocumentTest, CsvImportBracketsItsPublishes) {
   }
 
   EventBus bus;
-  LocaleDateFormatter formatter;
+  LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   const BurstRecorder recorder(bus);
-  document.ImportCsv(csv_path);
+  ASSERT_TRUE(document.ImportCsv(csv_path).has_value());
 
   EXPECT_TRUE(recorder.EveryStoreInsideOneBracket()) << recorder.events.size();
 }
@@ -179,7 +179,7 @@ TEST(ProjectDocumentTest, CsvImportBracketsItsPublishes) {
 // rebuild for the rest of the session.
 TEST(ProjectDocumentTest, AFailedLoadStillClosesTheBurst) {
   EventBus bus;
-  LocaleDateFormatter formatter;
+  LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   std::vector<bool> brackets;
@@ -193,11 +193,15 @@ TEST(ProjectDocumentTest, AFailedLoadStillClosesTheBurst) {
 
 namespace {
 
-std::string WriteOneEntryCsv(const std::string& name) {
+std::string WriteCsv(const std::string& name, const std::string& content) {
   const std::string csv_path = TempFilePath(name);
   std::ofstream csv(csv_path);
-  csv << "23.09.1998,24.11.1998\n";
+  csv << content;
   return csv_path;
+}
+
+std::string WriteOneEntryCsv(const std::string& name) {
+  return WriteCsv(name, "23.09.1998,24.11.1998\n");
 }
 
 }  // namespace
@@ -205,10 +209,10 @@ std::string WriteOneEntryCsv(const std::string& name) {
 TEST(ProjectDocumentTest, CsvImportTitlesTheCalendarAfterTheFile) {
   const std::string csv_path = WriteOneEntryCsv("decade_trips_2024.csv");
   EventBus bus;
-  LocaleDateFormatter formatter;
+  LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
-  document.ImportCsv(csv_path);
+  ASSERT_TRUE(document.ImportCsv(csv_path).has_value());
 
   EXPECT_EQ(document.TitleConfiguration().Get().TitleText(),
             "decade_trips_2024");
@@ -217,7 +221,7 @@ TEST(ProjectDocumentTest, CsvImportTitlesTheCalendarAfterTheFile) {
 TEST(ProjectDocumentTest, CsvImportKeepsTheTitleWhenTheOptionIsOff) {
   const std::string csv_path = WriteOneEntryCsv("decade_trips_2025.csv");
   EventBus bus;
-  LocaleDateFormatter formatter;
+  LocaleDateFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
   const std::string title_before =
       document.TitleConfiguration().Get().TitleText();
@@ -225,7 +229,55 @@ TEST(ProjectDocumentTest, CsvImportKeepsTheTitleWhenTheOptionIsOff) {
   options.SetTitleFromFileName(false);
   document.ReceiveCsvImportOptions(options);
 
-  document.ImportCsv(csv_path);
+  ASSERT_TRUE(document.ImportCsv(csv_path).has_value());
 
   EXPECT_EQ(document.TitleConfiguration().Get().TitleText(), title_before);
+}
+
+// The import used to clear the entries for whatever it could not read, and to
+// rename the calendar after it.
+TEST(ProjectDocumentTest, FailedCsvImportLeavesTheDocumentAlone) {
+  EventBus bus;
+  LocaleDateFormatter formatter("de_CH");
+  application::ProjectDocument document(bus, formatter);
+  ASSERT_TRUE(
+      document.ImportCsv(WriteOneEntryCsv("decade_kept.csv")).has_value());
+  const BurstRecorder recorder(bus);
+
+  for (const std::string& path :
+       {TempFilePath("decade_no_such_file.csv"),
+        WriteCsv("decade_nothing.csv", ""),
+        WriteCsv("decade_no_dates.csv", "one,two\nthree,four\n")}) {
+    EXPECT_FALSE(document.ImportCsv(path).has_value()) << path;
+    EXPECT_EQ(document.DateEntries().Get().Items().size(), 1U) << path;
+    EXPECT_EQ(document.TitleConfiguration().Get().TitleText(), "decade_kept")
+        << path;
+  }
+  EXPECT_TRUE(recorder.events.empty());
+}
+
+TEST(ProjectDocumentTest, CsvImportNamesTheRowsItLeftOut) {
+  EventBus bus;
+  LocaleDateFormatter formatter("de_CH");
+  application::ProjectDocument document(bus, formatter);
+
+  const auto clean = document.ImportCsv(WriteOneEntryCsv("decade_clean.csv"));
+  ASSERT_TRUE(clean.has_value());
+  EXPECT_FALSE(clean->has_value());
+
+  const auto partial = document.ImportCsv(
+      WriteCsv("decade_partial.csv", "from,to\n23.09.1998,24.11.1998\nx\n"));
+  ASSERT_TRUE(partial.has_value());
+  EXPECT_EQ(*partial, "Rows without a valid period were left out: 1, 3");
+  EXPECT_EQ(document.DateEntries().Get().Items().size(), 1U);
+
+  std::string rows = "23.09.1998,24.11.1998\n";
+  for (int row = 0; row < 12; ++row) {
+    rows += "x\n";
+  }
+  const auto many = document.ImportCsv(WriteCsv("decade_many.csv", rows));
+  ASSERT_TRUE(many.has_value());
+  EXPECT_EQ(*many,
+            "Rows without a valid period were left out: "
+            "2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 2 more");
 }

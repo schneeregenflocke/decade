@@ -48,7 +48,9 @@ TEST(CsvIoTest, ReadsInclusiveDatesAsHalfOpenPeriods) {
             "01.01.2022,01.01.2022\n");
 
   auto formatter = MakeFormatter();
-  const auto entries = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  ASSERT_TRUE(read.has_value());
+  const std::vector<DateEntry>& entries = read->entries;
 
   ASSERT_EQ(entries.size(), 2U);
   EXPECT_EQ(entries[0].GetDateInterval().Begin(), Date::FromYmd(1998, 9, 23));
@@ -60,19 +62,33 @@ TEST(CsvIoTest, ReadsInclusiveDatesAsHalfOpenPeriods) {
   EXPECT_EQ(entries[1].GetDateInterval().LengthDays(), 1);
 }
 
-TEST(CsvIoTest, UnparseableRowsYieldNullPeriods) {
+TEST(CsvIoTest, RowsWithoutAValidPeriodAreRejectedByNumber) {
   const std::string path = TempCsvPath("decade_invalid.csv");
   WriteFile(path,
-            "not a date,24.11.1998\n"
-            "23.09.1998,24.11.1998\n");
+            "from,to\n"
+            "23.09.1998,24.11.1998\n"
+            "\n"
+            "23.09.1998,soon\n"
+            "24.11.1998,23.09.1998\n");
 
   auto formatter = MakeFormatter();
-  const auto entries = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
 
-  // The reader keeps row count; the store filters null periods later.
-  ASSERT_EQ(entries.size(), 2U);
-  EXPECT_TRUE(entries[0].GetDateInterval().IsNull());
-  EXPECT_FALSE(entries[1].GetDateInterval().IsNull());
+  ASSERT_TRUE(read.has_value());
+  EXPECT_EQ(read->entries.size(), 1U);
+  EXPECT_EQ(read->rejected_rows, (std::vector<int>{1, 4, 5}));
+}
+
+TEST(CsvIoTest, WindowsLineEndsLeaveNoTrace) {
+  const std::string path = TempCsvPath("decade_crlf.csv");
+  WriteFile(path, "23.09.1998,24.11.1998\r\n\r\n01.01.2022\r\n");
+
+  auto formatter = MakeFormatter();
+  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+
+  ASSERT_TRUE(read.has_value());
+  EXPECT_EQ(read->entries.size(), 2U);
+  EXPECT_TRUE(read->rejected_rows.empty());
 }
 
 TEST(CsvIoTest, BlankLinesAreSkipped) {
@@ -88,7 +104,9 @@ TEST(CsvIoTest, BlankLinesAreSkipped) {
             "01.03.1996,05.08.1997\n");
 
   auto formatter = MakeFormatter();
-  const auto entries = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  ASSERT_TRUE(read.has_value());
+  const std::vector<DateEntry>& entries = read->entries;
 
   ASSERT_EQ(entries.size(), 3U);
   for (const auto& entry : entries) {
@@ -100,26 +118,37 @@ TEST(CsvIoTest, SingleColumnRowsYieldSingleDayPeriods) {
   const std::string path = TempCsvPath("decade_single_column.csv");
   WriteFile(path,
             "02.05.2001\n"
-            "01.03.1996,05.08.1997\n"
-            "text\n");
+            "01.03.1996,05.08.1997\n");
 
   auto formatter = MakeFormatter();
-  const auto entries = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  ASSERT_TRUE(read.has_value());
+  const std::vector<DateEntry>& entries = read->entries;
 
-  ASSERT_EQ(entries.size(), 3U);
+  ASSERT_EQ(entries.size(), 2U);
   // A missing to-date means "same as from-date": a single-day period.
   EXPECT_EQ(entries[0].GetDateInterval().Begin(), Date::FromYmd(2001, 5, 2));
   EXPECT_EQ(entries[0].GetDateInterval().LengthDays(), 1);
   EXPECT_FALSE(entries[1].GetDateInterval().IsNull());
-  // Without a parseable from-date the row is a null period.
-  EXPECT_TRUE(entries[2].GetDateInterval().IsNull());
 }
 
-TEST(CsvIoTest, MissingFileYieldsNoEntries) {
+TEST(CsvIoTest, MissingFileReportsError) {
   auto formatter = MakeFormatter();
-  EXPECT_TRUE(
+  EXPECT_FALSE(
       persistence::ReadDateEntriesFromCsv("/nonexistent/decade.csv", formatter)
-          .empty());
+          .has_value());
+}
+
+TEST(CsvIoTest, EmptyFileHoldsNoEntries) {
+  const std::string path = TempCsvPath("decade_empty.csv");
+  WriteFile(path, "");
+
+  auto formatter = MakeFormatter();
+  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+
+  ASSERT_TRUE(read.has_value());
+  EXPECT_TRUE(read->entries.empty());
+  EXPECT_TRUE(read->rejected_rows.empty());
 }
 
 TEST(CsvIoTest, WriteReadRoundTripPreservesPeriods) {
@@ -133,7 +162,9 @@ TEST(CsvIoTest, WriteReadRoundTripPreservesPeriods) {
 
   auto formatter = MakeFormatter();
   EXPECT_FALSE(persistence::WriteDateEntriesToCsv(path, entries, formatter));
-  const auto loaded = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  ASSERT_TRUE(read.has_value());
+  const std::vector<DateEntry>& loaded = read->entries;
 
   ASSERT_EQ(loaded.size(), entries.size());
   for (size_t index = 0; index < entries.size(); ++index) {

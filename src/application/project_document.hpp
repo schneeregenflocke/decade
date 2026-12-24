@@ -1,6 +1,7 @@
 #ifndef PROJECT_DOCUMENT_HPP
 #define PROJECT_DOCUMENT_HPP
 
+#include <expected>
 #include <optional>
 #include <string>
 
@@ -41,7 +42,13 @@ class ProjectDocument {
 
   [[nodiscard]] std::optional<std::string> SaveProject(std::string file_path);
 
-  void ImportCsv(const std::string& file_path);
+  // Replaces the entries. The error: why the file was not imported, and the
+  // document stays as it was — also for a file without a single entry, because
+  // clearing the calendar is nothing an import gets asked for. The value: a
+  // notice about rows that were left out, if there were any. Both are
+  // display-ready.
+  [[nodiscard]] std::expected<std::optional<std::string>, std::string>
+  ImportCsv(const std::string& file_path);
 
   void ReceiveCsvImportOptions(const CsvImportOptions& options);
 

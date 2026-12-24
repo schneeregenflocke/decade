@@ -1,9 +1,13 @@
 #include "project_document.hpp"
 
+#include <algorithm>
+#include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "../domain/calendar_config_store.hpp"
 #include "../domain/csv_import_options.hpp"
@@ -21,6 +25,23 @@
 #include "state_burst.hpp"
 
 namespace application {
+
+namespace {
+
+std::string RejectedRowsNotice(const std::vector<int>& rows) {
+  constexpr std::size_t kListedRows = 10;
+  std::string notice = "Rows without a valid period were left out: ";
+  for (std::size_t index = 0; index < std::min(rows.size(), kListedRows);
+       ++index) {
+    notice += (index == 0 ? "" : ", ") + std::to_string(rows[index]);
+  }
+  if (rows.size() > kListedRows) {
+    notice += " and " + std::to_string(rows.size() - kListedRows) + " more";
+  }
+  return notice;
+}
+
+}  // namespace
 
 ProjectDocument::ProjectDocument(EventBus& bus,
                                  LocaleDateFormatter& locale_date_formatter)
@@ -60,16 +81,29 @@ std::optional<std::string> ProjectDocument::SaveProject(std::string file_path) {
   return std::nullopt;
 }
 
-void ProjectDocument::ImportCsv(const std::string& file_path) {
+std::expected<std::optional<std::string>, std::string>
+ProjectDocument::ImportCsv(const std::string& file_path) {
+  const auto read =
+      persistence::ReadDateEntriesFromCsv(file_path, locale_date_formatter_);
+  if (!read) {
+    return std::unexpected(read.error());
+  }
+  if (read->entries.empty()) {
+    return std::unexpected("No row holds a valid period: " + file_path);
+  }
+
   const StateBurst burst(state_burst_topic_);
-  date_entry_store_.ReceiveDateEntries(
-      persistence::ReadDateEntriesFromCsv(file_path, locale_date_formatter_));
+  date_entry_store_.ReceiveDateEntries(read->entries);
 
   if (csv_import_options_.TitleFromFileName()) {
     TitleConfig title_config = title_config_store_.Get();
     title_config.SetTitleText(std::filesystem::path(file_path).stem().string());
     title_config_store_.ReceiveTitleConfig(title_config);
   }
+  if (read->rejected_rows.empty()) {
+    return std::nullopt;
+  }
+  return RejectedRowsNotice(read->rejected_rows);
 }
 
 void ProjectDocument::ReceiveCsvImportOptions(const CsvImportOptions& options) {
