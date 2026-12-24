@@ -33,7 +33,8 @@ jobs:
             nodejs git cmake ninja-build pkg-config g++-16 clang-format-23 \
             libepoxy-dev qt6-base-dev \
             zlib1g-dev libpng-dev libfontconfig-dev libfreetype-dev \
-            libicu-dev libglm-dev libmsgsl-dev libgtest-dev libgl1-mesa-dev
+            libicu-dev libglm-dev libmsgsl-dev libgtest-dev libgl1-mesa-dev \
+            xvfb libgl1-mesa-dri
       - uses: actions/checkout@v7
         with:
           submodules: recursive
@@ -72,7 +73,8 @@ jobs:
             nodejs git cmake ninja-build pkg-config clang-23 clang-tidy-23 \
             libepoxy-dev qt6-base-dev \
             zlib1g-dev libpng-dev libfontconfig-dev libfreetype-dev \
-            libicu-dev libglm-dev libmsgsl-dev libgtest-dev libgl1-mesa-dev
+            libicu-dev libglm-dev libmsgsl-dev libgtest-dev libgl1-mesa-dev \
+            xvfb libgl1-mesa-dri
       - uses: actions/checkout@v7
         with:
           submodules: recursive

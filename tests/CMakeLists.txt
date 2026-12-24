@@ -35,6 +35,7 @@ add_executable(decade_tests
 	application/calendar/test_interaction_controller.cpp
 	application/test_delivery_order.cpp
 	application/test_png_write_job.cpp
+	application/test_program.cpp
 	application/test_project_document.cpp
 	application/test_runtime_options.cpp
 	application/test_startup_script.cpp
@@ -72,13 +73,12 @@ target_compile_options(decade_tests PRIVATE -include epoxy/gl.h)
 # brevity (e.g. literal integer narrowing in EXPECT_EQ arguments).
 target_compile_options(decade_tests PRIVATE -Wall -Wextra -Wpedantic)
 
+# test_program.cpp starts the finished program.
+add_dependencies(decade_tests decade)
+target_compile_definitions(decade_tests PRIVATE
+	DECADE_PROGRAM="$<TARGET_FILE:decade>"
+	DECADE_EXAMPLES="${CMAKE_SOURCE_DIR}/examples"
+)
+
 include(GoogleTest)
 gtest_discover_tests(decade_tests)
-
-# The offscreen platform carries no OpenGL widget, so the program has to give up
-# and say so in its exit code.
-add_test(NAME ProgramWithoutGraphicsFails COMMAND decade --exit-after-ms=10000)
-set_tests_properties(ProgramWithoutGraphicsFails PROPERTIES
-	ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-	WILL_FAIL TRUE
-)

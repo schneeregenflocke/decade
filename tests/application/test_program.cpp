@@ -1,0 +1,195 @@
+#include <QtGui/qrgb.h>
+#include <gtest/gtest.h>
+
+#include <QtCore/QFileInfo>
+#include <QtCore/QIODevice>
+#include <QtCore/QProcess>
+#include <QtCore/QProcessEnvironment>
+#include <QtCore/QSize>
+#include <QtCore/QStandardPaths>
+#include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <QtCore/QTemporaryDir>
+#include <QtGui/QImage>
+#include <fstream>
+#include <string>
+
+namespace {
+
+constexpr int kStartupTimeoutMs = 10000;
+constexpr int kRunTimeoutMs = 60000;
+
+const QString kSampleDates = DECADE_EXAMPLES "/sample_dates.csv";
+
+struct Outcome {
+  int exit_code{-1};
+  std::string errors;
+};
+
+// Runs the program the way a person starts it, command line to exit code.
+class ProgramTest : public testing::Test {
+ protected:
+  [[nodiscard]] Outcome Run(const QStringList& arguments) const {
+    QProcess program;
+    program.setProcessEnvironment(environment_);
+    program.start(DECADE_PROGRAM, arguments);
+    if (!program.waitForFinished(kRunTimeoutMs)) {
+      ADD_FAILURE() << program.errorString().toStdString();
+      program.kill();
+      program.waitForFinished();
+    }
+    Outcome outcome{.exit_code = program.exitCode(),
+                    .errors = program.readAllStandardError().toStdString()};
+    EXPECT_EQ(program.exitStatus(), QProcess::NormalExit) << outcome.errors;
+    return outcome;
+  }
+
+  void SetEnvironment(const QString& name, const QString& value) {
+    environment_.insert(name, value);
+  }
+
+  // A place of its own for the files of one test.
+  [[nodiscard]] QString Path(const QString& name) const {
+    return directory_.filePath(name);
+  }
+
+  [[nodiscard]] QString WriteFile(const QString& name,
+                                  const std::string& content) const {
+    const QString path = Path(name);
+    std::ofstream(path.toStdString()) << content;
+    return path;
+  }
+
+ private:
+  QTemporaryDir directory_;
+  QProcessEnvironment environment_ = QProcessEnvironment::systemEnvironment();
+};
+
+// Adds the display and the OpenGL a run needs: Xvfb with Mesa's software
+// renderer, so no graphics card and no session decides about the outcome.
+class ProgramOnDisplayTest : public ProgramTest {
+ protected:
+  void SetUp() override {
+    const QString xvfb = QStandardPaths::findExecutable("Xvfb");
+    if (xvfb.isEmpty()) {
+      GTEST_SKIP() << "this system carries no Xvfb";
+    }
+    // Xvfb picks a free display itself and says which, so tests may run side
+    // by side.
+    display_.start(xvfb, {"-displayfd", "1", "-screen", "0", "1600x1000x24",
+                          "-nolisten", "tcp"});
+    ASSERT_TRUE(display_.waitForReadyRead(kStartupTimeoutMs))
+        << display_.readAllStandardError().toStdString();
+    SetEnvironment("DISPLAY", ":" + display_.readLine().trimmed());
+    SetEnvironment("QT_QPA_PLATFORM", "xcb");
+    SetEnvironment("LIBGL_ALWAYS_SOFTWARE", "1");
+    // The GL drivers hold memory on exit, which the sanitizer gate would take
+    // for a leak of ours.
+    SetEnvironment("ASAN_OPTIONS",
+                   qEnvironmentVariable("ASAN_OPTIONS") + ":detect_leaks=0");
+  }
+
+  void TearDown() override {
+    if (display_.state() != QProcess::NotRunning) {
+      display_.terminate();
+      display_.waitForFinished();
+    }
+  }
+
+  [[nodiscard]] Outcome Play(const std::string& script,
+                             QStringList arguments = {}) const {
+    arguments << "--script=" + WriteFile("steps.txt", script);
+    return Run(arguments);
+  }
+
+ private:
+  QProcess display_;
+};
+
+bool ShowsColor(const QImage& image) {
+  for (int row = 0; row < image.height(); ++row) {
+    for (int column = 0; column < image.width(); ++column) {
+      if (!qIsGray(image.pixel(column, row))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+// The offscreen platform carries no OpenGL widget.
+TEST_F(ProgramTest, WithoutGraphicsTheRunFails) {
+  SetEnvironment("QT_QPA_PLATFORM", "offscreen");
+
+  const Outcome outcome = Run({"--exit-after-ms=10000"});
+
+  EXPECT_EQ(outcome.exit_code, 1);
+  EXPECT_NE(outcome.errors, "");
+}
+
+TEST_F(ProgramTest, AnUnknownOptionEndsTheRun) {
+  SetEnvironment("QT_QPA_PLATFORM", "offscreen");
+
+  const Outcome outcome = Run({"--no-such-option"});
+
+  EXPECT_EQ(outcome.exit_code, 1);
+  EXPECT_TRUE(outcome.errors.contains("no-such-option")) << outcome.errors;
+}
+
+TEST_F(ProgramOnDisplayTest, DrawsTheStartupFile) {
+  const QString page = Path("page.png");
+  const QString window = Path("window.png");
+
+  const Outcome outcome = Run(
+      {"--dump-png=" + page, "--dump-png-dpi=50", "--dump-window-png=" + window,
+       "--select-tab=Timeframe", "--exit-after-ms=500", kSampleDates});
+
+  EXPECT_EQ(outcome.exit_code, 0) << outcome.errors;
+  EXPECT_TRUE(ShowsColor(QImage(page)));
+  EXPECT_FALSE(QImage(window).isNull());
+}
+
+TEST_F(ProgramOnDisplayTest, WhatTheCommandLineAsksForInVainFailsTheRun) {
+  const QString nowhere = Path("missing-directory/image.png");
+  const struct {
+    QString argument;
+    std::string complaint;
+  } cases[] = {
+      {.argument = "missing.csv", .complaint = "missing.csv not found"},
+      {.argument = "--select-tab=Nowhere", .complaint = "Nowhere"},
+      {.argument = "--debug-select-node=root/nowhere", .complaint = "nowhere"},
+      {.argument = "--dump-png=" + nowhere, .complaint = "Cannot write"},
+      {.argument = "--dump-window-png=" + nowhere, .complaint = "Cannot write"},
+  };
+  for (const auto& [argument, complaint] : cases) {
+    const Outcome outcome = Run({"--exit-after-ms=300", argument});
+
+    EXPECT_EQ(outcome.exit_code, 1) << argument.toStdString();
+    EXPECT_TRUE(outcome.errors.contains(complaint)) << outcome.errors;
+  }
+}
+
+TEST_F(ProgramOnDisplayTest, AScriptSavesAProjectThatLoadsAgain) {
+  const QString project = Path("plan.json");
+
+  const Outcome saving = Play(
+      "tab Categories\nedit-cell 1 Name Trips\n"
+      "menu File \"Save As\"\nfile-dialog " +
+          project.toStdString() + "\nmenu File Exit\n",
+      {kSampleDates});
+
+  EXPECT_EQ(saving.exit_code, 0) << saving.errors;
+  ASSERT_TRUE(QFileInfo::exists(project));
+  // A loaded project has nothing to save, so leaving it asks no question the
+  // script would have to answer.
+  const Outcome loading = Play("menu File Exit\n", {project});
+  EXPECT_EQ(loading.exit_code, 0) << loading.errors;
+}
+
+TEST_F(ProgramOnDisplayTest, AScriptThatDoesNotWorkOutFailsTheRun) {
+  EXPECT_EQ(Play("click Nowhere\nquit\n").exit_code, 1);
+  EXPECT_EQ(Play("nonsense\n").exit_code, 1);
+  EXPECT_EQ(Run({"--script=" + Path("missing.txt")}).exit_code, 1);
+}

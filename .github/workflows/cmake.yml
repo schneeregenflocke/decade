@@ -33,7 +33,9 @@ jobs:
             libfreetype-dev \
             libglm-dev \
             libmsgsl-dev \
-            libgtest-dev
+            libgtest-dev \
+            xvfb \
+            libgl1-mesa-dri
 
       - name: Configure CMake
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
