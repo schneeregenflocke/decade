@@ -17,7 +17,8 @@
 // injectable pick source (so it knows neither CalendarPage nor PhysicsWorld)
 // and reports:
 //
-//   * movement     -> hover, on a real change alone;
+//   * movement     -> hover, on a real change alone; leaving the canvas ends
+//                     it;
 //   * click        -> selection, as node paths — the same notion of selection
 //                     the scene tree and the entries table use;
 //   * double click -> please edit.
@@ -47,12 +48,16 @@ class InteractionController {
 
   void OnPointerMove(glm::vec2 page_point);
 
+  void OnPointerLeave();
+
   // A click on nothing cancels the selection, unless it toggles.
   void OnPrimaryDown(glm::vec2 page_point, Gesture gesture);
 
   void OnDoubleClick(glm::vec2 page_point);
 
  private:
+  void SetHovered(const std::optional<PickId>& hovered);
+
   [[nodiscard]] std::optional<PickId> Pick(glm::vec2 page_point) const;
 
   [[nodiscard]] std::optional<std::string> PathAt(glm::vec2 page_point) const;

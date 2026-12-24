@@ -2,6 +2,7 @@
 
 #include <epoxy/gl.h>
 
+#include <QtCore/QEvent>
 #include <QtCore/QPoint>
 #include <QtCore/QString>
 #include <QtCore/Qt>
@@ -92,6 +93,10 @@ void GLCanvas::MakeGraphicsCurrent() { makeCurrent(); }
 
 void GLCanvas::SetPointerMoveCallback(std::function<void(glm::vec2)> callback) {
   on_pointer_move_ = std::move(callback);
+}
+
+void GLCanvas::SetPointerLeaveCallback(std::function<void()> callback) {
+  on_pointer_leave_ = std::move(callback);
 }
 
 void GLCanvas::SetPrimaryDownCallback(
@@ -233,6 +238,13 @@ void GLCanvas::mouseReleaseEvent(QMouseEvent* event) {
 void GLCanvas::mouseMoveEvent(QMouseEvent* event) {
   HandlePointer(PhysicalPosition(event->position()),
                 event->buttons() != Qt::NoButton, 0);
+}
+
+void GLCanvas::leaveEvent(QEvent* event) {
+  QOpenGLWidget::leaveEvent(event);
+  if (on_pointer_leave_) {
+    on_pointer_leave_();
+  }
 }
 
 void GLCanvas::wheelEvent(QWheelEvent* event) {

@@ -29,6 +29,7 @@ struct ControllerFixture {
   application::EditRequestTopic edit_topic;
   InteractionController controller{hovered_topic, selected_topic, edit_topic};
   std::optional<std::vector<std::string>> published;
+  std::vector<std::optional<PickId>> hovers;
 
   ControllerFixture() {
     controller.SetPickSource([](glm::vec2 point) -> std::optional<PickId> {
@@ -41,6 +42,10 @@ struct ControllerFixture {
     controller.SetPathSource([](PickId picked) -> std::optional<std::string> {
       return "entry " + std::to_string(picked.index);
     });
+    QObject::connect(&hovered_topic, &application::HoveredTopic::Published,
+                     [this](const std::optional<PickId>& hovered) {
+                       hovers.push_back(hovered);
+                     });
     QObject::connect(&selected_topic, &domain::NodePathsTopic::Published,
                      [this](const std::vector<std::string>& paths) {
                        published = paths;
@@ -100,4 +105,25 @@ TEST(InteractionControllerTest, AToggleOnNothingKeepsTheSelection) {
   fixture.controller.OnPrimaryDown(kNothing, Gesture::kToggle);
 
   EXPECT_EQ(fixture.published, Paths{"entry 0"});
+}
+
+// Regression: the last bar stayed highlighted once the pointer had left the
+// canvas.
+TEST(InteractionControllerTest, LeavingTheCanvasEndsTheHover) {
+  ControllerFixture fixture;
+  fixture.controller.OnPointerMove(kFirstBar);
+  fixture.controller.OnPointerLeave();
+  fixture.controller.OnPointerMove(kFirstBar);
+
+  const PickId bar{.kind = PickId::Kind::kBar, .index = 0};
+  EXPECT_EQ(fixture.hovers,
+            (std::vector<std::optional<PickId>>{bar, std::nullopt, bar}));
+}
+
+TEST(InteractionControllerTest, LeavingWithoutAHoverPublishesNothing) {
+  ControllerFixture fixture;
+  fixture.controller.OnPointerMove(kNothing);
+  fixture.controller.OnPointerLeave();
+
+  EXPECT_TRUE(fixture.hovers.empty());
 }

@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <QtCore/QCoreApplication>
+#include <QtCore/QEvent>
 #include <QtCore/QString>
 #include <QtCore/Qt>
 #include <QtGui/QClipboard>
@@ -121,4 +123,15 @@ TEST(GLCanvasTest, AFailureBeforeInitOpenGLStillGetsReported) {
       [&failure](const std::string& message) { failure = message; });
 
   EXPECT_NE(failure, "");
+}
+
+TEST(GLCanvasTest, ReportsThePointerLeaving) {
+  GLCanvas canvas(nullptr);
+  int left = 0;
+  canvas.SetPointerLeaveCallback([&left] { ++left; });
+
+  QEvent leave(QEvent::Leave);
+  QCoreApplication::sendEvent(&canvas, &leave);
+
+  EXPECT_EQ(left, 1);
 }

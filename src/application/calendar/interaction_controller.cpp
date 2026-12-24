@@ -34,11 +34,16 @@ void InteractionController::ReceiveSelectedNodes(
 }
 
 void InteractionController::OnPointerMove(glm::vec2 page_point) {
-  const std::optional<PickId> hit = Pick(page_point);
-  if (hit == hovered_) {
+  SetHovered(Pick(page_point));
+}
+
+void InteractionController::OnPointerLeave() { SetHovered(std::nullopt); }
+
+void InteractionController::SetHovered(const std::optional<PickId>& hovered) {
+  if (hovered == hovered_) {
     return;
   }
-  hovered_ = hit;
+  hovered_ = hovered;
 
   if (decade_debug::LogEnabled()) {
     if (hovered_.has_value()) {

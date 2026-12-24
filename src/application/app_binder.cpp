@@ -288,6 +288,8 @@ void BindInteraction(QObject& scope, EventBus& bus,
 
   components.gl_canvas.SetPointerMoveCallback(
       [controller](glm::vec2 point) { controller->OnPointerMove(point); });
+  components.gl_canvas.SetPointerLeaveCallback(
+      [controller] { controller->OnPointerLeave(); });
 
   components.gl_canvas.SetPrimaryDownCallback(
       [controller, editor](glm::vec2 point, bool extend) {
@@ -346,6 +348,7 @@ void Bind(QObject& scope, EventBus& bus, const AppComponents& components) {
 
 void ReleaseCallbacks(const CallbackTargets& targets) {
   targets.gl_canvas.SetPointerMoveCallback(nullptr);
+  targets.gl_canvas.SetPointerLeaveCallback(nullptr);
   targets.gl_canvas.SetPrimaryDownCallback(nullptr);
   targets.gl_canvas.SetDoubleClickCallback(nullptr);
   targets.gl_canvas.SetTextInputCallback(nullptr);

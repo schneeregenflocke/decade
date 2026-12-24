@@ -7,6 +7,7 @@
 // those, so a header that reaches Qt first breaks the build.
 #include <epoxy/gl.h>
 
+#include <QtCore/QEvent>
 #include <QtCore/QString>
 #include <QtGui/QClipboard>
 #include <QtGui/QGuiApplication>
@@ -100,6 +101,8 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   // interaction controller can hit-test on it. The binder sets it.
   void SetPointerMoveCallback(std::function<void(glm::vec2)> callback);
 
+  void SetPointerLeaveCallback(std::function<void()> callback);
+
   // Click and double click in page space — selection and "please edit".
   void SetPrimaryDownCallback(std::function<void(glm::vec2, bool)> callback);
 
@@ -162,6 +165,8 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   void mouseReleaseEvent(QMouseEvent* event) override;
 
   void mouseMoveEvent(QMouseEvent* event) override;
+
+  void leaveEvent(QEvent* event) override;
 
   void wheelEvent(QWheelEvent* event) override;
 
@@ -267,5 +272,6 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   FrameStats::Clock::time_point last_fps_log_;
 
   std::function<void(glm::vec2)> on_pointer_move_;
+  std::function<void()> on_pointer_leave_;
 };
 #endif  // GL_CANVAS_HPP
