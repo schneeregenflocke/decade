@@ -1,6 +1,5 @@
 #include "legend_section.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -115,16 +114,17 @@ LegendResult BuildLegend(const SectionContext& ctx) {
 
   const std::vector<LegendSlot> slots = LegendSlots(ctx, entries.size());
 
-  // Every label shares one font size: the one the longest label fits at.
-  const auto longest = std::ranges::max_element(
-      entries, {},
-      [](const LegendEntry& entry) { return entry.label.length(); });
-  const auto font_size =
-      ctx.font->AdjustTextSize(slots.front().label_frame, longest->label,
-                               Font::TextScale{
-                                   .height_ratio = detail::kFontScaleMin,
-                                   .width_ratio = detail::kFontScaleMax,
-                               });
+  std::vector<std::string> label_texts;
+  label_texts.reserve(entries.size());
+  for (const LegendEntry& entry : entries) {
+    label_texts.push_back(entry.label);
+  }
+  const float font_size =
+      detail::CommonTextSize(ctx, slots.front().label_frame, label_texts,
+                             Font::TextScale{
+                                 .height_ratio = detail::kFontScaleMin,
+                                 .width_ratio = detail::kFontScaleMax,
+                             });
 
   for (std::size_t index = 0; index < entries.size(); ++index) {
     AddLegendEntry(ctx, labels, bars, entries[index], slots[index], font_size);
