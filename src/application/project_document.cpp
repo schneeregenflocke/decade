@@ -1,5 +1,6 @@
 #include "project_document.hpp"
 
+#include <QtCore/QObject>
 #include <algorithm>
 #include <cstddef>
 #include <expected>
@@ -11,12 +12,15 @@
 
 #include "../domain/calendar_config_store.hpp"
 #include "../domain/csv_import_options.hpp"
+#include "../domain/date_category.hpp"
 #include "../domain/date_category_store.hpp"
+#include "../domain/date_entry.hpp"
 #include "../domain/date_entry_store.hpp"
 #include "../domain/date_format.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/shape_configuration_store.hpp"
+#include "../domain/state_topics.hpp"
 #include "../domain/title_config.hpp"
 #include "../domain/title_config_store.hpp"
 #include "../infrastructure/persistence/csv_io.hpp"
@@ -54,7 +58,9 @@ ProjectDocument::ProjectDocument(EventBus& bus,
       title_config_store_(bus.title_config),
       shape_configuration_store_(bus.shape_config_set),
       calendar_configuration_store_(bus.calendar_config),
-      png_export_config_store_(bus.png_export_config) {}
+      png_export_config_store_(bus.png_export_config) {
+  ConnectStores(bus);
+}
 
 std::optional<std::string> ProjectDocument::LoadProject(std::string file_path) {
   // Seven stores get filled one after another and every one of them publishes.
@@ -142,6 +148,21 @@ CalendarConfigStore& ProjectDocument::CalendarConfiguration() {
 
 PngExportConfigStore& ProjectDocument::PngExportConfiguration() {
   return png_export_config_store_;
+}
+
+void ProjectDocument::ConnectStores(EventBus& bus) {
+  QObject::connect(
+      &bus.date_categories, &domain::DateCategoriesTopic::Published,
+      &connection_scope_,
+      [this](const std::vector<DateCategory>& date_categories) {
+        date_entry_store_.ReceiveDateCategories(date_categories);
+        shape_configuration_store_.ReceiveDateCategories(date_categories);
+      });
+  QObject::connect(
+      &bus.date_entries, &domain::DateEntriesTopic::Published,
+      &connection_scope_, [this](const std::vector<DateEntry>& date_entries) {
+        calendar_configuration_store_.ReceiveDateEntries(date_entries);
+      });
 }
 
 void ProjectDocument::SetFilePath(std::string file_path) {

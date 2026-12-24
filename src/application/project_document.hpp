@@ -1,6 +1,7 @@
 #ifndef PROJECT_DOCUMENT_HPP
 #define PROJECT_DOCUMENT_HPP
 
+#include <QtCore/QObject>
 #include <expected>
 #include <optional>
 #include <string>
@@ -21,7 +22,8 @@ namespace application {
 
 // The open project — every store plus the file path in one object (AGENTS.md,
 // "Layers"). The stores get their bus topic injected on construction and
-// publish themselves.
+// publish themselves. What one store derives from another gets wired here,
+// because it holds for a project without a window too.
 class ProjectDocument {
  public:
   explicit ProjectDocument(EventBus& bus,
@@ -65,6 +67,8 @@ class ProjectDocument {
   [[nodiscard]] PngExportConfigStore& PngExportConfiguration();
 
  private:
+  void ConnectStores(EventBus& bus);
+
   // The path changes with loading and saving alone; the display learns it over
   // the bus like any other state.
   void SetFilePath(std::string file_path);
@@ -82,6 +86,9 @@ class ProjectDocument {
   ShapeConfigurationStore shape_configuration_store_;
   CalendarConfigStore calendar_configuration_store_;
   PngExportConfigStore png_export_config_store_;
+
+  // Declared last, so the connections go before the stores they reach.
+  QObject connection_scope_;
 };
 
 }  // namespace application
