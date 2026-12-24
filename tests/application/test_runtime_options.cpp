@@ -50,7 +50,7 @@ TEST(RuntimeOptionsTest, EveryOptionReachesItsField) {
   EXPECT_EQ(options.dump_window_png_path, "ui.png");
   EXPECT_EQ(options.select_tab, "Page");
   EXPECT_EQ(options.exit_after_ms, 500);
-  EXPECT_EQ(options.debug_hover_bar, 0U);
+  EXPECT_EQ(options.debug_hover_bar, 0);
   EXPECT_TRUE(options.debug_hover_title);
   EXPECT_EQ(options.debug_edit_title, "Neu");
   EXPECT_EQ(options.debug_select_node, "root/title");
@@ -74,6 +74,15 @@ TEST(RuntimeOptionsTest, ImplausibleNumbersCountAsAbsent) {
   EXPECT_EQ(options.dump_png_dpi, std::nullopt);
   EXPECT_EQ(options.exit_after_ms, std::nullopt);
   EXPECT_EQ(options.debug_hover_bar, std::nullopt);
+}
+
+// Regression: a number beyond an int wrapped around, 4294967596 into 300.
+TEST(RuntimeOptionsTest, NumbersOutOfRangeCountAsAbsent) {
+  const auto options =
+      OptionsFrom({"--dump-png-dpi=2401", "--exit-after-ms=4294967596"});
+
+  EXPECT_EQ(options.dump_png_dpi, std::nullopt);
+  EXPECT_EQ(options.exit_after_ms, std::nullopt);
 }
 
 TEST(RuntimeOptionsTest, ACaptureOrAnAutoExitRunsWithoutAnybodyWatching) {

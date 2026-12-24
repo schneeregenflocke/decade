@@ -5,6 +5,7 @@
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QTimer>
+#include <cstddef>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -100,8 +101,10 @@ void StartupScript::ApplyDebugHighlights(
     calendar_page.ReceiveHovered(
         PickId{.kind = PickId::Kind::kTitle, .index = 0});
   } else if (options_.debug_hover_bar) {
-    calendar_page.ReceiveHovered(
-        PickId{.kind = PickId::Kind::kBar, .index = *options_.debug_hover_bar});
+    calendar_page.ReceiveHovered(PickId{
+        .kind = PickId::Kind::kBar,
+        .index = static_cast<std::size_t>(*options_.debug_hover_bar),
+    });
   }
   if (options_.debug_edit_title) {
     title_text_editor.Begin(PickId{.kind = PickId::Kind::kTitle, .index = 0});

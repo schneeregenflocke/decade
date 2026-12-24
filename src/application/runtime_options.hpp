@@ -2,8 +2,6 @@
 #define RUNTIME_OPTIONS_HPP
 
 #include <QtCore/QCommandLineParser>
-#include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -23,11 +21,11 @@ struct RuntimeOptions {
   std::optional<int> dump_png_dpi;
   std::optional<std::string> dump_window_png_path;
   std::optional<std::string> select_tab;
-  std::optional<std::int64_t> exit_after_ms;
+  std::optional<int> exit_after_ms;
   // A debug and screenshot aid: it forces the hover highlight onto this bar
   // index at start, so the picking highlight is checkable without a pointing
   // device.
-  std::optional<std::size_t> debug_hover_bar;
+  std::optional<int> debug_hover_bar;
   // The same for the title, which as the only element of its kind needs no
   // index.
   bool debug_hover_title{false};

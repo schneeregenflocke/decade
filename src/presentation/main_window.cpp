@@ -11,7 +11,6 @@
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QWidget>
-#include <cstdint>
 #include <string>
 
 #include "../application/app_config.hpp"
@@ -93,8 +92,8 @@ bool MainWindow::SelectTab(const std::string& label) {
   return false;
 }
 
-void MainWindow::CloseAfter(std::int64_t milliseconds) {
-  QTimer::singleShot(static_cast<int>(milliseconds), this, [this] { close(); });
+void MainWindow::CloseAfter(int milliseconds) {
+  QTimer::singleShot(milliseconds, this, [this] { close(); });
 }
 
 bool MainWindow::SaveScreenshot(const std::string& file_path) {

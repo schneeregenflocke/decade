@@ -6,10 +6,12 @@
 #include <QtCore/QCommandLineParser>
 #include <QtCore/QString>
 #include <QtCore/QStringList>
-#include <cstddef>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <string>
+
+#include "../domain/png_export_config.hpp"
 
 namespace application {
 
@@ -19,8 +21,6 @@ bool IsNonInteractiveRun(const RuntimeOptions& options) {
          options.exit_after_ms.has_value();
 }
 
-// Registers every runtime option at the parser. The descriptions turn up in the
-// --help output.
 void AddRuntimeOptions(QCommandLineParser& parser) {
   parser.addOption(
       {"dump-png", "render the calendar page to PNG (off-screen FBO)", "path"});
@@ -60,25 +60,26 @@ std::optional<std::string> FoundString(const QCommandLineParser& parser,
   return std::nullopt;
 }
 
-// An option that is set but unreadable as a number counts as absent — with a
+// A value that is no whole number within the bounds counts as absent — with a
 // word on stderr, so a typo in a script does not pass unnoticed.
-std::optional<long long> FoundNumber(const QCommandLineParser& parser,
-                                     const QString& name) {
+std::optional<int> FoundNumber(const QCommandLineParser& parser,
+                               const QString& name, int minimum,
+                               int maximum = std::numeric_limits<int>::max()) {
   if (!parser.isSet(name)) {
     return std::nullopt;
   }
   bool parsed = false;
-  const long long value = parser.value(name).toLongLong(&parsed);
-  if (!parsed) {
-    std::cerr << "--" << name.toStdString() << " is not a number; ignored\n";
+  const int value = parser.value(name).toInt(&parsed);
+  if (!parsed || value < minimum || value > maximum) {
+    std::cerr << "--" << name.toStdString() << " needs a whole number from "
+              << minimum << " to " << maximum << "; ignored\n";
     return std::nullopt;
   }
   return value;
 }
+
 }  // namespace
 
-// Builds the options out of the parsed command line parser. Implausible numeric
-// values get ignored with a warning on stderr.
 RuntimeOptions RuntimeOptionsFromParser(const QCommandLineParser& parser) {
   RuntimeOptions options;
   const auto positional = parser.positionalArguments();
@@ -94,29 +95,11 @@ RuntimeOptions RuntimeOptionsFromParser(const QCommandLineParser& parser) {
   options.debug_log = parser.isSet("debug-log");
   options.gui_script = FoundString(parser, "script");
 
-  if (const auto dump_png_dpi = FoundNumber(parser, "dump-png-dpi")) {
-    if (*dump_png_dpi > 0) {
-      options.dump_png_dpi = static_cast<int>(*dump_png_dpi);
-    } else {
-      std::cerr << "--dump-png-dpi must be positive; ignored\n";
-    }
-  }
-
-  if (const auto exit_after_ms = FoundNumber(parser, "exit-after-ms")) {
-    if (*exit_after_ms > 0) {
-      options.exit_after_ms = *exit_after_ms;
-    } else {
-      std::cerr << "--exit-after-ms must be positive; ignored\n";
-    }
-  }
-
-  if (const auto debug_hover_bar = FoundNumber(parser, "debug-hover-bar")) {
-    if (*debug_hover_bar >= 0) {
-      options.debug_hover_bar = static_cast<std::size_t>(*debug_hover_bar);
-    } else {
-      std::cerr << "--debug-hover-bar must be >= 0; ignored\n";
-    }
-  }
+  options.dump_png_dpi =
+      FoundNumber(parser, "dump-png-dpi", PngExportConfig::kMinDpi,
+                  PngExportConfig::kMaxDpi);
+  options.exit_after_ms = FoundNumber(parser, "exit-after-ms", 1);
+  options.debug_hover_bar = FoundNumber(parser, "debug-hover-bar", 0);
 
   return options;
 }

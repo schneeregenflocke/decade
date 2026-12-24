@@ -81,7 +81,7 @@ class MainWindow : public QMainWindow {
   [[nodiscard]] bool SelectTab(const std::string& label);
 
   // Closes the window after N milliseconds — for headless runs.
-  void CloseAfter(std::int64_t milliseconds);
+  void CloseAfter(int milliseconds);
 
   // Writes the whole window as a PNG: the widget capture plus the mounted-in GL
   // content, which the widget capture does not draw.
