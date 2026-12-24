@@ -16,6 +16,7 @@
 #include "../presentation/file_commands.hpp"
 #include "../presentation/gl_canvas.hpp"
 #include "../presentation/main_window.hpp"
+#include "../presentation/open_edit.hpp"
 #include "app_binder.hpp"
 #include "app_config.hpp"
 #include "calendar/calendar_page.hpp"
@@ -44,9 +45,14 @@ AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
   QObject::connect(window_.get(), &MainWindow::FileCommandRequested,
                    &connection_scope_, [this](FileCommand command) {
                      if (file_commands_.has_value()) {
+                       CommitOpenEdits();
                        file_commands_->Execute(command);
                      }
                    });
+  window_->SetCloseQuery([this] {
+    CommitOpenEdits();
+    return !file_commands_.has_value() || file_commands_->MayLeaveProject();
+  });
   QObject::connect(window_.get(), &MainWindow::Closing, &connection_scope_,
                    [this] { ReleaseGraphics(); });
 
@@ -87,9 +93,14 @@ void AppComposition::OnGraphicsFailed(const std::string& message) {
       QMessageBox::critical(window_.get(), "OpenGL",
                             QString::fromStdString(message));
     }
-    window_->close();
+    window_->CloseUnasked();
     QCoreApplication::exit(EXIT_FAILURE);
   });
+}
+
+void AppComposition::CommitOpenEdits() {
+  CommitOpenEdit(*window_);
+  title_text_editor_.Commit();
 }
 
 AppComponents AppComposition::Components(CalendarPage& calendar_page) {

@@ -11,6 +11,7 @@
 
 #include "../application/png_write_job.hpp"
 #include "../application/project_document.hpp"
+#include "../application/unsaved_changes.hpp"
 #include "graphics/render_to_png.hpp"
 #include "main_window.hpp"
 
@@ -22,6 +23,9 @@ class FileCommands {
   FileCommands(MainWindow& window, application::ProjectDocument& document);
 
   void Execute(FileCommand command);
+
+  // Asks about unsaved changes, if there are any. False: the project stays.
+  [[nodiscard]] bool MayLeaveProject();
 
  private:
   // The dialogue filter and the suffix that may be missing when saving.
@@ -51,10 +55,15 @@ class FileCommands {
 
   void OpenProject();
 
-  // Saving without a known path asks exactly as "save as" does.
-  void SaveProject();
+  // Saving without a known path asks exactly as "save as" does. Both report
+  // whether the project got saved.
+  bool SaveProject();
 
-  void SaveProjectAs();
+  bool SaveProjectAs();
+
+  bool SaveProjectTo(const std::string& file_path);
+
+  [[nodiscard]] application::UnsavedChangesAnswer AskAboutUnsavedChanges();
 
   void ImportCsv();
 

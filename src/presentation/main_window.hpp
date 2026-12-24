@@ -10,6 +10,7 @@
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QWidget>
 #include <cstdint>
+#include <functional>
 #include <string>
 
 #include "../application/app_config.hpp"
@@ -80,7 +81,15 @@ class MainWindow : public QMainWindow {
   // whether the tab exists.
   [[nodiscard]] bool SelectTab(const std::string& label);
 
-  // Closes the window after N milliseconds — for headless runs.
+  // Asks before the window closes; false keeps it open. A callback rather than
+  // a signal, because a signal carries no answer.
+  void SetCloseQuery(std::function<bool()> may_close);
+
+  // Closes without asking, for a run nobody watches: a question would hold it
+  // forever, and so would a dialogue already open, which gets cancelled first.
+  void CloseUnasked();
+
+  // The same after N milliseconds.
   void CloseAfter(int milliseconds);
 
   // Writes the whole window as a PNG: the widget capture plus the mounted-in GL
@@ -111,6 +120,7 @@ class MainWindow : public QMainWindow {
   void ConnectFileCommand(QAction* action, FileCommand command);
 
   LocaleDateFormatter& locale_date_formatter_;
+  std::function<bool()> may_close_;
 
   QPointer<QTabWidget> tabs_;
 

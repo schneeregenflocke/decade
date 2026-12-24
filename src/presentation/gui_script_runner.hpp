@@ -6,6 +6,7 @@
 #include <QtWidgets/QMainWindow>
 #include <cstddef>
 #include <expected>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -25,7 +26,9 @@
 // code 1. With --debug-log every step is echoed before it runs.
 class GuiScriptRunner : public QObject {
  public:
-  GuiScriptRunner(std::vector<GuiStep> steps, QMainWindow& window);
+  // `quit` closes the window without a question the script could not answer.
+  GuiScriptRunner(std::vector<GuiStep> steps, QMainWindow& window,
+                  std::function<void()> quit);
 
   void Start();
 
@@ -40,6 +43,7 @@ class GuiScriptRunner : public QObject {
 
   std::vector<GuiStep> steps_;
   QPointer<QMainWindow> window_;
+  std::function<void()> quit_;
   std::size_t next_step_{0};
   bool stopped_{false};
 };

@@ -33,7 +33,7 @@ class GuiScriptRunnerTest : public testing::Test {
   int ExitCodeOf(const std::string& script) {
     auto steps = ParseGuiScript(script);
     EXPECT_TRUE(steps.has_value());
-    GuiScriptRunner runner(*steps, window_);
+    GuiScriptRunner runner(*steps, window_, [this] { window_.close(); });
     runner.Start();
     return QApplication::exec();
   }

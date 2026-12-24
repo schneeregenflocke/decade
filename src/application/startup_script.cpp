@@ -201,7 +201,9 @@ void StartupScript::StartGuiScript(MainWindow& window) {
     return;
   }
   // The window owns the runner, so it stops with the window.
-  MakeOwned<GuiScriptRunner>(std::move(*steps), window)->Start();
+  MakeOwned<GuiScriptRunner>(std::move(*steps), window, [&window] {
+    window.CloseUnasked();
+  })->Start();
 }
 
 }  // namespace application

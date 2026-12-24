@@ -7,11 +7,14 @@
 #include <QtCore/QTimer>
 #include <QtCore/Qt>
 #include <QtGui/QCloseEvent>
+#include <QtWidgets/QApplication>
 #include <QtWidgets/QMainWindow>
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QWidget>
+#include <functional>
 #include <string>
+#include <utility>
 
 #include "../application/app_config.hpp"
 #include "../domain/date_format.hpp"
@@ -92,8 +95,23 @@ bool MainWindow::SelectTab(const std::string& label) {
   return false;
 }
 
+void MainWindow::SetCloseQuery(std::function<bool()> may_close) {
+  may_close_ = std::move(may_close);
+}
+
+void MainWindow::CloseUnasked() {
+  QWidget* dialog = QApplication::activeModalWidget();
+  if (dialog != nullptr && dialog->close()) {
+    // Queued, so whoever opened the dialogue returns before the window goes.
+    QTimer::singleShot(0, this, [this] { CloseUnasked(); });
+    return;
+  }
+  may_close_ = nullptr;
+  close();
+}
+
 void MainWindow::CloseAfter(int milliseconds) {
-  QTimer::singleShot(milliseconds, this, [this] { close(); });
+  QTimer::singleShot(milliseconds, this, [this] { CloseUnasked(); });
 }
 
 bool MainWindow::SaveScreenshot(const std::string& file_path) {
@@ -106,6 +124,10 @@ bool MainWindow::SaveScreenshot(const std::string& file_path) {
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+  if (may_close_ && !may_close_()) {
+    event->ignore();
+    return;
+  }
   emit Closing();
   QMainWindow::closeEvent(event);
 }

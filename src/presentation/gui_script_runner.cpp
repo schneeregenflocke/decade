@@ -33,6 +33,7 @@
 #include <QtWidgets/QWidget>
 #include <algorithm>
 #include <expected>
+#include <functional>
 #include <iostream>
 #include <iterator>
 #include <string>
@@ -353,8 +354,12 @@ StepResult FillFileDialog(const std::string& path) {
 }  // namespace
 
 GuiScriptRunner::GuiScriptRunner(std::vector<GuiStep> steps,
-                                 QMainWindow& window)
-    : QObject(&window), steps_(std::move(steps)), window_(&window) {}
+                                 QMainWindow& window,
+                                 std::function<void()> quit)
+    : QObject(&window),
+      steps_(std::move(steps)),
+      window_(&window),
+      quit_(std::move(quit)) {}
 
 void GuiScriptRunner::Start() {
   QTimer::singleShot(kStepDelayMs, this, [this] { RunNext(); });
@@ -417,7 +422,7 @@ std::expected<void, std::string> GuiScriptRunner::Execute(const GuiStep& step) {
     return FillFileDialog(arguments[0]);
   }
   if (step.command == "quit") {
-    window_->close();
+    quit_();
   }
   return {};
 }

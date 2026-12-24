@@ -4,6 +4,7 @@
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QTime>
+#include <QtWidgets/QAbstractButton>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 #include <memory>
@@ -13,6 +14,7 @@
 
 #include "../application/png_write_job.hpp"
 #include "../application/project_document.hpp"
+#include "../application/unsaved_changes.hpp"
 #include "../domain/png_export_config.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "main_window.hpp"
@@ -48,7 +50,40 @@ void FileCommands::Execute(FileCommand command) {
   }
 }
 
+bool FileCommands::MayLeaveProject() {
+  return application::MayLeaveProject(
+      document_.HasUnsavedChanges(),
+      [this] { return AskAboutUnsavedChanges(); },
+      [this] { return SaveProject(); });
+}
+
+application::UnsavedChangesAnswer FileCommands::AskAboutUnsavedChanges() {
+  const QString project =
+      document_.HasFilePath()
+          ? QFileInfo(QString::fromStdString(document_.FilePath())).fileName()
+          : QString("The new project");
+  QMessageBox question(
+      QMessageBox::Warning, "Unsaved changes",
+      project + " holds unsaved changes.\nDo you want to save them?",
+      QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, &window_);
+  question.setDefaultButton(QMessageBox::Save);
+  // Some desktops write "Close without Saving", which is wrong when another
+  // project gets opened.
+  question.button(QMessageBox::Discard)->setText("&Discard");
+  switch (question.exec()) {
+    case QMessageBox::Save:
+      return application::UnsavedChangesAnswer::kSave;
+    case QMessageBox::Discard:
+      return application::UnsavedChangesAnswer::kDiscard;
+    default:
+      return application::UnsavedChangesAnswer::kCancel;
+  }
+}
+
 void FileCommands::OpenProject() {
+  if (!MayLeaveProject()) {
+    return;
+  }
   const std::string file_path = AskOpenPath("Open File", kProjectFile.filter);
   if (file_path.empty()) {
     return;
@@ -56,20 +91,25 @@ void FileCommands::OpenProject() {
   Report("Open File", document_.LoadProject(file_path));
 }
 
-void FileCommands::SaveProject() {
+bool FileCommands::SaveProject() {
   if (!document_.HasFilePath()) {
-    SaveProjectAs();
-    return;
+    return SaveProjectAs();
   }
-  Report("Save File", document_.SaveProject(document_.FilePath()));
+  return SaveProjectTo(document_.FilePath());
 }
 
-void FileCommands::SaveProjectAs() {
+bool FileCommands::SaveProjectAs() {
   const std::string file_path = AskSavePath("Save File", kProjectFile);
   if (file_path.empty()) {
-    return;
+    return false;
   }
-  Report("Save File", document_.SaveProject(file_path));
+  return SaveProjectTo(file_path);
+}
+
+bool FileCommands::SaveProjectTo(const std::string& file_path) {
+  const auto error = document_.SaveProject(file_path);
+  Report("Save File", error);
+  return !error.has_value();
 }
 
 void FileCommands::ImportCsv() {

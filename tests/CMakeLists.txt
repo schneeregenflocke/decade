@@ -35,12 +35,14 @@ add_executable(decade_tests
 	application/test_project_document.cpp
 	application/test_runtime_options.cpp
 	application/test_startup_script.cpp
+	application/test_unsaved_changes.cpp
 	presentation/test_categories_panel.cpp
 	presentation/test_date_panel.cpp
 	presentation/test_scene_tree_panel.cpp
 	presentation/test_shape_panel.cpp
 	presentation/test_calendar_panel.cpp
 	presentation/test_csv_import_panel.cpp
+	presentation/test_open_edit.cpp
 	presentation/test_page_panel.cpp
 	presentation/test_png_export_panel.cpp
 	presentation/test_main_menu.cpp

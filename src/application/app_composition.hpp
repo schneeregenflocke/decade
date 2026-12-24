@@ -61,6 +61,10 @@ class AppComposition {
   // of the loop.
   void OnGraphicsFailed(const std::string& message);
 
+  // An edit still open has not reached a store, so neither a save nor the
+  // question about unsaved changes would see it.
+  void CommitOpenEdits();
+
   [[nodiscard]] AppComponents Components(CalendarPage& calendar_page);
 
   // Idempotent: it dissolves the wiring while both ends are still alive.

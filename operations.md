@@ -92,7 +92,7 @@ Take `--dump-png` for a clean high-DPI export of the drawing itself, `--dump-win
 **Steering:**
 
 - `--dump-png-dpi=<dpi>` — the export DPI for `--dump-png`; the project's PNG export resolution when unset. Used for high-resolution README renderings, for instance.
-- `--exit-after-ms=<ms>` — closes the main window after N ms by itself.
+- `--exit-after-ms=<ms>` — closes the main window after N ms by itself, without a question about unsaved changes. A dialogue still open gets cancelled.
 - `--select-tab=<label>` — preselects a notebook tab by label at start (case-insensitive), for screenshotting a particular tab.
 - `--debug-log` — switches on OpenGL and runtime debug logging. It also lets Qt's own `qDebug`/`qInfo` messages through; without it they stay silent, while a `qWarning` and anything above always reaches stderr, with its logging category in front. The message handler sits in `src/application/decade_app.cpp`.
 - `--debug-hover-bar=<index>` — highlights the bar of the date entry with the given index (from 0, one below the table's Number) at start as though it were hovered, every piece of it, to screenshot or debug the hover path without a live cursor.
@@ -144,7 +144,7 @@ One step per line, words split at blanks, a double-quoted word may hold blanks, 
 - `menu <menu> <entry>` — opens a menu of the menu bar and clicks the entry; an ellipsis and the mnemonic `&` do not count.
 - `file-dialog <path>` — types the path into the open file dialogue and confirms. For a file that exists, `click Yes` has to follow and answer whether to replace it.
 - `wait <ms>` — holds the next step back.
-- `quit` — closes the window.
+- `quit` — closes the window without a question about unsaved changes. A dialogue still open gets cancelled. `menu File Exit` asks as it asks a person; `click Save`, `click Discard` or `click Cancel` answers.
 
 A step that opens a modal dialogue (File → Save As) returns only once the dialogue closes, which is why the runner arms the next step before it runs the current one; that step fills the dialogue in from inside its event loop — `file-dialog <path>` follows `menu File "Save As"`. A script run switches native dialogues off (`Qt::AA_DontUseNativeDialogs`): a native one lives outside the application, a portal under Wayland, where no step reaches its fields.
 
