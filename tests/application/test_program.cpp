@@ -83,10 +83,12 @@ class ProgramOnDisplayTest : public ProgramTest {
     SetEnvironment("DISPLAY", ":" + display_.readLine().trimmed());
     SetEnvironment("QT_QPA_PLATFORM", "xcb");
     SetEnvironment("LIBGL_ALWAYS_SOFTWARE", "1");
-    // The GL drivers hold memory on exit, which the sanitizer gate would take
-    // for a leak of ours.
+    // Two checks of the sanitizer gate stop at foreign code: the GL drivers
+    // hold memory on exit, and libxkbcommon hands strndup a length instead of a
+    // terminated string.
     SetEnvironment("ASAN_OPTIONS",
-                   qEnvironmentVariable("ASAN_OPTIONS") + ":detect_leaks=0");
+                   qEnvironmentVariable("ASAN_OPTIONS") +
+                       ":detect_leaks=0:strict_string_checks=0");
   }
 
   void TearDown() override {
