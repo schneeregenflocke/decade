@@ -1,26 +1,30 @@
 #include "window_screenshot.hpp"
 
+#include <QtCore/QIODevice>
 #include <QtCore/QPoint>
 #include <QtCore/QRect>
+#include <QtCore/QSaveFile>
 #include <QtCore/QString>
 #include <QtCore/Qt>
 #include <QtGui/QImage>
 #include <QtGui/QPainter>
 #include <QtGui/QPixmap>
 #include <QtWidgets/QWidget>
+#include <optional>
 #include <string>
 
 namespace window_screenshot {
 
-bool SaveWindowPng(QWidget& window, const Overlay& overlay,
-                   const std::string& file_path) {
+std::optional<std::string> SaveWindowPng(QWidget& window,
+                                         const Overlay& overlay,
+                                         const std::string& file_path) {
   if (window.width() <= 0 || window.height() <= 0) {
-    return false;
+    return "The window has no size.";
   }
 
   const QPixmap grabbed = window.grab();
   if (grabbed.isNull()) {
-    return false;
+    return "The window did not render.";
   }
 
   // The capture gets flattened onto an opaque ground instead of being saved as
@@ -48,6 +52,12 @@ bool SaveWindowPng(QWidget& window, const Overlay& overlay,
     painter.drawImage(QRect(overlay.origin, overlay.size), overlay.image);
   }
 
-  return canvas.save(QString::fromStdString(file_path), "PNG");
+  QSaveFile file(QString::fromStdString(file_path));
+  if (!file.open(QIODevice::WriteOnly) || !canvas.save(&file, "PNG") ||
+      !file.commit()) {
+    return "Cannot write " + file_path + ": " +
+           file.errorString().toStdString();
+  }
+  return std::nullopt;
 }
 }  // namespace window_screenshot

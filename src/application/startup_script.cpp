@@ -168,8 +168,8 @@ void StartupScript::WriteRequestedImages(MainWindow& window) {
       if (decade_debug::LogEnabled()) {
         std::cout << "--dump-window-png: writing " << path << '\n';
       }
-      if (!window.SaveScreenshot(path)) {
-        Fail("--dump-window-png: failed to write " + path);
+      if (const auto error = window.SaveScreenshot(path)) {
+        Fail("--dump-window-png: " + *error);
       }
     });
   }

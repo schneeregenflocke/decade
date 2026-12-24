@@ -11,6 +11,7 @@
 #include <QtWidgets/QWidget>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 
 #include "../application/app_config.hpp"
@@ -98,7 +99,8 @@ class MainWindow : public QMainWindow {
 
   // Writes the whole window as a PNG: the widget capture plus the mounted-in GL
   // content, which the widget capture does not draw.
-  [[nodiscard]] bool SaveScreenshot(const std::string& file_path);
+  [[nodiscard]] std::optional<std::string> SaveScreenshot(
+      const std::string& file_path);
 
  signals:
   void FileCommandRequested(FileCommand command);

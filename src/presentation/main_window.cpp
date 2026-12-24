@@ -14,6 +14,7 @@
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QWidget>
 #include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -124,7 +125,8 @@ void MainWindow::CloseAfter(int milliseconds) {
   QTimer::singleShot(milliseconds, this, [this] { CloseUnasked(); });
 }
 
-bool MainWindow::SaveScreenshot(const std::string& file_path) {
+std::optional<std::string> MainWindow::SaveScreenshot(
+    const std::string& file_path) {
   const window_screenshot::Overlay overlay{
       .image = gl_canvas_->CaptureImage(),
       .origin = gl_canvas_->mapTo(this, QPoint(0, 0)),

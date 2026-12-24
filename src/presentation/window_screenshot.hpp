@@ -4,6 +4,7 @@
 #include <QtCore/QPoint>
 #include <QtCore/QSize>
 #include <QtGui/QImage>
+#include <optional>
 #include <string>
 
 class QWidget;
@@ -20,12 +21,13 @@ struct Overlay {
 };
 
 // Renders the widget tree of a window into a pixmap, mounts the overlay onto it
-// and writes the whole as a PNG. It reports success.
+// and writes the whole as a PNG. The return: empty on success, otherwise
+// display-ready, why there is no image.
 //
 // QWidget::grab() renders the widgets rather than reading the screen, so this
 // needs no X11 and works under Wayland too.
-[[nodiscard]] bool SaveWindowPng(QWidget& window, const Overlay& overlay,
-                                 const std::string& file_path);
+[[nodiscard]] std::optional<std::string> SaveWindowPng(
+    QWidget& window, const Overlay& overlay, const std::string& file_path);
 
 }  // namespace window_screenshot
 

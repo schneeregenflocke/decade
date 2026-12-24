@@ -3,10 +3,12 @@
 #include <QtCore/QObject>
 #include <QtTest/QTest>
 #include <algorithm>
+#include <cerrno>
 #include <cstddef>
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include "application/png_write_job.hpp"
@@ -72,12 +74,14 @@ TEST(PngWriteJobTest, RunsUntilItFinishes) {
 }
 
 TEST(PngWriteJobTest, ReportsAFileItCannotWrite) {
-  PngWriteJob job(TempPngPath("missing-directory/a.png"), BlankImage(4, 4));
+  const std::string file = TempPngPath("missing-directory/a.png");
+  PngWriteJob job(file, BlankImage(4, 4));
   JobLog log(job);
 
   ASSERT_TRUE(QTest::qWaitFor([&log] { return log.finished; }, kWaitMs));
 
-  EXPECT_NE(log.result, std::nullopt);
+  EXPECT_EQ(log.result, "Cannot write " + file + ": " +
+                            std::generic_category().message(ENOENT));
 }
 
 // Closing the window mid-export stops the writer rather than waiting for it,
