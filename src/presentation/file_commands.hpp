@@ -5,6 +5,8 @@
 #include <QtCore/QString>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
+#include <expected>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -12,6 +14,7 @@
 #include "../application/png_write_job.hpp"
 #include "../application/project_document.hpp"
 #include "../application/unsaved_changes.hpp"
+#include "../domain/png_export_config.hpp"
 #include "graphics/render_to_png.hpp"
 #include "main_window.hpp"
 
@@ -20,7 +23,13 @@
 // the reason this sits in presentation — nothing gets computed here.
 class FileCommands {
  public:
-  FileCommands(MainWindow& window, application::ProjectDocument& document);
+  // Renders the page alone, without what the screen shows on top. The error,
+  // display-ready: why there is no image.
+  using PageRenderer = std::function<std::expected<RgbaImage, std::string>(
+      const PngExportConfig& config)>;
+
+  FileCommands(MainWindow& window, application::ProjectDocument& document,
+               PageRenderer render_page);
 
   void Execute(FileCommand command);
 
@@ -103,6 +112,7 @@ class FileCommands {
 
   MainWindow& window_;
   application::ProjectDocument& document_;
+  PageRenderer render_page_;
   std::unique_ptr<PngWriteJob> png_write_job_;
 };
 

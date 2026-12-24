@@ -154,6 +154,11 @@ void CalendarPage::ReceiveSelectedNodes(const std::vector<std::string>& paths) {
   render_surface_.Repaint();
 }
 
+void CalendarPage::SetHighlightsVisible(bool visible) {
+  render_surface_.MakeGraphicsCurrent();
+  scene_composer_.SetHighlightsVisible(visible);
+}
+
 void CalendarPage::ReceiveTextEdit(
     const std::optional<TextEditView>& text_edit) {
   scene_composer_.SetTextEdit(text_edit);

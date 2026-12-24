@@ -174,6 +174,10 @@ void CalendarSceneComposer::SetSelectedNodes(
   highlighter_.SetSelectedNodes(paths);
 }
 
+void CalendarSceneComposer::SetHighlightsVisible(bool visible) {
+  highlighter_.SetVisible(visible);
+}
+
 void CalendarSceneComposer::SetTextEdit(
     const std::optional<TextEditView>& text_edit) {
   text_edit_ = text_edit;

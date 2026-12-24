@@ -2,11 +2,13 @@
 #define APP_COMPOSITION_HPP
 
 #include <QtCore/QObject>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <string>
 
 #include "../domain/date_format.hpp"
+#include "../domain/png_export_config.hpp"
 #include "../infrastructure/font_lookup.hpp"
 #include "../presentation/file_commands.hpp"
 #include "../presentation/main_window.hpp"
@@ -15,6 +17,7 @@
 #include "calendar/interaction_controller.hpp"
 #include "calendar/title_text_editor.hpp"
 #include "event_bus.hpp"
+#include "graphics/render_to_png.hpp"
 #include "project_document.hpp"
 #include "runtime_options.hpp"
 #include "startup_script.hpp"
@@ -52,6 +55,12 @@ class AppComposition {
   // reported rather than retried. Whatever came into being before the throw
   // gets dissolved first, so no half-built page survives.
   void OnGraphicsReady();
+
+  // For the export: the image a person saves shows neither what is selected nor
+  // what the pointer last touched. The image dumps keep both, as a debugging
+  // aid.
+  [[nodiscard]] std::expected<RgbaImage, std::string> RenderPageAlone(
+      const PngExportConfig& config);
 
   // Without a context the ready path never runs: no wiring, no initial values.
   // An operable window in that state crashes on the first click — hence report

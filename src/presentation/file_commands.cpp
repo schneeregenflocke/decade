@@ -33,8 +33,11 @@ QStringList PatternsOf(const QString& filter) {
 }  // namespace
 
 FileCommands::FileCommands(MainWindow& window,
-                           application::ProjectDocument& document)
-    : window_(window), document_(document) {}
+                           application::ProjectDocument& document,
+                           PageRenderer render_page)
+    : window_(window),
+      document_(document),
+      render_page_(std::move(render_page)) {}
 
 void FileCommands::Execute(FileCommand command) {
   switch (command) {
@@ -174,7 +177,7 @@ void FileCommands::ExportPng() {
              !ConfirmOverwrite(title, QString::fromStdString(file_path))) {
     return;
   }
-  auto image = window_.Canvas().RenderPng(config.Dpi(), config.MsaaSamples());
+  auto image = render_page_(config);
   PngExportPanel& panel = window_.PngExport();
   if (!image) {
     Report(title, image.error());

@@ -76,6 +76,8 @@ class CalendarSceneComposer {
 
   void SetSelectedNodes(const std::vector<std::string>& paths);
 
+  void SetHighlightsVisible(bool visible);
+
   // The state of the running text edit; the next Build() draws text, cursor and
   // selection out of it.
   void SetTextEdit(const std::optional<TextEditView>& text_edit);

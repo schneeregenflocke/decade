@@ -32,7 +32,7 @@ void SceneHighlighter::Refresh(
     std::vector<std::shared_ptr<SceneNode>> entry_nodes) {
   entry_nodes_ = std::move(entry_nodes);
   if (hovered_.has_value()) {
-    ApplyHover(*hovered_, /*highlighted=*/true);
+    ApplyHover(*hovered_, visible_);
   }
   ApplySelectionOverlay();
 }
@@ -46,7 +46,7 @@ void SceneHighlighter::SetHovered(const std::optional<PickId>& hovered) {
   }
   hovered_ = hovered;
   if (hovered_.has_value()) {
-    ApplyHover(*hovered_, /*highlighted=*/true);
+    ApplyHover(*hovered_, visible_);
   }
 }
 
@@ -82,6 +82,14 @@ void SceneHighlighter::SetSelectedNodes(const std::vector<std::string>& paths) {
   ApplySelectionOverlay();
 }
 
+void SceneHighlighter::SetVisible(bool visible) {
+  visible_ = visible;
+  if (hovered_.has_value()) {
+    ApplyHover(*hovered_, visible_);
+  }
+  ApplySelectionOverlay();
+}
+
 void SceneHighlighter::ApplySelectionOverlay() {
   std::vector<RectF> boxes;
   for (const std::string& path : selected_paths_) {
@@ -90,7 +98,7 @@ void SceneHighlighter::ApplySelectionOverlay() {
     }
   }
   BoxesShape& shape = overlay_node_.Shape();
-  if (boxes.empty()) {
+  if (boxes.empty() || !visible_) {
     shape.Hide();
     return;
   }

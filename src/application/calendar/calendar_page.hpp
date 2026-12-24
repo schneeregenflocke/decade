@@ -74,6 +74,11 @@ class CalendarPage {
   // node within the scene graph.
   void ReceiveSelectedNodes(const std::vector<std::string>& paths);
 
+  // Hover and selection belong to the screen. Whoever wants the page alone
+  // takes them off for the time of a render; what is hovered and selected
+  // stays.
+  void SetHighlightsVisible(bool visible);
+
   // Draws the running text edit. The text changes the geometry, so a rebuild is
   // needed — but no new scene snapshot: the user's tree does not change while
   // typing, and rebuilding it per keystroke would disturb the selection in the

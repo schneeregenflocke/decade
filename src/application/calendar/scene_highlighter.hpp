@@ -56,6 +56,10 @@ class SceneHighlighter {
   // that resolves to nothing covers nothing.
   void SetSelectedNodes(const std::vector<std::string>& paths);
 
+  // Takes both highlights off the scene or puts them back on, whatever is
+  // hovered and selected. They start out visible.
+  void SetVisible(bool visible);
+
  private:
   // A node the scene holds, with the world transform of its parent.
   struct PlacedNode {
@@ -102,6 +106,7 @@ class SceneHighlighter {
   // Paths of the selected nodes ("root/.../name"); they persist across
   // rebuilds so the overlay is re-applied to the fresh geometry.
   std::vector<std::string> selected_paths_;
+  bool visible_{true};
 };
 
 #endif  // SCENE_HIGHLIGHTER_HPP

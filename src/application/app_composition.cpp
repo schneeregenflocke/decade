@@ -8,6 +8,7 @@
 #include <QtWidgets/QMessageBox>
 #include <cstdlib>
 #include <exception>
+#include <expected>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -15,6 +16,7 @@
 
 #include "../domain/date_format.hpp"
 #include "../domain/font_config.hpp"
+#include "../domain/png_export_config.hpp"
 #include "../infrastructure/font_lookup.hpp"
 #include "../presentation/file_commands.hpp"
 #include "../presentation/font_panel.hpp"
@@ -25,6 +27,7 @@
 #include "app_config.hpp"
 #include "calendar/calendar_page.hpp"
 #include "event_bus.hpp"
+#include "graphics/render_to_png.hpp"
 #include "project_document.hpp"
 #include "runtime_options.hpp"
 #include "startup_script.hpp"
@@ -57,7 +60,10 @@ AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
       // root does — the same hand that owns everything else here.
       window_(std::make_unique<MainWindow>(nullptr, DefaultMainWindowConfig(),
                                            locale_date_formatter)) {
-  file_commands_.emplace(*window_, document_);
+  file_commands_.emplace(*window_, document_,
+                         [this](const PngExportConfig& config) {
+                           return RenderPageAlone(config);
+                         });
   // The commands go once the graphics are released, while the window can still
   // raise a menu action — hence the check rather than a captured address.
   QObject::connect(window_.get(), &MainWindow::FileCommandRequested,
@@ -106,6 +112,17 @@ void AppComposition::OnGraphicsReady() {
     calendar_page_.reset();
     OnGraphicsFailed(std::string("scene setup failed: ") + error.what());
   }
+}
+
+std::expected<RgbaImage, std::string> AppComposition::RenderPageAlone(
+    const PngExportConfig& config) {
+  if (!calendar_page_.has_value()) {
+    return std::unexpected("There is no page to render yet.");
+  }
+  calendar_page_->SetHighlightsVisible(false);
+  auto image = window_->Canvas().RenderPng(config.Dpi(), config.MsaaSamples());
+  calendar_page_->SetHighlightsVisible(true);
+  return image;
 }
 
 void AppComposition::OnGraphicsFailed(const std::string& message) {
