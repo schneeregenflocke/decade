@@ -37,7 +37,8 @@ TEST(CalendarSpanTest, SetYearsNormalizesReversedYears) {
 TEST(CalendarSpanTest, SetYearsStaysValidAtMaxYear) {
   CalendarSpan span;
   span.SetYears({.first_year = Date::kMaxYear, .last_year = Date::kMaxYear});
-  EXPECT_GE(span.YearCount(), 1U);
+  EXPECT_EQ(span.YearCount(), 1U);
+  EXPECT_EQ(span.LastYear(), Date::kMaxYear);
 }
 
 TEST(CalendarSpanTest, ShowsYearRespectsBounds) {

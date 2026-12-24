@@ -6,7 +6,8 @@
 #include "detail/icu_date_backend.hpp"
 
 Date Date::FromYmd(int year, int month, int day) {
-  if (year < kMinYear || year > kMaxYear) {
+  const bool ends_the_range = year == kMaxYear + 1 && month == 1 && day == 1;
+  if (year < kMinYear || (year > kMaxYear && !ends_the_range)) {
     return {};
   }
   const domain::detail::Ymd ymd{.year = year, .month = month, .day = day};

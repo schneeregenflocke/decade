@@ -16,14 +16,11 @@ CalendarSpan::CalendarSpan()
             Date::FromYmd(kDefaultEndYear, 1, 1)) {}
 
 void CalendarSpan::SetYears(YearSpan years) {
-  // It never produces a null span: the half-open end Jan 1 (last + 1) needs a
-  // representable year — the last selectable calendar year is therefore
-  // kMaxYear - 1, and a last year before the first year gets raised to the
-  // first year (a span of exactly one year).
+  // It never produces a null span: a last year before the first year gets
+  // raised to the first year (a span of exactly one year).
   const int first_year =
-      std::clamp(years.first_year, Date::kMinYear, Date::kMaxYear - 1);
-  const int last_year =
-      std::clamp(years.last_year, first_year, Date::kMaxYear - 1);
+      std::clamp(years.first_year, Date::kMinYear, Date::kMaxYear);
+  const int last_year = std::clamp(years.last_year, first_year, Date::kMaxYear);
 
   span_ = DatePeriod(Date::FromYmd(first_year, 1, 1),
                      Date::FromYmd(last_year + 1, 1, 1));

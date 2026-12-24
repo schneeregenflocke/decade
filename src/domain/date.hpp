@@ -29,14 +29,16 @@ enum class Weekday : std::uint8_t {
 class Date {
  public:
   // Supported year range (kept from the previous Boost.DateTime backend so
-  // existing projects and GUI limits keep their bounds).
+  // existing projects and GUI limits keep their bounds). The one valid date
+  // beyond it is January 1st of kMaxYear + 1: the exclusive end of a period
+  // whose last day is the last supported one.
   static constexpr int kMinYear = 1400;
   static constexpr int kMaxYear = 9999;
 
   Date() = default;  // invalid
 
-  // Returns an invalid Date if the triple is no real calendar date or the
-  // year lies outside [kMinYear, kMaxYear].
+  // Returns an invalid Date if the triple is no real calendar date or lies
+  // outside the supported range.
   [[nodiscard]] static Date FromYmd(int year, int month, int day);
 
   [[nodiscard]] bool IsValid() const;

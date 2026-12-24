@@ -81,3 +81,15 @@ TEST(PeriodFromInclusiveDatesTest, UnusableInputYieldsNullPeriod) {
       PeriodFromInclusiveDates(Date(), Date::FromYmd(2030, 6, 10)).IsNull());
   EXPECT_TRUE(PeriodFromInclusiveDates(Date(), Date()).IsNull());
 }
+
+TEST(PeriodFromInclusiveDatesTest, AnEntryCanEndOnTheLastSupportedDay) {
+  const Date last = Date::FromYmd(Date::kMaxYear, 12, 31);
+
+  EXPECT_EQ(PeriodFromInclusiveDates(last, Date()).LengthDays(), 1);
+  const DatePeriod open =
+      PeriodFromInclusiveDates(Date::FromYmd(2030, 1, 1), last);
+  EXPECT_FALSE(open.IsNull());
+  EXPECT_EQ(open.Last(), last);
+  // The exclusive end itself is no day an entry can hold.
+  EXPECT_TRUE(PeriodFromInclusiveDates(last.AddDays(1), Date()).IsNull());
+}

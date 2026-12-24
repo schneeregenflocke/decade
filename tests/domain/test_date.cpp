@@ -72,8 +72,15 @@ TEST(DateTest, AddDaysOnInvalidStaysInvalid) {
   EXPECT_FALSE(Date().AddDays(1).IsValid());
 }
 
-TEST(DateTest, AddDaysBeyondSupportedRangeIsInvalid) {
-  EXPECT_FALSE(Date::FromYmd(Date::kMaxYear, 12, 31).AddDays(1).IsValid());
+TEST(DateTest, TheDayAfterTheSupportedRangeOnlyEndsAPeriod) {
+  const Date last = Date::FromYmd(Date::kMaxYear, 12, 31);
+  const Date end = last.AddDays(1);
+
+  EXPECT_TRUE(end.IsValid());
+  EXPECT_EQ(end.AddDays(-1), last);
+  EXPECT_EQ(Date::DaysBetween(last, end), 1);
+  EXPECT_FALSE(end.AddDays(1).IsValid());
+  EXPECT_FALSE(last.AddMonths(1).IsValid());
 }
 
 TEST(DateTest, AddMonthsPinsDayOfMonth) {
