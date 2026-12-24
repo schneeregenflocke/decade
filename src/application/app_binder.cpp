@@ -362,6 +362,7 @@ void SendInitialValues(EventBus& bus, const AppComponents& components) {
   components.title_setup_panel.SendDefaultValues();
   components.calendar_configuration_store.SendCalendarConfig();
   components.png_export_config_store.SendPngExportConfig();
+  components.project_document.MarkAsSaved();
 }
 
 }  // namespace app_binder

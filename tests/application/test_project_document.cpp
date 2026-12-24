@@ -2,6 +2,7 @@
 
 #include <QtCore/QObject>
 #include <fstream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -9,6 +10,8 @@
 #include "application/project_document.hpp"
 #include "domain/csv_import_options.hpp"
 #include "domain/date_format.hpp"
+#include "domain/page_setup_config.hpp"
+#include "domain/title_config.hpp"
 
 namespace {
 
@@ -312,4 +315,112 @@ TEST(ProjectDocumentTest, CsvImportNamesTheRowsItLeftOut) {
   EXPECT_EQ(*many,
             "Rows without a valid period were left out: "
             "2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 2 more");
+}
+
+namespace {
+
+class UnsavedChangesTest : public testing::Test {
+ protected:
+  UnsavedChangesTest() {
+    PageSetupConfig page_setup;
+    page_setup.SetSize({297.0F, 210.0F});
+    document_.PageSetup().ReceivePageSetup(page_setup);
+    document_.DateCategories().SendDefaultValues();
+    document_.MarkAsSaved();
+  }
+
+  void SetTitle(const std::string& text) {
+    TitleConfig title = document_.TitleConfiguration().Get();
+    title.SetTitleText(text);
+    document_.TitleConfiguration().ReceiveTitleConfig(title);
+  }
+
+  application::ProjectDocument& document() { return document_; }
+
+ private:
+  EventBus bus_;
+  LocaleDateFormatter formatter_{"de_CH"};
+  application::ProjectDocument document_{bus_, formatter_};
+};
+
+}  // namespace
+
+TEST(ProjectDocumentTest, AFreshDocumentHasNothingToLose) {
+  EventBus bus;
+  LocaleDateFormatter formatter("de_CH");
+  const application::ProjectDocument document(bus, formatter);
+
+  EXPECT_FALSE(document.HasUnsavedChanges());
+}
+
+TEST_F(UnsavedChangesTest, AnEditIsOneUntilItIsTakenBack) {
+  SetTitle("One");
+  document().MarkAsSaved();
+
+  SetTitle("Two");
+  EXPECT_TRUE(document().HasUnsavedChanges());
+
+  SetTitle("One");
+  EXPECT_FALSE(document().HasUnsavedChanges());
+}
+
+TEST_F(UnsavedChangesTest, SavingEndsThem) {
+  SetTitle("Edited");
+
+  ASSERT_EQ(document().SaveProject(TempFilePath("decade_unsaved.json")),
+            std::nullopt);
+
+  EXPECT_FALSE(document().HasUnsavedChanges());
+}
+
+TEST_F(UnsavedChangesTest, AFailedSaveKeepsThem) {
+  SetTitle("Edited");
+
+  ASSERT_TRUE(
+      document().SaveProject("/nonexistent-dir/decade.json").has_value());
+
+  EXPECT_TRUE(document().HasUnsavedChanges());
+}
+
+TEST_F(UnsavedChangesTest, LoadingEndsThem) {
+  const std::string path = TempFilePath("decade_unsaved_load.json");
+  ASSERT_TRUE(document()
+                  .ImportCsv(WriteOneEntryCsv("decade_unsaved_load.csv"))
+                  .has_value());
+  ASSERT_EQ(document().SaveProject(path), std::nullopt);
+  SetTitle("Edited");
+
+  ASSERT_EQ(document().LoadProject(path), std::nullopt);
+
+  EXPECT_FALSE(document().HasUnsavedChanges());
+}
+
+// The stores fill in what an older file does not know.
+TEST_F(UnsavedChangesTest, ALoadedFileWithMissingFieldsHasNone) {
+  const std::string path = TempFilePath("decade_unsaved_sparse.json");
+  std::ofstream(path) << R"({"format_version": 1, "page_setup":
+                             {"size": [297, 210]}, "date_entries":
+                             [{"interval_begin": "2019-03-01",
+                              "interval_end": "2021-04-01"}]})";
+
+  ASSERT_EQ(document().LoadProject(path), std::nullopt);
+
+  EXPECT_FALSE(document().HasUnsavedChanges());
+}
+
+TEST_F(UnsavedChangesTest, AFailedLoadKeepsThem) {
+  SetTitle("Edited");
+
+  ASSERT_TRUE(document()
+                  .LoadProject(TempFilePath("decade_no_such_file.json"))
+                  .has_value());
+
+  EXPECT_TRUE(document().HasUnsavedChanges());
+}
+
+TEST_F(UnsavedChangesTest, AnImportedCsvFileIsOne) {
+  ASSERT_TRUE(
+      document().ImportCsv(WriteOneEntryCsv("decade_unsaved.csv")).has_value());
+
+  EXPECT_TRUE(document().HasUnsavedChanges());
 }

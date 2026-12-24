@@ -61,6 +61,7 @@ ProjectDocument::ProjectDocument(EventBus& bus,
       calendar_configuration_store_(bus.calendar_config),
       png_export_config_store_(bus.png_export_config) {
   ConnectStores(bus);
+  MarkAsSaved();
 }
 
 std::optional<std::string> ProjectDocument::LoadProject(std::string file_path) {
@@ -72,6 +73,9 @@ std::optional<std::string> ProjectDocument::LoadProject(std::string file_path) {
     return content.error();
   }
   Adopt(*content);
+  // From the stores rather than from the file: an older file lacks fields, and
+  // the years follow the entries.
+  MarkAsSaved();
   SetFilePath(std::move(file_path));
   return std::nullopt;
 }
@@ -80,6 +84,7 @@ std::optional<std::string> ProjectDocument::SaveProject(std::string file_path) {
   if (auto error = persistence::WriteProject(file_path, Content())) {
     return error;
   }
+  MarkAsSaved();
   SetFilePath(std::move(file_path));
   return std::nullopt;
 }
@@ -118,6 +123,12 @@ std::optional<std::string> ProjectDocument::ExportCsv(
   return persistence::WriteDateEntriesToCsv(
       file_path, date_entry_store_.Get().Items(), locale_date_formatter_);
 }
+
+bool ProjectDocument::HasUnsavedChanges() const {
+  return Content() != saved_content_;
+}
+
+void ProjectDocument::MarkAsSaved() { saved_content_ = Content(); }
 
 bool ProjectDocument::HasFilePath() const { return !file_path_.empty(); }
 

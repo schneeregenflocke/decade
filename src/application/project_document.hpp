@@ -55,6 +55,16 @@ class ProjectDocument {
   [[nodiscard]] std::optional<std::string> ExportCsv(
       const std::string& file_path) const;
 
+  // Whether anything would get lost with the document: it compares with the
+  // state of the last load or save, so a value typed back is no change. An
+  // imported CSV file counts as one, because no project file holds it yet.
+  [[nodiscard]] bool HasUnsavedChanges() const;
+
+  // Takes the document as it stands for the state to compare with. Loading and
+  // saving do so by themselves; a new project calls it once it holds its
+  // initial values.
+  void MarkAsSaved();
+
   [[nodiscard]] bool HasFilePath() const;
   [[nodiscard]] const std::string& FilePath() const;
 
@@ -84,6 +94,7 @@ class ProjectDocument {
   domain::FilePathTopic& file_path_topic_;
   domain::StateBurstTopic& state_burst_topic_;
   std::string file_path_;
+  ProjectContent saved_content_;
   CsvImportOptions csv_import_options_;
 
   DateCategoryStore date_categories_store_;
