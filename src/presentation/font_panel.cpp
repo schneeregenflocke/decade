@@ -7,9 +7,10 @@
 #include <QtGui/QFont>
 #include <QtGui/QFontInfo>
 #include <QtWidgets/QFontDialog>
-#include <QtWidgets/QHBoxLayout>
+#include <QtWidgets/QLabel>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QPushButton>
+#include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWidget>
 #include <string>
 #include <utility>
@@ -72,11 +73,15 @@ FontPanel::FontPanel(QWidget* parent) : QWidget(parent) {
   constexpr int kBorderPx = 5;
 
   font_button_ = MakeOwned<QPushButton>(this);
-  auto* horizontal_layout = MakeOwned<QHBoxLayout>();
-  horizontal_layout->setContentsMargins(kBorderPx, kBorderPx, kBorderPx,
-                                        kBorderPx);
-  horizontal_layout->addWidget(font_button_);
-  setLayout(horizontal_layout);
+  drawn_family_note_ = MakeOwned<QLabel>(this);
+  drawn_family_note_->setWordWrap(true);
+  drawn_family_note_->hide();
+  auto* vertical_layout = MakeOwned<QVBoxLayout>();
+  vertical_layout->setContentsMargins(kBorderPx, kBorderPx, kBorderPx,
+                                      kBorderPx);
+  vertical_layout->addWidget(font_button_);
+  vertical_layout->addWidget(drawn_family_note_);
+  setLayout(vertical_layout);
 
   RefreshButtonLabel();
   connect(font_button_.data(), &QPushButton::clicked, this,
@@ -90,6 +95,7 @@ void FontPanel::SetDrawnFamilySource(DrawnFamilySource drawn_family_source) {
 void FontPanel::ReceiveFontConfig(const FontConfig& font_config) {
   font_config_ = font_config;
   RefreshButtonLabel();
+  RefreshDrawnFamilyNote();
 }
 
 void FontPanel::ChooseFont() {
@@ -118,4 +124,19 @@ void FontPanel::RefreshButtonLabel() {
   font_button_->setText(QString("%1 %2")
                             .arg(QString::fromStdString(name))
                             .arg(font_config_.SizePoints()));
+}
+
+void FontPanel::RefreshDrawnFamilyNote() {
+  QString note;
+  if (drawn_family_source_) {
+    const auto family = drawn_family_source_(font_config_);
+    if (!family) {
+      note = QString::fromStdString(family.error());
+    } else if (*family != font_config_.Family()) {
+      note = QString("The calendar draws with %1.")
+                 .arg(QString::fromStdString(*family));
+    }
+  }
+  drawn_family_note_->setText(note);
+  drawn_family_note_->setVisible(!note.isEmpty());
 }

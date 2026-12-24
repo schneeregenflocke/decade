@@ -2,6 +2,7 @@
 
 #include <QtCore/QObject>
 #include <QtGui/QFont>
+#include <QtWidgets/QLabel>
 #include <QtWidgets/QPushButton>
 
 #include "domain/font_config.hpp"
@@ -45,4 +46,20 @@ TEST(FontPanelTest, TheButtonShowsAReceivedFontQuietly) {
   const auto* button = panel.findChild<QPushButton*>();
   ASSERT_NE(button, nullptr);
   EXPECT_EQ(button->text(), "Nimbus Roman Bold Italic 12.5");
+}
+
+TEST(FontPanelTest, ANoteNamesTheFontDrawnInsteadOfAMissingOne) {
+  FontPanel panel(nullptr);
+  const auto* note = panel.findChild<QLabel*>();
+  ASSERT_NE(note, nullptr);
+
+  panel.SetDrawnFamilySource([](const FontConfig&) { return "Nimbus Sans"; });
+  panel.ReceiveFontConfig(BoldItalic());
+  EXPECT_FALSE(note->isHidden());
+  EXPECT_EQ(note->text(), "The calendar draws with Nimbus Sans.");
+
+  panel.SetDrawnFamilySource(
+      [](const FontConfig& font_config) { return font_config.Family(); });
+  panel.ReceiveFontConfig(BoldItalic());
+  EXPECT_TRUE(note->isHidden());
 }

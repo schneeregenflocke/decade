@@ -3,6 +3,7 @@
 
 #include <QtCore/QPointer>
 #include <QtGui/QFont>
+#include <QtWidgets/QLabel>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QWidget>
 #include <expected>
@@ -44,8 +45,13 @@ class FontPanel : public QWidget {
 
   void RefreshButtonLabel();
 
+  // Names the family the calendar draws with when it is another one: a project
+  // may ask for a font this machine does not have.
+  void RefreshDrawnFamilyNote();
+
   DrawnFamilySource drawn_family_source_;
   QPointer<QPushButton> font_button_;
+  QPointer<QLabel> drawn_family_note_;
   FontConfig font_config_;
 };
 #endif  // FONT_PANEL_HPP
