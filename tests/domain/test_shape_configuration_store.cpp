@@ -1,10 +1,15 @@
 #include <gtest/gtest.h>
 
 #include <QtCore/QObject>
+#include <cstddef>
+#include <functional>
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 #include <string>
+#include <vector>
 
+#include "domain/date_category.hpp"
+#include "domain/date_category_store.hpp"
 #include "domain/shape_configuration.hpp"
 #include "domain/shape_configuration_store.hpp"
 #include "domain/state_topics.hpp"
@@ -205,4 +210,78 @@ TEST(ShapeConfigurationTest, SetColorKeepsEachOpacity) {
 
   EXPECT_EQ(shape.OutlineColorDisabled(), (glm::vec4{0.2F, 0.4F, 0.6F, 0.8F}));
   EXPECT_EQ(shape.FillColorDisabled(), (glm::vec4{0.2F, 0.4F, 0.6F, 0.3F}));
+}
+
+class ShapesOfCategories {
+ public:
+  ShapesOfCategories() {
+    QObject::connect(&categories_topic_,
+                     &domain::DateCategoriesTopic::Published,
+                     [this](const std::vector<DateCategory>& categories) {
+                       shapes_.ReceiveDateCategories(categories);
+                     });
+    categories_.ReceiveDateCategories(
+        {DateCategory("Default"), DateCategory("Red"), DateCategory("Blue")});
+    ShapeConfigSet set = shapes_.Get();
+    set.SetCategoryColor(1, kRed);
+    set.SetCategoryColor(2, kBlue);
+    shapes_.ReceiveShapeConfigSet(set);
+  }
+
+  void Edit(const std::function<void(std::vector<DateCategory>&)>& edit) {
+    std::vector<DateCategory> categories = categories_.Get().Items();
+    edit(categories);
+    categories_.ReceiveDateCategories(categories);
+  }
+
+  [[nodiscard]] glm::vec3 Color(std::size_t category) const {
+    return shapes_.Get().GetDynamicConfiguration(category).FillColorDisabled();
+  }
+
+  ShapeConfigurationStore& Shapes() { return shapes_; }
+
+  static constexpr glm::vec3 kRed{1.0F, 0.0F, 0.0F};
+  static constexpr glm::vec3 kBlue{0.0F, 0.0F, 1.0F};
+
+ private:
+  domain::DateCategoriesTopic categories_topic_;
+  domain::ShapeConfigSetTopic shapes_topic_;
+  DateCategoryStore categories_{categories_topic_};
+  ShapeConfigurationStore shapes_{shapes_topic_};
+};
+
+TEST(ShapeConfigurationStoreTest, ACategoryKeepsItsColourWhenAnotherOneGoes) {
+  ShapesOfCategories project;
+
+  project.Edit(
+      [](auto& categories) { categories.erase(categories.begin() + 1); });
+
+  EXPECT_EQ(project.Color(1), ShapesOfCategories::kBlue);
+  EXPECT_EQ(project.Shapes().Get().GetDynamicConfiguration(1).Key(),
+            "category_1");
+  EXPECT_EQ(project.Shapes().Get().CategoryConfigurations().size(), 2U);
+}
+
+TEST(ShapeConfigurationStoreTest, AnInsertedCategoryStartsInTheDefaultColour) {
+  ShapesOfCategories project;
+  const glm::vec3 default_color = project.Color(0);
+
+  project.Edit([](auto& categories) {
+    categories.insert(categories.begin() + 2, DateCategory("New"));
+  });
+
+  EXPECT_EQ(project.Color(1), ShapesOfCategories::kRed);
+  EXPECT_EQ(project.Color(2), default_color);
+  EXPECT_EQ(project.Color(3), ShapesOfCategories::kBlue);
+  EXPECT_EQ(project.Shapes().Get().GetDynamicConfiguration(3).Key(),
+            "category_3");
+}
+
+TEST(ShapeConfigurationStoreTest, ASetWithoutCategoriesGetsTheMissingOnes) {
+  ShapesOfCategories project;
+
+  project.Shapes().ReceiveShapeConfigSet(ShapeConfigSet{});
+
+  EXPECT_EQ(project.Shapes().Get().CategoryConfigurations().size(), 3U);
+  EXPECT_TRUE(project.Shapes().Get().GetDynamicConfiguration(2).FillVisible());
 }

@@ -19,12 +19,13 @@ class ShapeConfigurationStore {
   ShapeConfigurationStore& operator=(const ShapeConfigurationStore&) = delete;
   ShapeConfigurationStore& operator=(ShapeConfigurationStore&&) = delete;
 
+  // A set that knows fewer categories than there are, as a project file without
+  // shapes holds it, gets the missing ones in the default colour.
   void ReceiveShapeConfigSet(const ShapeConfigSet& incoming_shape_config_set);
 
-  // Aligns the per-category configurations to the current date categories (add
-  // new ones in the default colour, discard orphans) and publishes the set
-  // anew. That is domain knowledge and therefore belongs in the store, not in
-  // a panel.
+  // Moves the per-category configurations with their categories and publishes
+  // the set anew. That is domain knowledge and therefore belongs in the store,
+  // not in a panel.
   void ReceiveDateCategories(const std::vector<DateCategory>& date_categories);
 
   void SendShapeConfigSet();
@@ -33,6 +34,7 @@ class ShapeConfigurationStore {
 
  private:
   ShapeConfigSet shape_config_set_;
+  DateCategories date_categories_;
   domain::ShapeConfigSetTopic& topic_;
   bool emitting_{false};
 };

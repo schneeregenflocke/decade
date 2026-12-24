@@ -10,6 +10,8 @@
 #include <utility>
 #include <vector>
 
+#include "date_category.hpp"
+
 ShapeConfiguration::ShapeConfiguration(std::string key, bool outline_visible,
                                        bool fill_visible, float line_width,
                                        OutlineColorValue outline_color,
@@ -22,6 +24,8 @@ ShapeConfiguration::ShapeConfiguration(std::string key, bool outline_visible,
       fill_color_(fill_color.value) {}
 
 const std::string& ShapeConfiguration::Key() const { return key_; }
+
+void ShapeConfiguration::SetKey(std::string key) { key_ = std::move(key); }
 
 void ShapeConfiguration::FillVisible(bool value) { fill_visible_ = value; }
 
@@ -129,6 +133,23 @@ void ShapeConfigSet::SyncToDateCategories(size_t category_count) {
          ++index) {
       category_configurations_.push_back(MakeBarCategoryConfiguration(index));
     }
+  }
+}
+
+void ShapeConfigSet::MoveWithDateCategories(const DateCategories& previous,
+                                            const DateCategories& edited) {
+  const std::vector<ShapeConfiguration> before =
+      std::exchange(category_configurations_, {});
+  for (const DateCategory& category : edited.Items()) {
+    const size_t index = category_configurations_.size();
+    ShapeConfiguration config = MakeBarCategoryConfiguration(index);
+    const auto known =
+        std::ranges::find(previous.Items(), category.Id(), &DateCategory::Id);
+    if (known != previous.Items().end()) {
+      config = before.at(static_cast<size_t>(known->GetNumber()));
+      config.SetKey(DynamicConfigurationKey(index));
+    }
+    category_configurations_.push_back(config);
   }
 }
 

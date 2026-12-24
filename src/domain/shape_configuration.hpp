@@ -9,6 +9,8 @@
 #include <type_traits>
 #include <vector>
 
+#include "date_category.hpp"
+
 // Pure domain value: the visual configuration of one shape kind. No
 // serialization, no signal -> Rule of Zero, copyable.
 class ShapeConfiguration {
@@ -31,6 +33,7 @@ class ShapeConfiguration {
   // what a node carries as its style id, what the shapes list shows and what
   // the project file stores.
   [[nodiscard]] const std::string& Key() const;
+  void SetKey(std::string key);
 
   void FillVisible(bool value);
 
@@ -128,12 +131,16 @@ class ShapeConfigSet {
   [[nodiscard]] ShapeConfiguration GetDynamicConfiguration(
       size_t category_index) const;
 
-  // Reconciles the category configurations with the current date categories:
-  // keeps the existing entries (so user customisations survive), drops the
-  // entries past `category_count` and gives every newly added category the
-  // default category colour. Every configuration that already exists keeps its
-  // colour — the user picks a category's colour, the set never changes it.
+  // Gives every category a configuration of its own: drops the entries past
+  // `category_count` and gives every missing one the default category colour.
+  // What exists keeps its colour — the user picks it, the set never changes it.
   void SyncToDateCategories(size_t category_count);
+
+  // Follows an edit of the categories: a configuration moves to wherever its
+  // category went, goes with a deleted one, and a new category starts in the
+  // default colour.
+  void MoveWithDateCategories(const DateCategories& previous,
+                              const DateCategories& edited);
 
   // Colours outline and fill of the category at the given zero-based index,
   // keeping their opacities (ShapeConfiguration::SetColor). Returns false when

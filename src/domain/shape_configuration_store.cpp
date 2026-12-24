@@ -18,6 +18,7 @@ void ShapeConfigurationStore::ReceiveShapeConfigSet(
   }
   const domain::detail::ScopedReentryFlag guard(emitting_);
   shape_config_set_ = incoming_shape_config_set;
+  shape_config_set_.SyncToDateCategories(date_categories_.Items().size());
   topic_.Publish(shape_config_set_);
 }
 
@@ -27,7 +28,9 @@ void ShapeConfigurationStore::ReceiveDateCategories(
     return;
   }
   const domain::detail::ScopedReentryFlag guard(emitting_);
-  shape_config_set_.SyncToDateCategories(date_categories.size());
+  const DateCategories previous = date_categories_;
+  date_categories_.Assign(date_categories);
+  shape_config_set_.MoveWithDateCategories(previous, date_categories_);
   topic_.Publish(shape_config_set_);
 }
 
