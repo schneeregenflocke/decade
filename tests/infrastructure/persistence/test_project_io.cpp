@@ -161,8 +161,11 @@ TEST(ProjectIoTest, TheMessageNamesThePlace) {
 namespace {
 
 // What reading a file with these sections complains about; empty for nothing.
+// ctest runs the tests side by side, so each one needs a file of its own.
 std::string ComplaintAbout(const std::string& sections) {
-  const std::string path = TempFilePath("decade_sections.json");
+  const std::string test_name =
+      testing::UnitTest::GetInstance()->current_test_info()->name();
+  const std::string path = TempFilePath("decade_" + test_name + ".json");
   WriteFile(path, R"({"format_version": 1,
                       "page_setup": {"size": [297, 210]}, )" +
                       sections + "}");
