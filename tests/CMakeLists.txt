@@ -58,6 +58,7 @@ add_executable(decade_tests
 	presentation/test_gl_canvas.cpp
 	presentation/test_gui_script.cpp
 	presentation/test_gui_script_runner.cpp
+	presentation/test_text_copy_menu.cpp
 	presentation/test_window_screenshot.cpp
 )
 

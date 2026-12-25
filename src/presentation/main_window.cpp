@@ -36,6 +36,7 @@
 #include "png_export_panel.hpp"
 #include "scene_tree_panel.hpp"
 #include "shape_panel.hpp"
+#include "text_copy_menu.hpp"
 #include "title_panel.hpp"
 #include "window_screenshot.hpp"
 
@@ -52,6 +53,7 @@ MainWindow::MainWindow(QWidget* parent,
 
   CreateLayout(config.maximize_on_start);
   InitMenu();
+  MakeOwned<TextCopyMenu>(this);
 }
 
 DateTablePanel& MainWindow::DataTable() { return *data_table_panel_; }
