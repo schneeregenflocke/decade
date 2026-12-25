@@ -1,6 +1,7 @@
 #ifndef TIMELINE_GEOMETRY_HPP
 #define TIMELINE_GEOMETRY_HPP
 
+#include <cstdint>
 #include <glm/vec2.hpp>
 #include <optional>
 
@@ -26,6 +27,23 @@ namespace timeline_geometry {
 [[nodiscard]] std::optional<Date> DayAt(const CalendarLayout& layout,
                                         const TimelineProjection& projection,
                                         glm::vec2 point);
+
+// The day nearest to `point`, for a drag that leaves the days: the row at its
+// height, or the outermost one, and the day in it.
+[[nodiscard]] Date NearestDay(const CalendarLayout& layout,
+                              const TimelineProjection& projection,
+                              glm::vec2 point);
+
+// What a pointer on a bar takes hold of.
+enum class BarGrip : std::uint8_t { kBegin, kWhole, kEnd };
+
+// The grip at `point` on the bar over `period`. An edge reaches `edge_reach`
+// into the bar, but never past a third of the piece it bounds. The cuts at the
+// end of a row are no edges.
+[[nodiscard]] BarGrip GripAt(const CalendarLayout& layout,
+                             const TimelineProjection& projection,
+                             const DatePeriod& period, glm::vec2 point,
+                             float edge_reach);
 
 }  // namespace timeline_geometry
 

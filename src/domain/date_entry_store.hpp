@@ -7,6 +7,7 @@
 #include "date_category.hpp"
 #include "date_entry.hpp"
 #include "date_entry_list.hpp"
+#include "date_period.hpp"
 #include "state_topics.hpp"
 
 // Owns the entries of a project and publishes every change on the injected
@@ -24,6 +25,10 @@ class DateEntryStore {
 
   // The return value is the index of the new entry among the sorted ones.
   std::size_t AddDateEntry(const DateEntry& date_entry);
+
+  // The entry at `index` takes another period and keeps its category. The
+  // return value is its index afterwards. Precondition: the period is not null.
+  std::size_t RescheduleDateEntry(std::size_t index, const DatePeriod& period);
 
   // Every entry stays with its category, whatever number that carries now; the
   // entries of a deleted one fall to the default category.

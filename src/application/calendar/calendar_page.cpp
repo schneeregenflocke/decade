@@ -18,6 +18,7 @@
 #include "../../domain/date.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
+#include "../../domain/date_entry_preview.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/shape_configuration.hpp"
@@ -30,6 +31,7 @@
 #include "graphics/graphics_engine.hpp"
 #include "graphics/pick_id.hpp"
 #include "page_geometry.hpp"
+#include "timeline_geometry.hpp"
 
 namespace {
 
@@ -167,6 +169,12 @@ void CalendarPage::ReceiveTextEdit(
   render_surface_.Repaint();
 }
 
+void CalendarPage::ReceiveDateEntryPreview(const DateEntryPreview& preview) {
+  date_entry_bars_.ReceiveDateEntryPreview(preview);
+  BuildScene("entry preview");
+  render_surface_.Repaint();
+}
+
 std::optional<std::string> CalendarPage::NodePathFor(
     const PickId& picked) const {
   return scene_composer_.NodePathFor(picked);
@@ -199,6 +207,16 @@ std::size_t CalendarPage::TitleCaretIndexAt(glm::vec2 page_point) const {
 
 std::optional<Date> CalendarPage::DayAt(glm::vec2 page_point) const {
   return scene_composer_.DayAt(page_point);
+}
+
+Date CalendarPage::NearestDay(glm::vec2 page_point) const {
+  return scene_composer_.NearestDay(page_point);
+}
+
+timeline_geometry::BarGrip CalendarPage::GripAt(std::size_t entry,
+                                                glm::vec2 page_point,
+                                                float edge_reach) const {
+  return scene_composer_.GripAt(entry, page_point, edge_reach);
 }
 
 void CalendarPage::Rebuild() {

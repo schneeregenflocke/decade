@@ -35,6 +35,7 @@ struct EventBus {
   application::EditRequestTopic edit_requested;
   // What is to be seen of a running edit; empty means none.
   domain::TextEditTopic text_edit;
+  domain::DateEntryPreviewTopic date_entry_preview;
   domain::StateBurstTopic state_burst;
 };
 

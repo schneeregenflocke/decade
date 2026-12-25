@@ -15,6 +15,8 @@
 
 namespace {
 
+using timeline_geometry::BarGrip;
+
 CalendarConfig ConfigFor(CalendarView view) {
   CalendarConfig config;
   config.SetYears({.first_year = 2023, .last_year = 2025});
@@ -37,6 +39,20 @@ struct Calendar {
 
   [[nodiscard]] std::optional<Date> DayAt(glm::vec2 point) const {
     return timeline_geometry::DayAt(layout, projection, point);
+  }
+
+  [[nodiscard]] Date NearestDay(glm::vec2 point) const {
+    return timeline_geometry::NearestDay(layout, projection, point);
+  }
+
+  [[nodiscard]] BarGrip GripOn(const DatePeriod& period, const Date& day,
+                               float share_of_day) const {
+    const RectF area = timeline_geometry::PeriodArea(
+        layout, projection, DatePeriod(day, day.AddDays(1)), BandPart::kDays);
+    const glm::vec2 point(area.Left() + (area.Width() * share_of_day),
+                          area.Center().y);
+    return timeline_geometry::GripAt(layout, projection, period, point,
+                                     layout.DayWidth());
   }
 
   CalendarLayout layout;
@@ -78,4 +94,53 @@ TEST(DayAtTest, ACommonYearEndsADayShortOfItsRow) {
   point.x += calendar.layout.DayWidth();
 
   EXPECT_FALSE(calendar.DayAt(point));
+}
+
+TEST(NearestDayTest, FollowsThePointerOffTheDays) {
+  const Calendar calendar(CalendarView::kYearPerRow);
+  const Date day = Date::FromYmd(2024, 6, 1);
+
+  EXPECT_EQ(calendar.NearestDay(calendar.CenterOf(day, BandPart::kCoverage)),
+            day);
+  const float height = calendar.CenterOf(day, BandPart::kDays).y;
+  EXPECT_EQ(calendar.NearestDay({-1000.0F, height}), Date::FromYmd(2024, 1, 1));
+  EXPECT_EQ(calendar.NearestDay({1000.0F, height}),
+            Date::FromYmd(2024, 12, 31));
+}
+
+TEST(NearestDayTest, TakesTheOutermostRowBeyondTheCalendar) {
+  const Calendar calendar(CalendarView::kYearPerRow);
+  const float below =
+      calendar.CenterOf(Date::FromYmd(2023, 1, 1), BandPart::kDays).y;
+  const float above =
+      calendar.CenterOf(Date::FromYmd(2025, 1, 1), BandPart::kDays).y;
+  const float outward = above > below ? 1000.0F : -1000.0F;
+
+  EXPECT_EQ(calendar.NearestDay({-1000.0F, above + outward}).Year(), 2025);
+  EXPECT_EQ(calendar.NearestDay({-1000.0F, below - outward}).Year(), 2023);
+}
+
+TEST(GripAtTest, TheOuterEndsAreEdgesAndTheCutAtTheYearIsNot) {
+  const Calendar calendar(CalendarView::kYearPerRow);
+  const DatePeriod period(Date::FromYmd(2023, 12, 1),
+                          Date::FromYmd(2024, 2, 1));
+
+  EXPECT_EQ(calendar.GripOn(period, Date::FromYmd(2023, 12, 1), 0.5F),
+            BarGrip::kBegin);
+  EXPECT_EQ(calendar.GripOn(period, Date::FromYmd(2023, 12, 31), 0.5F),
+            BarGrip::kWhole);
+  EXPECT_EQ(calendar.GripOn(period, Date::FromYmd(2024, 1, 1), 0.5F),
+            BarGrip::kWhole);
+  EXPECT_EQ(calendar.GripOn(period, Date::FromYmd(2024, 1, 31), 0.5F),
+            BarGrip::kEnd);
+}
+
+TEST(GripAtTest, ASingleDayKeepsAMiddleToMoveItBy) {
+  const Calendar calendar(CalendarView::kYearPerRow);
+  const Date day = Date::FromYmd(2024, 6, 1);
+  const DatePeriod period(day, day.AddDays(1));
+
+  EXPECT_EQ(calendar.GripOn(period, day, 0.1F), BarGrip::kBegin);
+  EXPECT_EQ(calendar.GripOn(period, day, 0.5F), BarGrip::kWhole);
+  EXPECT_EQ(calendar.GripOn(period, day, 0.9F), BarGrip::kEnd);
 }

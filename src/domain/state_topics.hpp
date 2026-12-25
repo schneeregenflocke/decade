@@ -10,6 +10,7 @@
 #include "calendar_metrics.hpp"
 #include "date_category.hpp"
 #include "date_entry.hpp"
+#include "date_entry_preview.hpp"
 #include "font_config.hpp"
 #include "page_setup_config.hpp"
 #include "png_export_config.hpp"
@@ -165,6 +166,18 @@ class NodePathsTopic : public QObject {
 
  signals:
   void Published(const std::vector<std::string>& node_paths);
+};
+
+// Where a dragged entry stands for now. The drag ends with the entries
+// published anew, or with a preview of the period the entry still has.
+class DateEntryPreviewTopic : public QObject {
+  Q_OBJECT
+
+ public:
+  void Publish(const DateEntryPreview& preview);
+
+ signals:
+  void Published(const DateEntryPreview& preview);
 };
 
 // What is to be seen of a running edit; empty means none.

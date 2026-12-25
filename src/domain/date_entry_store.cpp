@@ -6,6 +6,7 @@
 #include "date_category.hpp"
 #include "date_entry.hpp"
 #include "date_entry_list.hpp"
+#include "date_period.hpp"
 #include "detail/reentry_guard.hpp"
 #include "state_topics.hpp"
 
@@ -29,6 +30,15 @@ std::size_t DateEntryStore::AddDateEntry(const DateEntry& date_entry) {
       IndexOnceSorted(date_entries, date_entries.size() - 1);
   ReceiveDateEntries(date_entries);
   return index;
+}
+
+std::size_t DateEntryStore::RescheduleDateEntry(std::size_t index,
+                                                const DatePeriod& period) {
+  std::vector<DateEntry> date_entries = date_entries_.Items();
+  date_entries.at(index).SetDateInterval(period);
+  const std::size_t index_afterwards = IndexOnceSorted(date_entries, index);
+  ReceiveDateEntries(date_entries);
+  return index_afterwards;
 }
 
 void DateEntryStore::ReceiveDateCategories(

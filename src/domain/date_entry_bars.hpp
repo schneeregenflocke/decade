@@ -9,6 +9,7 @@
 #include "date_category.hpp"
 #include "date_entry.hpp"
 #include "date_entry_list.hpp"
+#include "date_entry_preview.hpp"
 
 // A read model for the drawing: it holds the same prepared entry list and
 // derives from it the bars plus the days each year covers. It publishes
@@ -20,6 +21,10 @@ class DateEntryBars {
   void ReceiveDateEntries(const std::vector<DateEntry>& incoming_date_entries);
 
   void ReceiveDateCategories(const std::vector<DateCategory>& date_categories);
+
+  // Shows one bar over another period until the entries arrive anew. What gets
+  // derived from the entries, the covered days among it, stays.
+  void ReceiveDateEntryPreview(const DateEntryPreview& preview);
 
   [[nodiscard]] bool is_empty() const;
 

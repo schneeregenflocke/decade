@@ -55,7 +55,7 @@ AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
       interaction_controller_(bus_.hovered, bus_.selected_nodes,
                               bus_.edit_requested),
       title_text_editor_(document_.TitleConfiguration(), bus_.text_edit),
-      date_entry_editor_(document_.DateEntries()),
+      date_entry_editor_(document_.DateEntries(), bus_.date_entry_preview),
       startup_script_(runtime_options_, document_),
       // A top-level window has no Qt parent to own it, so the composition
       // root does — the same hand that owns everything else here.

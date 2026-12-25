@@ -14,6 +14,7 @@ class Bar {
   [[nodiscard]] const std::string& GetText() const;
 
   [[nodiscard]] const DatePeriod& Period() const;
+  void SetPeriod(const DatePeriod& period);
 
   [[nodiscard]] int GetCategory() const;
   void SetCategory(int category);

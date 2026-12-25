@@ -10,6 +10,7 @@
 #include "date.hpp"
 #include "date_category.hpp"
 #include "date_entry.hpp"
+#include "date_entry_preview.hpp"
 #include "date_period.hpp"
 #include "timeline_projection.hpp"
 
@@ -23,6 +24,12 @@ void DateEntryBars::ReceiveDateCategories(
     const std::vector<DateCategory>& date_categories) {
   date_entries_.AssignDateCategories(date_categories);
   Process();
+}
+
+void DateEntryBars::ReceiveDateEntryPreview(const DateEntryPreview& preview) {
+  if (preview.entry < bars_.size()) {
+    bars_[preview.entry].SetPeriod(preview.period);
+  }
 }
 
 bool DateEntryBars::is_empty() const { return date_entries_.IsEmpty(); }

@@ -17,6 +17,7 @@
 #include <QtGui/QSurfaceFormat>
 #include <QtGui/QWheelEvent>
 #include <QtOpenGLWidgets/QOpenGLWidget>
+#include <QtWidgets/QApplication>
 #include <QtWidgets/QWidget>
 #include <chrono>
 #include <cmath>
@@ -27,6 +28,7 @@
 #include <glm/ext/vector_int2.hpp>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -107,6 +109,11 @@ void GLCanvas::SetPrimaryDownCallback(
 
 void GLCanvas::SetDoubleClickCallback(std::function<void(glm::vec2)> callback) {
   on_double_click_ = std::move(callback);
+}
+
+void GLCanvas::SetDragCallbacks(std::optional<DragCallbacks> callbacks) {
+  drag_callbacks_ = std::move(callbacks);
+  element_drag_ = ElementDrag::kNone;
 }
 
 void GLCanvas::SetTextInputCallback(
@@ -228,15 +235,30 @@ void GLCanvas::mousePressEvent(QMouseEvent* event) {
                                                       ViewportSize(), mvp_),
                        event->modifiers().testFlag(Qt::ShiftModifier));
     }
+    if (!event->modifiers().testFlag(Qt::ShiftModifier)) {
+      BeginElementDrag(event->position());
+    }
   }
   HandlePointer(position_physical, false, 0);
 }
 
 void GLCanvas::mouseReleaseEvent(QMouseEvent* event) {
+  if (event->button() == Qt::LeftButton) {
+    FinishElementDrag(event->position());
+  }
   HandlePointer(PhysicalPosition(event->position()), false, 0);
 }
 
 void GLCanvas::mouseMoveEvent(QMouseEvent* event) {
+  if (element_drag_ != ElementDrag::kNone) {
+    if (event->buttons().testFlag(Qt::LeftButton)) {
+      MoveElement(event->position());
+      return;
+    }
+    // A dialogue that opened meanwhile took the release.
+    CancelElementDrag();
+    element_drag_ = ElementDrag::kNone;
+  }
   HandlePointer(PhysicalPosition(event->position()),
                 event->buttons() != Qt::NoButton, 0);
 }
@@ -270,6 +292,10 @@ void GLCanvas::mouseDoubleClickEvent(QMouseEvent* event) {
 }
 
 void GLCanvas::keyPressEvent(QKeyEvent* event) {
+  if (event->key() == Qt::Key_Escape && element_drag_ != ElementDrag::kNone) {
+    CancelElementDrag();
+    return;
+  }
   if (!IsEditing()) {
     QOpenGLWidget::keyPressEvent(event);
     return;
@@ -456,6 +482,63 @@ glm::ivec2 GLCanvas::PhysicalPosition(const QPointF& position) const {
           static_cast<int>(std::lround(position.y() * scale))};
 }
 
+glm::vec2 GLCanvas::PagePoint(const QPointF& position) const {
+  return MouseInteraction::ScreenToPage(PhysicalPosition(position),
+                                        ViewportSize(), mvp_);
+}
+
+float GLCanvas::EdgeReachOnPage() const {
+  return PagePoint({kEdgeReach, 0.0}).x - PagePoint({0.0, 0.0}).x;
+}
+
+void GLCanvas::BeginElementDrag(const QPointF& position) {
+  if (drag_callbacks_ &&
+      drag_callbacks_->begin(PagePoint(position), EdgeReachOnPage())) {
+    element_drag_ = ElementDrag::kPressed;
+    press_position_ = position;
+  }
+}
+
+void GLCanvas::MoveElement(const QPointF& position) {
+  if (element_drag_ == ElementDrag::kPressed &&
+      (position - press_position_).manhattanLength() >=
+          QApplication::startDragDistance()) {
+    element_drag_ = ElementDrag::kMoving;
+  }
+  if (element_drag_ == ElementDrag::kMoving && drag_callbacks_) {
+    drag_callbacks_->move(PagePoint(position));
+  }
+}
+
+void GLCanvas::FinishElementDrag(const QPointF& position) {
+  if (element_drag_ == ElementDrag::kNone) {
+    return;
+  }
+  MoveElement(position);
+  if (element_drag_ == ElementDrag::kMoving && drag_callbacks_) {
+    drag_callbacks_->finish();
+  } else {
+    CancelElementDrag();
+  }
+  element_drag_ = ElementDrag::kNone;
+}
+
+void GLCanvas::CancelElementDrag() {
+  element_drag_ = ElementDrag::kCancelled;
+  if (drag_callbacks_) {
+    drag_callbacks_->cancel();
+  }
+}
+
+void GLCanvas::ShowEdgeCursor(glm::vec2 page_point) {
+  if (drag_callbacks_ &&
+      drag_callbacks_->is_on_edge(page_point, EdgeReachOnPage())) {
+    setCursor(Qt::SizeHorCursor);
+  } else {
+    unsetCursor();
+  }
+}
+
 void GLCanvas::HandlePointer(glm::ivec2 position_physical, bool dragging,
                              int wheel_rotation) {
   const glm::ivec2 viewport = ViewportSize();
@@ -463,9 +546,13 @@ void GLCanvas::HandlePointer(glm::ivec2 position_physical, bool dragging,
                            wheel_rotation);
   // Report the pointer in page space onwards, after Apply, so the view just
   // panned or zoomed is the one that counts.
+  const glm::vec2 page_point =
+      MouseInteraction::ScreenToPage(position_physical, viewport, mvp_);
   if (on_pointer_move_) {
-    on_pointer_move_(
-        MouseInteraction::ScreenToPage(position_physical, viewport, mvp_));
+    on_pointer_move_(page_point);
+  }
+  if (element_drag_ == ElementDrag::kNone && !dragging) {
+    ShowEdgeCursor(page_point);
   }
   // Dragging and the mouse wheel alone change the view; a bare pointer
   // movement triggers no repaint — a hover change triggers its own through

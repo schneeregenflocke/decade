@@ -29,6 +29,7 @@
 #include "legend_section.hpp"
 #include "scene_highlighter.hpp"
 #include "section_context.hpp"
+#include "timeline_geometry.hpp"
 
 // Builds and fills the calendar scene graph from domain state. This is the
 // rendering/layout half of the former CalendarPage: it borrows the Scene (whose
@@ -93,6 +94,14 @@ class CalendarSceneComposer {
 
   // The day drawn at a point in page space, by the last Build().
   [[nodiscard]] std::optional<Date> DayAt(glm::vec2 page_point) const;
+
+  // The day nearest to a point in page space.
+  [[nodiscard]] Date NearestDay(glm::vec2 page_point) const;
+
+  // What a point in page space takes hold of on the bar of the date entry.
+  [[nodiscard]] timeline_geometry::BarGrip GripAt(std::size_t entry,
+                                                  glm::vec2 page_point,
+                                                  float edge_reach) const;
 
   // The path of the date entry's node — also before a rebuild has made it.
   [[nodiscard]] std::string EntryNodePath(std::size_t entry) const;

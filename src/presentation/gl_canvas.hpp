@@ -8,6 +8,7 @@
 #include <epoxy/gl.h>
 
 #include <QtCore/QEvent>
+#include <QtCore/QPointF>
 #include <QtCore/QString>
 #include <QtGui/QClipboard>
 #include <QtGui/QEnterEvent>
@@ -22,6 +23,7 @@
 #include <QtOpenGLWidgets/QOpenGLWidget>
 #include <QtWidgets/QWidget>
 #include <chrono>
+#include <cstdint>
 #include <expected>
 #include <functional>
 #include <glm/vec2.hpp>
@@ -109,6 +111,19 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
 
   void SetDoubleClickCallback(std::function<void(glm::vec2)> callback);
 
+  // Dragging an element with the left button, in page space. A drag that finds
+  // no element pans the view instead.
+  struct DragCallbacks {
+    // Both take how far an edge reaches into its element, which follows the
+    // zoom. `begin` says whether there is an element to drag.
+    std::function<bool(glm::vec2, float)> begin;
+    std::function<void(glm::vec2)> move;
+    std::function<void()> finish;
+    std::function<void()> cancel;
+    std::function<bool(glm::vec2, float)> is_on_edge;
+  };
+  void SetDragCallbacks(std::optional<DragCallbacks> callbacks);
+
   // Keyboard input of the running text edit. `editing` says whether an edit is
   // under way — only then does the canvas consume keys, otherwise it passes
   // them on. `selected_text` delivers the selection for the clipboard.
@@ -184,6 +199,19 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
 
  private:
   static constexpr char16_t kFirstPrintable = 32;
+  // In logical pixels.
+  static constexpr double kEdgeReach = 5.0;
+
+  // An element under the pressed left button. It stays put until the pointer
+  // has travelled the desktop's drag distance, so that a click stays a click;
+  // a cancelled drag lasts until the button comes up, or the rest of the
+  // movement would pan.
+  enum class ElementDrag : std::uint8_t {
+    kNone,
+    kPressed,
+    kMoving,
+    kCancelled,
+  };
 
   struct FramebufferSize {
     GLsizei width{0};
@@ -229,6 +257,20 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
 
   [[nodiscard]] glm::ivec2 PhysicalPosition(const QPointF& position) const;
 
+  [[nodiscard]] glm::vec2 PagePoint(const QPointF& position) const;
+
+  [[nodiscard]] float EdgeReachOnPage() const;
+
+  void BeginElementDrag(const QPointF& position);
+
+  void MoveElement(const QPointF& position);
+
+  void FinishElementDrag(const QPointF& position);
+
+  void CancelElementDrag();
+
+  void ShowEdgeCursor(glm::vec2 page_point);
+
   // The one place pointer input turns into camera movement, shared by press,
   // move, release and wheel — they differ in two flags alone.
   void HandlePointer(glm::ivec2 position_physical, bool dragging,
@@ -265,6 +307,10 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   std::function<void(const TextInputEvent&)> on_text_input_;
   std::function<bool()> is_editing_;
   std::function<std::string()> selected_text_;
+
+  std::optional<DragCallbacks> drag_callbacks_;
+  ElementDrag element_drag_{ElementDrag::kNone};
+  QPointF press_position_;
 
   MouseInteraction mouse_interaction_;
   PanZoomCamera camera_;

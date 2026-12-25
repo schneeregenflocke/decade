@@ -316,3 +316,33 @@ TEST(DateEntryStoreTest, AddTellsWhereTheEntryWent) {
   EXPECT_EQ(store.AddDateEntry(MakeEntry(2030, 1, 1, 1, 20)), 1U);
   EXPECT_EQ(store.Get().Items().size(), 3U);
 }
+
+TEST(DateEntryStoreTest, RescheduleTellsWhereTheEntryWentAndKeepsItsCategory) {
+  domain::DateEntriesTopic topic;
+  DateEntryStore store(topic);
+  store.ReceiveDateCategories({DateCategory("Default"), DateCategory("Red")});
+  store.ReceiveDateEntries({EntryInCategory(2001, 1), EntryInCategory(2002, 0),
+                            EntryInCategory(2003, 0)});
+  const DatePeriod period(Date::FromYmd(2002, 6, 1), Date::FromYmd(2002, 6, 5));
+
+  EXPECT_EQ(store.RescheduleDateEntry(0, period), 1U);
+
+  EXPECT_EQ(store.Get().Items()[1].GetDateInterval(), period);
+  EXPECT_EQ(CategoriesOf(store.Get().Items()), (std::vector<int>{0, 1, 0}));
+}
+
+TEST(DateEntryBarsTest, APreviewMovesOneBarUntilTheEntriesArriveAnew) {
+  DateEntryBars bars;
+  SeedDefaultCategory(bars);
+  const std::vector<DateEntry> entries{MakeEntry(2030, 1, 1, 1, 10),
+                                       MakeEntry(2030, 6, 1, 6, 10)};
+  bars.ReceiveDateEntries(entries);
+  const DatePeriod period(Date::FromYmd(2030, 8, 1), Date::FromYmd(2030, 8, 5));
+
+  bars.ReceiveDateEntryPreview({.entry = 0, .period = period});
+  EXPECT_EQ(bars.GetBar(0).Period(), period);
+  EXPECT_EQ(bars.GetBar(1).Period(), entries[1].GetDateInterval());
+
+  bars.ReceiveDateEntries(entries);
+  EXPECT_EQ(bars.GetBar(0).Period(), entries[0].GetDateInterval());
+}

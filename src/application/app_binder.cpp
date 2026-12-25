@@ -293,6 +293,12 @@ void BindInteraction(QObject& scope, EventBus& bus,
   entry_editor->SetCalendar(DateEntryEditor::CalendarAccess{
       .pick = pick,
       .day_at = [page](glm::vec2 point) { return page->DayAt(point); },
+      .nearest_day =
+          [page](glm::vec2 point) { return page->NearestDay(point); },
+      .grip_at =
+          [page](std::size_t entry, glm::vec2 point, float edge_reach) {
+            return page->GripAt(entry, point, edge_reach);
+          },
       .select_entry =
           [page, selected_nodes](std::size_t entry) {
             selected_nodes->Publish(page->EntryNodePaths({entry}));
@@ -324,6 +330,20 @@ void BindInteraction(QObject& scope, EventBus& bus,
     controller->OnDoubleClick(point);
   });
 
+  components.gl_canvas.SetDragCallbacks(GLCanvas::DragCallbacks{
+      .begin =
+          [entry_editor](glm::vec2 point, float edge_reach) {
+            return entry_editor->BeginDrag(point, edge_reach);
+          },
+      .move = [entry_editor](glm::vec2 point) { entry_editor->DragTo(point); },
+      .finish = [entry_editor] { entry_editor->FinishDrag(); },
+      .cancel = [entry_editor] { entry_editor->CancelDrag(); },
+      .is_on_edge =
+          [entry_editor](glm::vec2 point, float edge_reach) {
+            return entry_editor->IsOnEdge(point, edge_reach);
+          },
+  });
+
   components.gl_canvas.SetTextInputCallback(
       [editor](const TextInputEvent& event) { editor->Handle(event); });
   components.gl_canvas.SetEditingQuery(
@@ -331,6 +351,11 @@ void BindInteraction(QObject& scope, EventBus& bus,
   components.gl_canvas.SetSelectedTextSource(
       [editor] { return editor->SelectedText(); });
 
+  Connect(scope, bus.date_entries, &domain::DateEntriesTopic::Published,
+          components.date_entry_editor, &DateEntryEditor::ReceiveDateEntries);
+  Connect(scope, bus.date_entry_preview,
+          &domain::DateEntryPreviewTopic::Published, components.calendar_page,
+          &CalendarPage::ReceiveDateEntryPreview);
   Connect(scope, bus.hovered, &application::HoveredTopic::Published,
           components.calendar_page, &CalendarPage::ReceiveHovered);
   Connect(scope, bus.edit_requested, &application::EditRequestTopic::Published,
@@ -364,6 +389,7 @@ void ReleaseCallbacks(const CallbackTargets& targets) {
   targets.gl_canvas.SetPointerLeaveCallback(nullptr);
   targets.gl_canvas.SetPrimaryDownCallback(nullptr);
   targets.gl_canvas.SetDoubleClickCallback(nullptr);
+  targets.gl_canvas.SetDragCallbacks(std::nullopt);
   targets.gl_canvas.SetTextInputCallback(nullptr);
   targets.gl_canvas.SetEditingQuery(nullptr);
   targets.gl_canvas.SetSelectedTextSource(nullptr);

@@ -8,7 +8,9 @@
 #include <QtGui/QClipboard>
 #include <QtGui/QEnterEvent>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QMouseEvent>
 #include <QtTest/QTest>
+#include <QtWidgets/QApplication>
 #include <glm/vec2.hpp>
 #include <string>
 
@@ -63,6 +65,50 @@ class GLCanvasKeyboardTest : public testing::Test {
   TitleConfigStore store_{title_topic_};
   TitleTextEditor editor_{store_, edit_topic_};
   GLCanvas canvas_{nullptr};
+};
+
+// A canvas over one draggable element, reporting what a drag does to it.
+class GLCanvasDragTest : public testing::Test {
+ protected:
+  GLCanvasDragTest() {
+    canvas_.SetDragCallbacks(GLCanvas::DragCallbacks{
+        .begin = [this](glm::vec2, float) { return hits_element_; },
+        .move = [this](glm::vec2) { ++moves_; },
+        .finish = [this] { ++finishes_; },
+        .cancel = [this] { ++cancels_; },
+        .is_on_edge = [this](glm::vec2, float) { return hits_edge_; },
+    });
+  }
+
+  void Send(QEvent::Type type, double x, Qt::MouseButtons held,
+            Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    const QPointF position(x, 10.0);
+    const Qt::MouseButton button =
+        type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+    QMouseEvent event(type, position, position, button, held, modifiers);
+    QCoreApplication::sendEvent(&canvas_, &event);
+  }
+
+  void Press(Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    Send(QEvent::MouseButtonPress, kPressedAt, Qt::LeftButton, modifiers);
+  }
+
+  void Move(double x) { Send(QEvent::MouseMove, x, Qt::LeftButton); }
+
+  void Release(double x) { Send(QEvent::MouseButtonRelease, x, Qt::NoButton); }
+
+  static constexpr double kPressedAt = 10.0;
+
+  static double FarAway() {
+    return kPressedAt + QApplication::startDragDistance();
+  }
+
+  GLCanvas canvas_{nullptr};
+  bool hits_element_{true};
+  bool hits_edge_{false};
+  int moves_{0};
+  int finishes_{0};
+  int cancels_{0};
 };
 
 // Lets a test start the canvas the way Qt does. No context is current here.
@@ -151,4 +197,67 @@ TEST(GLCanvasTest, ReportsWhereThePointerEnters) {
   QCoreApplication::sendEvent(&canvas, &enter);
 
   EXPECT_EQ(reported, 1);
+}
+
+TEST_F(GLCanvasDragTest, AnElementFollowsThePointerUntilTheRelease) {
+  Press();
+  Move(FarAway());
+  Release(FarAway());
+
+  EXPECT_GE(moves_, 1);
+  EXPECT_EQ(finishes_, 1);
+  EXPECT_EQ(cancels_, 0);
+}
+
+TEST_F(GLCanvasDragTest, AClickWithAWobbleMovesNothing) {
+  Press();
+  Move(kPressedAt + 1);
+  Release(kPressedAt + 1);
+
+  EXPECT_EQ(moves_, 0);
+  EXPECT_EQ(finishes_, 0);
+}
+
+TEST_F(GLCanvasDragTest, EscapeCancelsUntilTheRelease) {
+  Press();
+  Move(FarAway());
+  QTest::keyClick(&canvas_, Qt::Key_Escape);
+  const int moves = moves_;
+  Move(FarAway() + 10);
+  Release(FarAway() + 10);
+
+  EXPECT_EQ(moves_, moves);
+  EXPECT_EQ(finishes_, 0);
+  EXPECT_GE(cancels_, 1);
+}
+
+TEST_F(GLCanvasDragTest, AMissedReleaseCancels) {
+  Press();
+  Move(FarAway());
+  Send(QEvent::MouseMove, FarAway(), Qt::NoButton);
+
+  EXPECT_EQ(finishes_, 0);
+  EXPECT_EQ(cancels_, 1);
+}
+
+TEST_F(GLCanvasDragTest, ShiftAndEmptyGroundDragNoElement) {
+  Press(Qt::ShiftModifier);
+  Move(FarAway());
+  Release(FarAway());
+  hits_element_ = false;
+  Press();
+  Move(FarAway());
+  Release(FarAway());
+
+  EXPECT_EQ(moves_, 0);
+}
+
+TEST_F(GLCanvasDragTest, TheCursorTellsAnEdge) {
+  hits_edge_ = true;
+  Send(QEvent::MouseMove, kPressedAt, Qt::NoButton);
+  EXPECT_EQ(canvas_.cursor().shape(), Qt::SizeHorCursor);
+
+  hits_edge_ = false;
+  Send(QEvent::MouseMove, kPressedAt, Qt::NoButton);
+  EXPECT_EQ(canvas_.cursor().shape(), Qt::ArrowCursor);
 }

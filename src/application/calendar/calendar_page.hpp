@@ -12,6 +12,7 @@
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_entry_bars.hpp"
+#include "../../domain/date_entry_preview.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/shape_configuration.hpp"
@@ -27,6 +28,7 @@
 #include "graphics/rect.hpp"
 #include "graphics/scene.hpp"
 #include "physics/physics_world.hpp"
+#include "timeline_geometry.hpp"
 
 // Rendering adapter: owns the domain state relevant to the calendar drawing,
 // receives updates via the Receive* slots, and drives the CalendarSceneComposer
@@ -86,6 +88,10 @@ class CalendarPage {
   // panel.
   void ReceiveTextEdit(const std::optional<TextEditView>& text_edit);
 
+  // Draws a dragged entry where it stands for now. Like a text edit it needs a
+  // rebuild but no new scene snapshot, and picking keeps to the entries.
+  void ReceiveDateEntryPreview(const DateEntryPreview& preview);
+
   // The path of the scene node a hit element means.
   [[nodiscard]] std::optional<std::string> NodePathFor(
       const PickId& picked) const;
@@ -95,6 +101,14 @@ class CalendarPage {
 
   // The day drawn at a point in page space; empty beside the days.
   [[nodiscard]] std::optional<Date> DayAt(glm::vec2 page_point) const;
+
+  [[nodiscard]] Date NearestDay(glm::vec2 page_point) const;
+
+  // What a point takes hold of on the bar of the date entry; an edge reaches
+  // `edge_reach` into the bar.
+  [[nodiscard]] timeline_geometry::BarGrip GripAt(std::size_t entry,
+                                                  glm::vec2 page_point,
+                                                  float edge_reach) const;
 
   // The entries table speaks of date entries, the selection of node paths.
   // The paths of entries do not wait for the rebuild that makes their nodes:

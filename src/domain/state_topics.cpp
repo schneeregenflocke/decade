@@ -10,6 +10,7 @@
 #include "calendar_metrics.hpp"
 #include "date_category.hpp"
 #include "date_entry.hpp"
+#include "date_entry_preview.hpp"
 #include "font_config.hpp"
 #include "page_setup_config.hpp"
 #include "png_export_config.hpp"
@@ -71,6 +72,10 @@ void UnsavedChangesTopic::Publish(bool unsaved_changes) {
 
 void NodePathsTopic::Publish(const std::vector<std::string>& node_paths) {
   emit Published(node_paths);
+}
+
+void DateEntryPreviewTopic::Publish(const DateEntryPreview& preview) {
+  emit Published(preview);
 }
 
 void TextEditTopic::Publish(const std::optional<TextEditView>& text_edit) {

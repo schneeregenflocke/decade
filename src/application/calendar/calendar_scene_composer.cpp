@@ -216,6 +216,18 @@ std::optional<Date> CalendarSceneComposer::DayAt(glm::vec2 page_point) const {
                                   InPrintArea(page_point));
 }
 
+Date CalendarSceneComposer::NearestDay(glm::vec2 page_point) const {
+  return timeline_geometry::NearestDay(layout_, projection_,
+                                       InPrintArea(page_point));
+}
+
+timeline_geometry::BarGrip CalendarSceneComposer::GripAt(
+    std::size_t entry, glm::vec2 page_point, float edge_reach) const {
+  return timeline_geometry::GripAt(layout_, projection_,
+                                   date_entry_bars_.GetBar(entry).Period(),
+                                   InPrintArea(page_point), edge_reach);
+}
+
 glm::vec2 CalendarSceneComposer::InPrintArea(glm::vec2 page_point) const {
   return page_point - glm::vec2(layout_.PrintAreaOrigin());
 }
