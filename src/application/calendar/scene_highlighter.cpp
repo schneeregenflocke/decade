@@ -128,7 +128,7 @@ void SceneHighlighter::Cover(const ShapeNode<BoxesShape>& overlay,
 
 SceneHighlighter::OverlayColors SceneHighlighter::AccentColors(
     const Look& look) {
-  constexpr glm::vec3 kAccent(1.0F, 0.55F, 0.0F);
+  constexpr glm::vec3 kAccent(1.0F, 0.67F, 0.0F);
   constexpr glm::vec3 kWhite(1.0F);
   const glm::vec3 color = glm::mix(kAccent, kWhite, look.lightening);
   return {
