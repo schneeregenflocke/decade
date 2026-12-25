@@ -6,6 +6,7 @@
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "domain/date_category.hpp"
@@ -25,12 +26,23 @@ TEST(ShapeConfigSetTest, DefaultsContainExpectedNames) {
   const ShapeConfiguration page_margin =
       set.GetShapeConfiguration(ShapeConfigSet::kPageMarginKey);
   EXPECT_EQ(page_margin.Key(), ShapeConfigSet::kPageMarginKey);
-  EXPECT_TRUE(page_margin.OutlineVisible());
 
   const ShapeConfiguration day_shapes =
       set.GetShapeConfiguration(ShapeConfigSet::kDayShapesKey);
   EXPECT_EQ(day_shapes.Key(), ShapeConfigSet::kDayShapesKey);
   EXPECT_TRUE(day_shapes.FillVisible());
+}
+
+TEST(ShapeConfigSetTest, FramesStartOutHidden) {
+  const ShapeConfigSet set;
+  for (const std::string_view key :
+       {ShapeConfigSet::kPageMarginKey, ShapeConfigSet::kTitleFrameKey,
+        ShapeConfigSet::kCalendarLabelsKey}) {
+    const ShapeConfiguration frame = set.GetShapeConfiguration(key);
+    EXPECT_FALSE(frame.OutlineVisible()) << key;
+    // Switching the outline on has to show something.
+    EXPECT_GT(frame.LineWidthDisabled(), 0.0F) << key;
+  }
 }
 
 TEST(ShapeConfigSetTest, GetShapeConfigurationReturnsBlankForUnknownName) {

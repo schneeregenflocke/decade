@@ -226,16 +226,16 @@ std::vector<ShapeConfiguration> ShapeConfigSet::BuildDefaults() {
   const glm::vec3 annual_coverage_gray{kMid, kMid, kMid};
 
   return {
-      ShapeConfiguration{std::string(kPageMarginKey), true, false,
+      ShapeConfiguration{std::string(kPageMarginKey), false, false,
                          kLineWidthThin,
                          ShapeConfiguration::OutlineColorValue{black_opaque},
                          ShapeConfiguration::FillColorValue{white_transparent}},
-      ShapeConfiguration{std::string(kTitleFrameKey), true, false,
+      ShapeConfiguration{std::string(kTitleFrameKey), false, false,
                          kLineWidthThick,
                          ShapeConfiguration::OutlineColorValue{dark_gray},
                          ShapeConfiguration::FillColorValue{white_transparent}},
       ShapeConfiguration{
-          std::string(kCalendarLabelsKey), true, false, kLineWidthVeryThin,
+          std::string(kCalendarLabelsKey), false, false, kLineWidthVeryThin,
           ShapeConfiguration::OutlineColorValue{light_gray_transparent},
           ShapeConfiguration::FillColorValue{black_opaque}},
       ShapeConfiguration{std::string(kDayShapesKey), true, true, kLineWidthThin,
