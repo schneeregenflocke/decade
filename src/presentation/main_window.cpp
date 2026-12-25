@@ -36,6 +36,7 @@
 #include "png_export_panel.hpp"
 #include "scene_tree_panel.hpp"
 #include "shape_panel.hpp"
+#include "side_tab_widget.hpp"
 #include "text_copy_menu.hpp"
 #include "title_panel.hpp"
 #include "window_screenshot.hpp"
@@ -160,7 +161,7 @@ void MainWindow::ShowProjectName(const QString& name) {
 void MainWindow::CreateLayout(bool maximize_on_start) {
   auto* splitter = MakeOwned<QSplitter>(Qt::Horizontal, this);
 
-  auto* tabs = MakeOwned<QTabWidget>(splitter);
+  auto* tabs = MakeOwned<SideTabWidget>(splitter);
   tabs_ = tabs;
   CreatePanels(tabs);
 

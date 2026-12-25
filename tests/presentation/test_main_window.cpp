@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <QtCore/QObject>
+#include <QtWidgets/QTabBar>
 #include <QtWidgets/QTabWidget>
 
 #include "application/app_config.hpp"
@@ -67,6 +68,14 @@ TEST_F(MainWindowTest, AnUnaskedCloseSkipsTheQuery) {
   window().CloseUnasked();
 
   EXPECT_EQ(closed, 1);
+}
+
+TEST_F(MainWindowTest, TheTabsStackWithLevelCaptions) {
+  const QTabBar* bar = window().findChild<QTabWidget*>()->tabBar();
+
+  EXPECT_EQ(bar->tabRect(1).left(), bar->tabRect(0).left());
+  EXPECT_GT(bar->tabRect(1).top(), bar->tabRect(0).top());
+  EXPECT_GT(bar->tabRect(0).width(), bar->tabRect(0).height());
 }
 
 TEST_F(MainWindowTest, RevealingAnEntryBringsItsTableToTheFront) {
