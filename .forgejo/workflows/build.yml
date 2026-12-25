@@ -10,6 +10,17 @@ on:
   push:
     branches: [main]
 
+# The compiler cache lives in a volume on omen, allowed by the runner's config in
+# stacks (forgejo-runner-shared/conf/laptop-omen.yaml). CMake reads the launchers
+# from the environment, so the nested sanitizer build takes them over too.
+# Direct mode stays off: ccache 4.12.3 of ubuntu:26.04 misses a change to an
+# #embed file there and hands back the old object (measured 2026-12-25); 4.14 fixes it.
+env:
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
+  CCACHE_DIR: /ccache
+  CCACHE_NODIRECT: "1"
+
 # The dependency list stands in both jobs because it gets installed BEFORE the
 # checkout: actions/checkout is a JS action and needs node and git in the bare
 # container, so no file from the repository can carry the list yet.
@@ -20,6 +31,8 @@ jobs:
     runs-on: runner-laptop-omen
     container:
       image: ubuntu:26.04
+      volumes:
+        - decade-ccache:/ccache
     steps:
       - name: Toolchain and dependencies
         run: |
@@ -30,7 +43,7 @@ jobs:
             > /etc/apt/sources.list.d/apt.llvm.org.list
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-            nodejs git cmake ninja-build pkg-config g++-16 clang-format-23 \
+            nodejs git ccache cmake ninja-build pkg-config g++-16 clang-format-23 \
             libepoxy-dev qt6-base-dev \
             zlib1g-dev libpng-dev libfontconfig-dev libfreetype-dev \
             libicu-dev libglm-dev libmsgsl-dev libgtest-dev libgl1-mesa-dev \
@@ -60,6 +73,8 @@ jobs:
     runs-on: runner-laptop-omen
     container:
       image: ubuntu:26.04
+      volumes:
+        - decade-ccache:/ccache
     steps:
       - name: Toolchain and dependencies
         run: |
@@ -70,7 +85,7 @@ jobs:
             > /etc/apt/sources.list.d/apt.llvm.org.list
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-            nodejs git cmake ninja-build pkg-config clang-23 clang-tidy-23 \
+            nodejs git ccache cmake ninja-build pkg-config clang-23 clang-tidy-23 \
             libepoxy-dev qt6-base-dev \
             zlib1g-dev libpng-dev libfontconfig-dev libfreetype-dev \
             libicu-dev libglm-dev libmsgsl-dev libgtest-dev libgl1-mesa-dev \
