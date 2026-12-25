@@ -116,11 +116,11 @@ timeout 30 ./build/decade --select-tab=Timeframe \
   --dump-window-png=/tmp/decade_ui.png --exit-after-ms=3000 examples/sample_dates.csv
 ```
 
-Without a display, use **Xvfb** — and *not* `QT_QPA_PLATFORM=offscreen`. That plugin carries no `QOpenGLWidget` as a child widget ("QOpenGLWidget is not supported on this platform"), so the run reports a missing OpenGL widget and ends with exit code 1.
+Without a display, use **Xvfb** — and *not* `QT_QPA_PLATFORM=offscreen`. That plugin carries no `QOpenGLWidget` as a child widget ("QOpenGLWidget is not supported on this platform"), so the run reports a missing OpenGL widget and ends with exit code 1. The platform stands there explicitly, because under a Wayland session Qt would otherwise open the window on the desktop.
 
 ```bash
 xvfb-run -a -s "-screen 0 1600x1000x24" \
-  env LIBGL_ALWAYS_SOFTWARE=1 \
+  env LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb \
   timeout 30 ./build/decade --select-tab=Timeframe \
   --dump-window-png=/tmp/decade_ui.png --exit-after-ms=3000 examples/sample_dates.csv
 ```
