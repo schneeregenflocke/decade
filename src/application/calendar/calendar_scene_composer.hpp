@@ -14,6 +14,7 @@
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry_bars.hpp"
 #include "../../domain/font_config.hpp"
+#include "../../domain/hovered_element.hpp"
 #include "../../domain/scene_snapshot.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/text_edit_view.hpp"
@@ -74,7 +75,7 @@ class CalendarSceneComposer {
 
   // Hover and selection highlighting are delegated to the
   // SceneHighlighter; the builder just forwards.
-  void SetHovered(const std::optional<PickId>& hovered);
+  void SetHovered(const std::optional<HoveredElement>& hovered);
 
   void SetSelectedNodes(const std::vector<std::string>& paths);
 
@@ -88,6 +89,11 @@ class CalendarSceneComposer {
   // selection the scene tree uses too.
   [[nodiscard]] std::optional<std::string> NodePathFor(
       const PickId& picked) const;
+
+  // The box painted last at a point in page space. A member of an entry stands
+  // for the entry; the overlays stand beside the page and never count.
+  [[nodiscard]] std::optional<HoveredElement> ElementAt(
+      glm::vec2 page_point) const;
 
   // The cursor index a click in page space means within the title line.
   [[nodiscard]] std::size_t TitleCaretIndexAt(glm::vec2 page_point) const;

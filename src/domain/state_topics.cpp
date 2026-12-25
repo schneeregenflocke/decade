@@ -12,6 +12,7 @@
 #include "date_entry.hpp"
 #include "date_entry_preview.hpp"
 #include "font_config.hpp"
+#include "hovered_element.hpp"
 #include "page_setup_config.hpp"
 #include "png_export_config.hpp"
 #include "scene_snapshot.hpp"
@@ -68,6 +69,11 @@ void FilePathTopic::Publish(const std::string& file_path) {
 
 void UnsavedChangesTopic::Publish(bool unsaved_changes) {
   emit Published(unsaved_changes);
+}
+
+void HoveredElementTopic::Publish(
+    const std::optional<HoveredElement>& hovered) {
+  emit Published(hovered);
 }
 
 void NodePathsTopic::Publish(const std::vector<std::string>& node_paths) {

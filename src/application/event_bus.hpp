@@ -29,7 +29,7 @@ struct EventBus {
   // The sizes the last layout came out at, for the form to show.
   domain::CalendarMetricsTopic calendar_metrics;
   domain::SceneSnapshotTopic scene_snapshot;
-  application::HoveredTopic hovered;
+  domain::HoveredElementTopic hovered;
   domain::NodePathsTopic selected_nodes;
   // A double click on an element: please edit this one.
   application::EditRequestTopic edit_requested;

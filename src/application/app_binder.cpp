@@ -284,6 +284,8 @@ void BindInteraction(QObject& scope, EventBus& bus,
 
   const auto pick = [page](glm::vec2 point) { return page->Pick(point); };
   controller->SetPickSource(pick);
+  controller->SetHoverSource(
+      [page](glm::vec2 point) { return page->ElementAt(point); });
   controller->SetPathSource(
       [page](const PickId& picked) { return page->NodePathFor(picked); });
   editor->SetPickSource(pick);
@@ -356,7 +358,7 @@ void BindInteraction(QObject& scope, EventBus& bus,
   Connect(scope, bus.date_entry_preview,
           &domain::DateEntryPreviewTopic::Published, components.calendar_page,
           &CalendarPage::ReceiveDateEntryPreview);
-  Connect(scope, bus.hovered, &application::HoveredTopic::Published,
+  Connect(scope, bus.hovered, &domain::HoveredElementTopic::Published,
           components.calendar_page, &CalendarPage::ReceiveHovered);
   Connect(scope, bus.edit_requested, &application::EditRequestTopic::Published,
           components.title_text_editor, &TitleTextEditor::Begin);
@@ -394,6 +396,7 @@ void ReleaseCallbacks(const CallbackTargets& targets) {
   targets.gl_canvas.SetEditingQuery(nullptr);
   targets.gl_canvas.SetSelectedTextSource(nullptr);
   targets.interaction_controller.SetPickSource(nullptr);
+  targets.interaction_controller.SetHoverSource(nullptr);
   targets.interaction_controller.SetPathSource(nullptr);
   targets.title_text_editor.SetPickSource(nullptr);
   targets.title_text_editor.SetCaretIndexSource(nullptr);

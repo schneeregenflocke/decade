@@ -84,7 +84,7 @@ What the list does not show:
 ### Domain pattern: value objects and stores
 
 - **[Value objects](https://martinfowler.com/bliki/ValueObject.html)** hold data plus the queries on it: data members `private`, const accessors, named setters. No signal, no serialisation, no `friend` → [rule of zero](https://en.cppreference.com/w/cpp/language/rule_of_three), freely copyable.
-- **Stores** pair a value object with an injected state topic and a re-entry guard; they have identity and are not copyable. A store offers `Receive`, `Send` and `Get` and publishes with `Publish`. A topic is a small `QObject` carrying one value on one `Published` signal — one class per value, because moc processes no class template. The two topics carrying a `PickId` sit in `application/interaction_topics.hpp`, since that type lives in infrastructure.
+- **Stores** pair a value object with an injected state topic and a re-entry guard; they have identity and are not copyable. A store offers `Receive`, `Send` and `Get` and publishes with `Publish`. A topic is a small `QObject` carrying one value on one `Published` signal — one class per value, because moc processes no class template. The topic carrying a `PickId` sits in `application/interaction_topics.hpp`, since that type lives in infrastructure.
 - Value object and store live in **separate files**, named after the class (`date_category.hpp`, `date_category_store.hpp`).
 
 ### Date and interval semantics

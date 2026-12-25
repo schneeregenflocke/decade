@@ -10,11 +10,13 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
 
 #include "../common/debug_log.hpp"
+#include "../domain/hovered_element.hpp"
 #include "../domain/png_export_config.hpp"
 #include "../presentation/gl_canvas.hpp"
 #include "../presentation/gui_script.hpp"
@@ -115,16 +117,20 @@ void StartupScript::LoadStartupFile() {
 void StartupScript::ApplyDebugHighlights(MainWindow& window,
                                          CalendarPage& calendar_page,
                                          TitleTextEditor& title_text_editor) {
+  const auto hover = [&calendar_page](const PickId& element) {
+    if (const auto path = calendar_page.NodePathFor(element)) {
+      calendar_page.ReceiveHovered(
+          HoveredElement{.node_path = *path, .box = std::nullopt});
+    }
+  };
   // At most one element is ever hovered, so the two hover options exclude
   // each other.
   if (options_.debug_hover_title) {
-    calendar_page.ReceiveHovered(
-        PickId{.kind = PickId::Kind::kTitle, .index = 0});
+    hover({.kind = PickId::Kind::kTitle, .index = 0});
   } else if (options_.debug_hover_bar) {
     const auto entry = static_cast<std::size_t>(*options_.debug_hover_bar);
     if (entry < document_.DateEntries().Get().Items().size()) {
-      calendar_page.ReceiveHovered(
-          PickId{.kind = PickId::Kind::kBar, .index = entry});
+      hover({.kind = PickId::Kind::kBar, .index = entry});
     } else {
       Fail("--debug-hover-bar: no entry " + std::to_string(entry));
     }

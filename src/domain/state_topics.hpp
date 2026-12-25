@@ -12,6 +12,7 @@
 #include "date_entry.hpp"
 #include "date_entry_preview.hpp"
 #include "font_config.hpp"
+#include "hovered_element.hpp"
 #include "page_setup_config.hpp"
 #include "png_export_config.hpp"
 #include "scene_snapshot.hpp"
@@ -154,6 +155,17 @@ class UnsavedChangesTopic : public QObject {
 
  signals:
   void Published(bool unsaved_changes);
+};
+
+// What the pointer stands over; empty means nothing.
+class HoveredElementTopic : public QObject {
+  Q_OBJECT
+
+ public:
+  void Publish(const std::optional<HoveredElement>& hovered);
+
+ signals:
+  void Published(const std::optional<HoveredElement>& hovered);
 };
 
 // The stable paths of the selected scene nodes; empty means nothing is

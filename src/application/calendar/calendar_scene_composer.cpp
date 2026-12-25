@@ -1,5 +1,6 @@
 #include "calendar_scene_composer.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/matrix_transform.hpp>
@@ -19,6 +20,7 @@
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry_bars.hpp"
 #include "../../domain/font_config.hpp"
+#include "../../domain/hovered_element.hpp"
 #include "../../domain/scene_snapshot.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/text_edit_view.hpp"
@@ -167,7 +169,8 @@ const std::vector<PickBox>& CalendarSceneComposer::PickBoxes() const {
   return pick_boxes_;
 }
 
-void CalendarSceneComposer::SetHovered(const std::optional<PickId>& hovered) {
+void CalendarSceneComposer::SetHovered(
+    const std::optional<HoveredElement>& hovered) {
   highlighter_.SetHovered(hovered);
 }
 
@@ -192,6 +195,29 @@ std::optional<std::string> CalendarSceneComposer::NodePathFor(
     return std::nullopt;
   }
   return FindNodePath(scene_.Root(), *node);
+}
+
+std::optional<HoveredElement> CalendarSceneComposer::ElementAt(
+    glm::vec2 page_point) const {
+  const auto hit = nodes_.page.Node()->TopmostAt(page_point);
+  if (!hit) {
+    return std::nullopt;
+  }
+  const auto& entries = nodes_.date_bars->GetChildren();
+  const auto entry = std::ranges::find_if(entries, [&](const auto& candidate) {
+    return std::ranges::contains(candidate->GetChildren(), hit->node,
+                                 &std::shared_ptr<SceneNode>::get);
+  });
+  const bool in_entry = entry != entries.end();
+  const auto path =
+      FindNodePath(scene_.Root(), in_entry ? **entry : *hit->node);
+  if (!path) {
+    return std::nullopt;
+  }
+  return HoveredElement{
+      .node_path = *path,
+      .box = in_entry ? std::nullopt : std::optional(hit->box),
+  };
 }
 
 std::string CalendarSceneComposer::EntryNodePath(std::size_t entry) const {

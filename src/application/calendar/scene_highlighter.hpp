@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "../../domain/hovered_element.hpp"
 #include "graphics/pick_id.hpp"
 #include "graphics/rect.hpp"
 #include "graphics/scene.hpp"
@@ -21,7 +22,7 @@
 // (CalendarSceneComposer / section builders). It owns the two transient
 // highlights:
 //
-//   * the hovered element (a date entry or the title frame); and
+//   * the hovered element: a node, or one box of it; and
 //   * the selected nodes.
 //
 // Translucent boxes cover both, in one hue: the hover is the lighter and more
@@ -43,7 +44,7 @@ class SceneHighlighter {
 
   // Covers the hovered element with the overlay — no scene rebuild. A null
   // value clears it.
-  void SetHovered(const std::optional<PickId>& hovered);
+  void SetHovered(const std::optional<HoveredElement>& hovered);
 
   // The scene node a hit element means — empty when its index points into the
   // void after a rebuild. The highlighter keeps the nodes anyway, so nobody has
@@ -69,7 +70,8 @@ class SceneHighlighter {
     glm::mat4 parent_world;
   };
 
-  // A drawing node and the page-space box around its subtree.
+  // A drawing node and the page-space box to cover: around its subtree, or
+  // one of its own.
   struct Coverage {
     const SceneNode* node{nullptr};
     RectF box;
@@ -118,6 +120,10 @@ class SceneHighlighter {
   static void AppendCoverage(const PlacedNode& placed,
                              std::vector<Coverage>& coverage);
 
+  // The one box of a drawing node; nothing once a rebuild has left it fewer.
+  static void AppendBox(const PlacedNode& placed, std::size_t box,
+                        std::vector<Coverage>& coverage);
+
   // Borrowed (non-owning) collaborators, owned by CalendarPage / the builder.
   const Scene& scene_;
   const ShapeNode<BoxesShape>& selection_overlay_;
@@ -125,7 +131,7 @@ class SceneHighlighter {
   const ShapeNode<BoxesShape>& title_area_node_;
 
   std::vector<std::shared_ptr<SceneNode>> entry_nodes_;
-  std::optional<PickId> hovered_;
+  std::optional<HoveredElement> hovered_;
   // Paths of the selected nodes ("root/.../name"); they persist across
   // rebuilds so the overlay is re-applied to the fresh geometry.
   std::vector<std::string> selected_paths_;

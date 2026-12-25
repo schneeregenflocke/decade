@@ -12,12 +12,16 @@
 #include <utility>
 #include <vector>
 
+#include "../../domain/hovered_element.hpp"
+#include "../../domain/scene_snapshot.hpp"
+#include "graphics/drawable.hpp"
 #include "graphics/pick_id.hpp"
 #include "graphics/rect.hpp"
 #include "graphics/scene.hpp"
 #include "graphics/scene_graph.hpp"
 #include "graphics/shape_node.hpp"
 #include "graphics/shapes.hpp"
+#include "scene_snapshot_builder.hpp"
 
 SceneHighlighter::SceneHighlighter(
     const Scene& scene, const ShapeNode<BoxesShape>& selection_overlay,
@@ -34,7 +38,8 @@ void SceneHighlighter::Refresh(
   ApplyOverlays();
 }
 
-void SceneHighlighter::SetHovered(const std::optional<PickId>& hovered) {
+void SceneHighlighter::SetHovered(
+    const std::optional<HoveredElement>& hovered) {
   if (hovered == hovered_) {
     return;
   }
@@ -87,11 +92,12 @@ void SceneHighlighter::ApplyOverlays() {
     }
   }
   std::vector<Coverage> hovered;
-  if (const auto node = hovered_ ? NodeFor(*hovered_) : nullptr) {
-    if (const auto path = FindNodePath(scene_.Root(), *node)) {
-      if (const auto placed = Resolve(*path); placed.has_value()) {
-        AppendCoverage(*placed, hovered);
-      }
+  if (const auto placed =
+          hovered_ ? Resolve(hovered_->node_path) : std::nullopt) {
+    if (hovered_->box.has_value()) {
+      AppendBox(*placed, *hovered_->box, hovered);
+    } else {
+      AppendCoverage(*placed, hovered);
     }
   }
   std::erase_if(hovered, [&](const Coverage& covered) {
@@ -186,4 +192,18 @@ void SceneHighlighter::AppendCoverage(const PlacedNode& placed,
       stack.push_back({.node = child.get(), .parent_world = world});
     }
   }
+}
+
+void SceneHighlighter::AppendBox(const PlacedNode& placed, std::size_t box,
+                                 std::vector<Coverage>& coverage) {
+  const Drawable* shape = placed.node->GetShape();
+  if (shape == nullptr || box >= shape->Boxes().size()) {
+    return;
+  }
+  const SnapshotBounds bounds = ToWorldBounds(
+      shape->Boxes()[box], placed.parent_world * placed.node->GetModelMatrix());
+  coverage.push_back({
+      .node = placed.node,
+      .box = RectF(bounds.left, bounds.right, bounds.bottom, bounds.top),
+  });
 }

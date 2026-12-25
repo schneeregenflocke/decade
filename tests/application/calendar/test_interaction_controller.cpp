@@ -8,6 +8,7 @@
 
 #include "application/calendar/interaction_controller.hpp"
 #include "application/interaction_topics.hpp"
+#include "domain/hovered_element.hpp"
 #include "domain/state_topics.hpp"
 #include "graphics/pick_id.hpp"
 
@@ -24,12 +25,12 @@ constexpr glm::vec2 kNothing{5.0F, 0.0F};
 // The controller wired to its topics the way app_binder does it, the selection
 // topic fed back into the controller included.
 struct ControllerFixture {
-  application::HoveredTopic hovered_topic;
+  domain::HoveredElementTopic hovered_topic;
   domain::NodePathsTopic selected_topic;
   application::EditRequestTopic edit_topic;
   InteractionController controller{hovered_topic, selected_topic, edit_topic};
   std::optional<std::vector<std::string>> published;
-  std::vector<std::optional<PickId>> hovers;
+  std::vector<std::optional<HoveredElement>> hovers;
 
   ControllerFixture() {
     controller.SetPickSource([](glm::vec2 point) -> std::optional<PickId> {
@@ -39,11 +40,19 @@ struct ControllerFixture {
       }
       return std::nullopt;
     });
+    controller.SetHoverSource(
+        [](glm::vec2 point) -> std::optional<HoveredElement> {
+          if (point == kNothing) {
+            return std::nullopt;
+          }
+          return HoveredElement{.node_path = "cells",
+                                .box = static_cast<std::size_t>(point.x)};
+        });
     controller.SetPathSource([](PickId picked) -> std::optional<std::string> {
       return "entry " + std::to_string(picked.index);
     });
-    QObject::connect(&hovered_topic, &application::HoveredTopic::Published,
-                     [this](const std::optional<PickId>& hovered) {
+    QObject::connect(&hovered_topic, &domain::HoveredElementTopic::Published,
+                     [this](const std::optional<HoveredElement>& hovered) {
                        hovers.push_back(hovered);
                      });
     QObject::connect(&selected_topic, &domain::NodePathsTopic::Published,
@@ -115,9 +124,21 @@ TEST(InteractionControllerTest, LeavingTheCanvasEndsTheHover) {
   fixture.controller.OnPointerLeave();
   fixture.controller.OnPointerMove(kFirstBar);
 
-  const PickId bar{.kind = PickId::Kind::kBar, .index = 0};
+  const HoveredElement cell{.node_path = "cells", .box = 0};
+  EXPECT_EQ(fixture.hovers, (std::vector<std::optional<HoveredElement>>{
+                                cell, std::nullopt, cell}));
+}
+
+TEST(InteractionControllerTest, EveryBoxOfANodeIsAHoverOfItsOwn) {
+  ControllerFixture fixture;
+  fixture.controller.OnPointerMove({0.2F, 0.0F});
+  fixture.controller.OnPointerMove({0.8F, 0.0F});
+  fixture.controller.OnPointerMove(kSecondBar);
+
   EXPECT_EQ(fixture.hovers,
-            (std::vector<std::optional<PickId>>{bar, std::nullopt, bar}));
+            (std::vector<std::optional<HoveredElement>>{
+                HoveredElement{.node_path = "cells", .box = 0},
+                HoveredElement{.node_path = "cells", .box = 1}}));
 }
 
 TEST(InteractionControllerTest, LeavingWithoutAHoverPublishesNothing) {

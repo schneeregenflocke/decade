@@ -8,12 +8,13 @@
 #include <vector>
 
 #include "../../common/debug_log.hpp"
+#include "../../domain/hovered_element.hpp"
 #include "../../domain/state_topics.hpp"
 #include "../interaction_topics.hpp"
 #include "graphics/pick_id.hpp"
 
 InteractionController::InteractionController(
-    application::HoveredTopic& hovered_topic,
+    domain::HoveredElementTopic& hovered_topic,
     domain::NodePathsTopic& selected_topic,
     application::EditRequestTopic& edit_requested_topic)
     : hovered_topic_(hovered_topic),
@@ -22,6 +23,10 @@ InteractionController::InteractionController(
 
 void InteractionController::SetPickSource(PickSource pick_source) {
   pick_source_ = std::move(pick_source);
+}
+
+void InteractionController::SetHoverSource(HoverSource hover_source) {
+  hover_source_ = std::move(hover_source);
 }
 
 void InteractionController::SetPathSource(PathSource path_source) {
@@ -34,12 +39,13 @@ void InteractionController::ReceiveSelectedNodes(
 }
 
 void InteractionController::OnPointerMove(glm::vec2 page_point) {
-  SetHovered(Pick(page_point));
+  SetHovered(hover_source_ ? hover_source_(page_point) : std::nullopt);
 }
 
 void InteractionController::OnPointerLeave() { SetHovered(std::nullopt); }
 
-void InteractionController::SetHovered(const std::optional<PickId>& hovered) {
+void InteractionController::SetHovered(
+    const std::optional<HoveredElement>& hovered) {
   if (hovered == hovered_) {
     return;
   }
@@ -47,8 +53,11 @@ void InteractionController::SetHovered(const std::optional<PickId>& hovered) {
 
   if (decade_debug::LogEnabled()) {
     if (hovered_.has_value()) {
-      std::cout << "hover: " << PickKindName(hovered_->kind) << ' '
-                << hovered_->index << '\n';
+      std::cout << "hover: " << hovered_->node_path;
+      if (hovered_->box.has_value()) {
+        std::cout << " box " << *hovered_->box;
+      }
+      std::cout << '\n';
     } else {
       std::cout << "hover: none\n";
     }

@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../../domain/hovered_element.hpp"
 #include "../../domain/state_topics.hpp"
 #include "../interaction_topics.hpp"
 #include "graphics/pick_id.hpp"
@@ -27,17 +28,21 @@
 class InteractionController {
  public:
   using PickSource = std::function<std::optional<PickId>(glm::vec2)>;
+  // Everything drawn can be hovered, more than can be picked.
+  using HoverSource = std::function<std::optional<HoveredElement>(glm::vec2)>;
   using PathSource = std::function<std::optional<std::string>(PickId)>;
 
   // A plain click replaces the selection; a click with Shift toggles the hit
   // element in it and leaves the rest standing.
   enum class Gesture : std::uint8_t { kReplace, kToggle };
 
-  InteractionController(application::HoveredTopic& hovered_topic,
+  InteractionController(domain::HoveredElementTopic& hovered_topic,
                         domain::NodePathsTopic& selected_topic,
                         application::EditRequestTopic& edit_requested_topic);
 
   void SetPickSource(PickSource pick_source);
+
+  void SetHoverSource(HoverSource hover_source);
 
   // Translates a hit element into the path of its scene node.
   void SetPathSource(PathSource path_source);
@@ -56,18 +61,19 @@ class InteractionController {
   void OnDoubleClick(glm::vec2 page_point);
 
  private:
-  void SetHovered(const std::optional<PickId>& hovered);
+  void SetHovered(const std::optional<HoveredElement>& hovered);
 
   [[nodiscard]] std::optional<PickId> Pick(glm::vec2 page_point) const;
 
   [[nodiscard]] std::optional<std::string> PathAt(glm::vec2 page_point) const;
 
-  application::HoveredTopic& hovered_topic_;
+  domain::HoveredElementTopic& hovered_topic_;
   domain::NodePathsTopic& selected_topic_;
   application::EditRequestTopic& edit_requested_topic_;
   PickSource pick_source_;
+  HoverSource hover_source_;
   PathSource path_source_;
-  std::optional<PickId> hovered_;
+  std::optional<HoveredElement> hovered_;
   std::vector<std::string> selected_paths_;
 };
 

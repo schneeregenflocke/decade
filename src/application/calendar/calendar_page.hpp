@@ -14,6 +14,7 @@
 #include "../../domain/date_entry_bars.hpp"
 #include "../../domain/date_entry_preview.hpp"
 #include "../../domain/font_config.hpp"
+#include "../../domain/hovered_element.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/state_topics.hpp"
@@ -69,8 +70,13 @@ class CalendarPage {
   // element's PickId.
   [[nodiscard]] std::optional<PickId> Pick(glm::vec2 page_point) const;
 
+  // What is drawn at a point in page space: a pickable element whole, or else
+  // the box painted last.
+  [[nodiscard]] std::optional<HoveredElement> ElementAt(
+      glm::vec2 page_point) const;
+
   // Highlights the hovered element in place (no rebuild) and repaints.
-  void ReceiveHovered(const std::optional<PickId>& hovered);
+  void ReceiveHovered(const std::optional<HoveredElement>& hovered);
 
   // Highlights the selected nodes in place and repaints. A path identifies a
   // node within the scene graph.

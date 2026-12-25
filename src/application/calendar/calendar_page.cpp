@@ -20,6 +20,7 @@
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_entry_preview.hpp"
 #include "../../domain/font_config.hpp"
+#include "../../domain/hovered_element.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/state_topics.hpp"
@@ -145,7 +146,18 @@ std::optional<PickId> CalendarPage::Pick(glm::vec2 page_point) const {
   return physics_world_.Raycast(page_point);
 }
 
-void CalendarPage::ReceiveHovered(const std::optional<PickId>& hovered) {
+std::optional<HoveredElement> CalendarPage::ElementAt(
+    glm::vec2 page_point) const {
+  if (const auto picked = Pick(page_point)) {
+    return NodePathFor(*picked).transform([](std::string path) {
+      return HoveredElement{.node_path = std::move(path), .box = std::nullopt};
+    });
+  }
+  return scene_composer_.ElementAt(page_point);
+}
+
+void CalendarPage::ReceiveHovered(
+    const std::optional<HoveredElement>& hovered) {
   // The overlay fills a vertex buffer.
   render_surface_.MakeGraphicsCurrent();
   scene_composer_.SetHovered(hovered);
