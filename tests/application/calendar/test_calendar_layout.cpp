@@ -74,12 +74,12 @@ TEST(CalendarLayoutTest, CellAndRowAndDayMetrics) {
 TEST(CalendarLayoutTest, PartAreaAlignsHorizontallyWithCellsFrame) {
   const CalendarLayout layout = MakeLayout();
 
-  const RectF days = layout.GetPartArea(0, BandPart::kDays);
-  EXPECT_NEAR(days.Left(), layout.CellsArea().Left(), kTol);
-  EXPECT_NEAR(days.Right(), layout.CellsArea().Right(), kTol);
+  const RectF day_strip = layout.GetPartArea(0, BandPart::kDayStrip);
+  EXPECT_NEAR(day_strip.Left(), layout.CellsArea().Left(), kTol);
+  EXPECT_NEAR(day_strip.Right(), layout.CellsArea().Right(), kTol);
   // The part lies within the cells frame vertically.
-  EXPECT_GE(days.Bottom(), layout.CellsArea().Bottom() - kTol);
-  EXPECT_LE(days.Top(), layout.CellsArea().Top() + kTol);
+  EXPECT_GE(day_strip.Bottom(), layout.CellsArea().Bottom() - kTol);
+  EXPECT_LE(day_strip.Top(), layout.CellsArea().Top() + kTol);
 }
 
 // The single row takes every year's band; the labels and the legend keep
@@ -101,8 +101,8 @@ TEST(CalendarLayoutTest, OneRowForAllYearsKeepsTheBandsOfAYearPerRow) {
               kTol);
   EXPECT_NEAR(one_row.LegendArea().Height(), per_year.LegendArea().Height(),
               kTol);
-  EXPECT_NEAR(one_row.BandPartHeight(BandPart::kDays),
-              per_year.GetPartArea(0, BandPart::kDays).Height(), kTol);
+  EXPECT_NEAR(one_row.BandPartHeight(BandPart::kDayStrip),
+              per_year.GetPartArea(0, BandPart::kDayStrip).Height(), kTol);
   // 2001 to 2003 hold 1095 days, and the row's width stands for all of them.
   EXPECT_NEAR(one_row.DayWidth(), one_row.CellsArea().Width() / 1095.0F, kTol);
 }
@@ -154,7 +154,7 @@ TEST(CalendarLayoutTest, FixedHeightStacksTheMillimetresBelowTheTitle) {
   const CalendarLayout layout = MakeFixedLayout(sizing);
 
   EXPECT_NEAR(layout.GetRowArea(0).Height(), 5.0F, kTol);
-  EXPECT_NEAR(layout.BandPartHeight(BandPart::kDays), 1.0F, kTol);
+  EXPECT_NEAR(layout.BandPartHeight(BandPart::kDayStrip), 1.0F, kTol);
   EXPECT_NEAR(layout.BandPartHeight(BandPart::kAboveLabels), 0.5F, kTol);
   EXPECT_NEAR(layout.XLabelsArea().Height(), 5.0F, kTol);
   EXPECT_NEAR(layout.LegendArea().Height(), 7.0F, kTol);
@@ -202,7 +202,7 @@ TEST(CalendarLayoutTest, HiddenCoverageShrinksAFixedBand) {
                               /*title_area_height=*/15.0F, config);
 
   EXPECT_NEAR(layout.GetRowArea(0).Height(), 4.0F, kTol);
-  EXPECT_NEAR(layout.BandPartHeight(BandPart::kDays), 1.0F, kTol);
+  EXPECT_NEAR(layout.BandPartHeight(BandPart::kDayStrip), 1.0F, kTol);
 }
 
 TEST(CalendarLayoutTest, DefaultConstructedIsEmpty) {

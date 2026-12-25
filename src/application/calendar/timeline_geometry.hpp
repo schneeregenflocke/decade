@@ -22,13 +22,13 @@ namespace timeline_geometry {
                                const TimelineProjection& projection,
                                const DatePeriod& period, BandPart part);
 
-// The day drawn at `point`; empty beside the days, and right of the last one
-// where a common year ends short of its row.
+// The day drawn at `point`; empty beside the day strip, and right of the last
+// one where a common year ends short of its row.
 [[nodiscard]] std::optional<Date> DayAt(const CalendarLayout& layout,
                                         const TimelineProjection& projection,
                                         glm::vec2 point);
 
-// The day nearest to `point`, for a drag that leaves the days: the row at its
+// The day nearest to `point`, for a drag that leaves the strip: the row at its
 // height, or the outermost one, and the day in it.
 [[nodiscard]] Date NearestDay(const CalendarLayout& layout,
                               const TimelineProjection& projection,

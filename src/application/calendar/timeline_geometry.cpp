@@ -25,7 +25,7 @@ bool Contains(const RectF& area, glm::vec2 point) {
 Date DayInRow(const CalendarLayout& layout,
               const TimelineProjection& projection, std::size_t row, float x) {
   const DatePeriod row_period = projection.RowPeriod(row);
-  const float offset = x - layout.GetPartArea(row, BandPart::kDays).Left();
+  const float offset = x - layout.GetPartArea(row, BandPart::kDayStrip).Left();
   const auto last_day = static_cast<float>(row_period.LengthDays() - 1);
   if (layout.DayWidth() <= 0.0F) {
     return row_period.Begin();
@@ -60,9 +60,9 @@ std::optional<Date> DayAt(const CalendarLayout& layout,
                           const TimelineProjection& projection,
                           glm::vec2 point) {
   for (std::size_t row = 0; row < projection.RowCount(); ++row) {
-    const RectF days = PeriodArea(layout, projection, projection.RowPeriod(row),
-                                  BandPart::kDays);
-    if (Contains(days, point)) {
+    const RectF day_strip = PeriodArea(
+        layout, projection, projection.RowPeriod(row), BandPart::kDayStrip);
+    if (Contains(day_strip, point)) {
       return DayInRow(layout, projection, row, point.x);
     }
   }
@@ -86,7 +86,8 @@ BarGrip GripAt(const CalendarLayout& layout,
                glm::vec2 point, float edge_reach) {
   constexpr float kEdgeShare = 1.0F / 3.0F;
   for (const DatePeriod& piece : projection.SplitAtRowBoundaries(period)) {
-    const RectF area = PeriodArea(layout, projection, piece, BandPart::kDays);
+    const RectF area =
+        PeriodArea(layout, projection, piece, BandPart::kDayStrip);
     if (!Contains(area, point)) {
       continue;
     }

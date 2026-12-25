@@ -48,7 +48,7 @@ BarSceneResult BuildBars(const SectionContext& ctx) {
     ChildPool members(entry_node);
     for (size_t index = 0; index < pieces.size(); ++index) {
       const RectF bar_area = timeline_geometry::PeriodArea(
-          ctx.layout, ctx.projection, pieces[index], BandPart::kDays);
+          ctx.layout, ctx.projection, pieces[index], BandPart::kDayStrip);
 
       // The position lives in the node transform (ready for dragging), the
       // size in the shape geometry. A pure translation keeps the outline width

@@ -99,7 +99,7 @@ class CalendarPage {
   // The cursor index a click in page space means within the title line.
   [[nodiscard]] std::size_t TitleCaretIndexAt(glm::vec2 page_point) const;
 
-  // The day drawn at a point in page space; empty beside the days.
+  // The day drawn at a point in page space; empty beside the day strip.
   [[nodiscard]] std::optional<Date> DayAt(glm::vec2 page_point) const;
 
   [[nodiscard]] Date NearestDay(glm::vec2 page_point) const;

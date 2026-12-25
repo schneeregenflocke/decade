@@ -21,8 +21,8 @@ namespace {
 
 using timeline_geometry::BarGrip;
 
-constexpr float kOnTheDays = 0.0F;
-constexpr float kBesideTheDays = 1.0F;
+constexpr float kOnTheStrip = 0.0F;
+constexpr float kBesideTheStrip = 1.0F;
 
 Date January(int day) { return Date::FromYmd(2024, 1, day); }
 
@@ -46,7 +46,7 @@ class DateEntryEditorTest : public testing::Test {
     editor_.SetCalendar(DateEntryEditor::CalendarAccess{
         .pick = [this](glm::vec2 point) { return Pick(point); },
         .day_at = [](glm::vec2 point) -> std::optional<Date> {
-          if (point.y != kOnTheDays) {
+          if (point.y != kOnTheStrip) {
             return std::nullopt;
           }
           return DayAt(point);
@@ -92,8 +92,8 @@ class DateEntryEditorTest : public testing::Test {
   }
 
   void Drag(float from, float to) {
-    ASSERT_TRUE(editor_.BeginDrag({from, kOnTheDays}, 0.0F));
-    editor_.DragTo({to, kOnTheDays});
+    ASSERT_TRUE(editor_.BeginDrag({from, kOnTheStrip}, 0.0F));
+    editor_.DragTo({to, kOnTheStrip});
   }
 
   domain::DateEntriesTopic entries_topic_;
@@ -107,7 +107,7 @@ class DateEntryEditorTest : public testing::Test {
 }  // namespace
 
 TEST_F(DateEntryEditorTest, ADoubleClickOnAFreeDayEntersAndSelectsIt) {
-  EXPECT_TRUE(editor_.OnDoubleClick({17.5F, kOnTheDays}));
+  EXPECT_TRUE(editor_.OnDoubleClick({17.5F, kOnTheStrip}));
 
   ASSERT_EQ(Periods().size(), 3U);
   EXPECT_EQ(Periods()[1], DatePeriod(January(17), January(18)));
@@ -115,13 +115,13 @@ TEST_F(DateEntryEditorTest, ADoubleClickOnAFreeDayEntersAndSelectsIt) {
 }
 
 TEST_F(DateEntryEditorTest, ADoubleClickOnABarEntersNothing) {
-  EXPECT_FALSE(editor_.OnDoubleClick({12.5F, kOnTheDays}));
+  EXPECT_FALSE(editor_.OnDoubleClick({12.5F, kOnTheStrip}));
 
   EXPECT_EQ(Periods().size(), 2U);
 }
 
-TEST_F(DateEntryEditorTest, ADoubleClickBesideTheDaysEntersNothing) {
-  EXPECT_FALSE(editor_.OnDoubleClick({17.5F, kBesideTheDays}));
+TEST_F(DateEntryEditorTest, ADoubleClickBesideTheStripEntersNothing) {
+  EXPECT_FALSE(editor_.OnDoubleClick({17.5F, kBesideTheStrip}));
 
   EXPECT_EQ(Periods().size(), 2U);
 }
@@ -129,7 +129,7 @@ TEST_F(DateEntryEditorTest, ADoubleClickBesideTheDaysEntersNothing) {
 TEST_F(DateEntryEditorTest, WithoutACalendarItRests) {
   editor_.SetCalendar(std::nullopt);
 
-  EXPECT_FALSE(editor_.OnDoubleClick({17.5F, kOnTheDays}));
+  EXPECT_FALSE(editor_.OnDoubleClick({17.5F, kOnTheStrip}));
 }
 
 TEST_F(DateEntryEditorTest, ADragMovesTheWholeEntry) {
@@ -165,8 +165,8 @@ TEST_F(DateEntryEditorTest, TheStoreHearsOfADragOnceItEnds) {
                    [&published] { ++published; });
 
   Drag(12.5F, 13.5F);
-  editor_.DragTo({13.9F, kOnTheDays});
-  editor_.DragTo({14.5F, kOnTheDays});
+  editor_.DragTo({13.9F, kOnTheStrip});
+  editor_.DragTo({14.5F, kOnTheStrip});
 
   EXPECT_EQ(published, 0);
   EXPECT_EQ(previews_,
@@ -206,5 +206,5 @@ TEST_F(DateEntryEditorTest, ReplacedEntriesEndTheDrag) {
 }
 
 TEST_F(DateEntryEditorTest, NothingToDragBesideTheBars) {
-  EXPECT_FALSE(editor_.BeginDrag({17.5F, kOnTheDays}, 0.0F));
+  EXPECT_FALSE(editor_.BeginDrag({17.5F, kOnTheStrip}, 0.0F));
 }

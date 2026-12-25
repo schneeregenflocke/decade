@@ -10,8 +10,8 @@
 enum class BandPart : std::uint8_t {
   kBelowCoverage,
   kCoverage,
-  kBelowDays,
-  kDays,
+  kBelowDayStrip,
+  kDayStrip,
   kBelowLabels,
   kEntryLabels,
   kAboveLabels,

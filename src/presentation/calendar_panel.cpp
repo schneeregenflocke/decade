@@ -392,10 +392,10 @@ QString CalendarSetupForm::BandPartLabel(BandPart part) {
       return "Gap below coverage";
     case BandPart::kCoverage:
       return "Coverage";
-    case BandPart::kBelowDays:
-      return "Gap below days";
-    case BandPart::kDays:
-      return "Days";
+    case BandPart::kBelowDayStrip:
+      return "Gap below day strip";
+    case BandPart::kDayStrip:
+      return "Day strip";
     case BandPart::kBelowLabels:
       return "Gap below labels";
     case BandPart::kEntryLabels:

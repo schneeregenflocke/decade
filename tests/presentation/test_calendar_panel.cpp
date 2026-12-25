@@ -172,11 +172,12 @@ TEST(CalendarSetupPanelTest, FixingTheHeightTakesOverTheFittedParts) {
   panel.show();
   panel.ReceiveCalendarMetrics(FittedMetrics());
   auto* fixed = Segment(panel, "Height size", "Fixed");
-  auto* days_share = FieldNamed<QDoubleSpinBox>(panel, "Days share");
-  auto* days_height = FieldNamed<QDoubleSpinBox>(panel, "Days height");
+  auto* day_strip_share = FieldNamed<QDoubleSpinBox>(panel, "Day strip share");
+  auto* day_strip_height =
+      FieldNamed<QDoubleSpinBox>(panel, "Day strip height");
   ASSERT_NE(fixed, nullptr);
-  ASSERT_NE(days_share, nullptr);
-  ASSERT_NE(days_height, nullptr);
+  ASSERT_NE(day_strip_share, nullptr);
+  ASSERT_NE(day_strip_height, nullptr);
 
   QTest::mouseClick(fixed, Qt::LeftButton);
 
@@ -184,9 +185,9 @@ TEST(CalendarSetupPanelTest, FixingTheHeightTakesOverTheFittedParts) {
   EXPECT_TRUE(reported.front().Sizing().FixesHeight());
   EXPECT_EQ(reported.front().Sizing().FixedHeights().parts,
             FittedMetrics().GetHeights().parts);
-  EXPECT_TRUE(days_height->isEnabled());
-  EXPECT_FALSE(days_share->isEnabled());
-  EXPECT_NEAR(days_share->value(), 22.2, 0.05);  // 1 mm of a 4.5 mm band
+  EXPECT_TRUE(day_strip_height->isEnabled());
+  EXPECT_FALSE(day_strip_share->isEnabled());
+  EXPECT_NEAR(day_strip_share->value(), 22.2, 0.05);  // 1 mm of a 4.5 mm band
 }
 
 // The default parts of a fixed band add up to 6 mm; the entry labels take
@@ -239,7 +240,7 @@ TEST(CalendarSetupPanelTest, FittingTheHeightAgainKeepsTheBandsShape) {
   ASSERT_EQ(reported.size(), 1U);
   EXPECT_FALSE(reported.front().Sizing().FixesHeight());
   const BandProportions& shares = reported.front().GetBandProportions();
-  EXPECT_NEAR(shares.at(std::to_underlying(BandPart::kDays)), 20.0F, 0.05F);
+  EXPECT_NEAR(shares.at(std::to_underlying(BandPart::kDayStrip)), 20.0F, 0.05F);
   EXPECT_NEAR(shares.at(std::to_underlying(BandPart::kAboveLabels)), 10.0F,
               0.05F);
 }

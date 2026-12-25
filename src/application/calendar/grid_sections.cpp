@@ -144,7 +144,7 @@ void BuildYears(const SectionContext& ctx) {
   for (const DatePeriod& year :
        SplitAtYearBoundaries(ctx.calendar_config.Period())) {
     year_cells.push_back(timeline_geometry::PeriodArea(
-        ctx.layout, ctx.projection, year, BandPart::kDays));
+        ctx.layout, ctx.projection, year, BandPart::kDayStrip));
   }
 
   detail::FillRectangles(
@@ -159,7 +159,7 @@ void BuildMonths(const SectionContext& ctx) {
        month = month.AddMonths(1)) {
     month_cells.push_back(timeline_geometry::PeriodArea(
         ctx.layout, ctx.projection, DatePeriod(month, month.AddMonths(1)),
-        BandPart::kDays));
+        BandPart::kDayStrip));
   }
 
   detail::FillRectangles(
@@ -179,7 +179,7 @@ void BuildDays(const SectionContext& ctx) {
                                      : 0;
   for (std::size_t row = 0; row < drawn_rows; ++row) {
     const DatePeriod row_period = ctx.projection.RowPeriod(row);
-    const RectF row_area = ctx.layout.GetPartArea(row, BandPart::kDays);
+    const RectF row_area = ctx.layout.GetPartArea(row, BandPart::kDayStrip);
     const auto first_weekday =
         static_cast<std::int64_t>(row_period.Begin().DayOfWeek());
 

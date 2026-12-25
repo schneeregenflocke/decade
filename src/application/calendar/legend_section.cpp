@@ -87,7 +87,8 @@ LegendResult BuildLegend(const SectionContext& ctx) {
   const auto& categories = ctx.date_categories.Items();
   std::vector<LegendEntry> entries;
   entries.reserve(categories.size() + 1);
-  const float category_bar_height = ctx.layout.BandPartHeight(BandPart::kDays);
+  const float category_bar_height =
+      ctx.layout.BandPartHeight(BandPart::kDayStrip);
   for (std::size_t index = 0; index < categories.size(); ++index) {
     entries.push_back({
         .id = std::to_string(index),

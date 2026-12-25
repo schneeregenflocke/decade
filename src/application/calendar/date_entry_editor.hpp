@@ -27,7 +27,7 @@ class DateEntryEditor {
   // adapter knows it; injected, the editor stays free of it.
   struct CalendarAccess {
     std::function<std::optional<PickId>(glm::vec2)> pick;
-    // The day drawn at a point; empty beside the days.
+    // The day drawn at a point; empty beside the day strip.
     std::function<std::optional<Date>(glm::vec2)> day_at;
     std::function<Date(glm::vec2)> nearest_day;
     // What a point takes hold of on the bar of an entry, given how far an edge

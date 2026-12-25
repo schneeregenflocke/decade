@@ -48,7 +48,8 @@ struct Calendar {
   [[nodiscard]] BarGrip GripOn(const DatePeriod& period, const Date& day,
                                float share_of_day) const {
     const RectF area = timeline_geometry::PeriodArea(
-        layout, projection, DatePeriod(day, day.AddDays(1)), BandPart::kDays);
+        layout, projection, DatePeriod(day, day.AddDays(1)),
+        BandPart::kDayStrip);
     const glm::vec2 point(area.Left() + (area.Width() * share_of_day),
                           area.Center().y);
     return timeline_geometry::GripAt(layout, projection, period, point,
@@ -69,12 +70,13 @@ class TimelineGeometryTest : public testing::TestWithParam<CalendarView> {
 TEST_P(TimelineGeometryTest, EveryDayIsFoundWhereItIsDrawn) {
   for (Date day = Date::FromYmd(2023, 1, 1); day < Date::FromYmd(2026, 1, 1);
        day = day.AddDays(1)) {
-    ASSERT_EQ(calendar_.DayAt(calendar_.CenterOf(day, BandPart::kDays)), day)
+    ASSERT_EQ(calendar_.DayAt(calendar_.CenterOf(day, BandPart::kDayStrip)),
+              day)
         << day.Year() << '-' << day.Month() << '-' << day.Day();
   }
 }
 
-TEST_P(TimelineGeometryTest, BesideTheDaysIsNoDay) {
+TEST_P(TimelineGeometryTest, BesideTheDayStripIsNoDay) {
   const Date day = Date::FromYmd(2024, 6, 1);
 
   EXPECT_FALSE(
@@ -90,19 +92,19 @@ INSTANTIATE_TEST_SUITE_P(Views, TimelineGeometryTest,
 TEST(DayAtTest, ACommonYearEndsADayShortOfItsRow) {
   const Calendar calendar(CalendarView::kYearPerRow);
   glm::vec2 point =
-      calendar.CenterOf(Date::FromYmd(2023, 12, 31), BandPart::kDays);
+      calendar.CenterOf(Date::FromYmd(2023, 12, 31), BandPart::kDayStrip);
   point.x += calendar.layout.DayWidth();
 
   EXPECT_FALSE(calendar.DayAt(point));
 }
 
-TEST(NearestDayTest, FollowsThePointerOffTheDays) {
+TEST(NearestDayTest, FollowsThePointerOffTheDayStrip) {
   const Calendar calendar(CalendarView::kYearPerRow);
   const Date day = Date::FromYmd(2024, 6, 1);
 
   EXPECT_EQ(calendar.NearestDay(calendar.CenterOf(day, BandPart::kCoverage)),
             day);
-  const float height = calendar.CenterOf(day, BandPart::kDays).y;
+  const float height = calendar.CenterOf(day, BandPart::kDayStrip).y;
   EXPECT_EQ(calendar.NearestDay({-1000.0F, height}), Date::FromYmd(2024, 1, 1));
   EXPECT_EQ(calendar.NearestDay({1000.0F, height}),
             Date::FromYmd(2024, 12, 31));
@@ -111,9 +113,9 @@ TEST(NearestDayTest, FollowsThePointerOffTheDays) {
 TEST(NearestDayTest, TakesTheOutermostRowBeyondTheCalendar) {
   const Calendar calendar(CalendarView::kYearPerRow);
   const float below =
-      calendar.CenterOf(Date::FromYmd(2023, 1, 1), BandPart::kDays).y;
+      calendar.CenterOf(Date::FromYmd(2023, 1, 1), BandPart::kDayStrip).y;
   const float above =
-      calendar.CenterOf(Date::FromYmd(2025, 1, 1), BandPart::kDays).y;
+      calendar.CenterOf(Date::FromYmd(2025, 1, 1), BandPart::kDayStrip).y;
   const float outward = above > below ? 1000.0F : -1000.0F;
 
   EXPECT_EQ(calendar.NearestDay({-1000.0F, above + outward}).Year(), 2025);
