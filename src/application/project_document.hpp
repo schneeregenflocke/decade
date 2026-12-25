@@ -17,6 +17,7 @@
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/project_content.hpp"
+#include "../domain/random_date_entries.hpp"
 #include "../domain/shape_configuration_store.hpp"
 #include "../domain/state_topics.hpp"
 #include "../domain/title_config_store.hpp"
@@ -55,6 +56,10 @@ class ProjectDocument {
   // display-ready.
   [[nodiscard]] std::expected<std::optional<std::string>, std::string>
   ImportCsv(const std::string& file_path);
+
+  // Draws entries at random and puts them beside the present ones or in their
+  // place.
+  void CreateRandomEntries(const RandomEntriesRequest& request);
 
   void ReceiveCsvImportOptions(const CsvImportOptions& options);
 

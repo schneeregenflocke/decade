@@ -9,9 +9,14 @@
 #include "application/event_bus.hpp"
 #include "application/project_document.hpp"
 #include "domain/csv_import_options.hpp"
+#include "domain/date.hpp"
+#include "domain/date_entry.hpp"
+#include "domain/date_entry_list.hpp"
 #include "domain/date_format.hpp"
+#include "domain/date_period.hpp"
 #include "domain/font_config.hpp"
 #include "domain/page_setup_config.hpp"
+#include "domain/random_date_entries.hpp"
 #include "domain/title_config.hpp"
 
 namespace {
@@ -501,4 +506,31 @@ TEST_F(UnsavedChangesTest, LoadingTellsOfItsEndAlone) {
   ASSERT_EQ(document().LoadProject(path), std::nullopt);
 
   EXPECT_EQ(published, (std::vector<bool>{true, false}));
+}
+
+TEST(ProjectDocumentTest, RandomEntriesJoinThePresentOnesOrReplaceThem) {
+  EventBus bus;
+  LocaleDateFormatter date_formatter("de_CH");
+  application::ProjectDocument document(bus, date_formatter);
+  DateEntry present;
+  present.SetDateInterval(
+      DatePeriod(Date::FromYmd(2001, 1, 1), Date::FromYmd(2001, 1, 5)));
+  document.DateEntries().ReceiveDateEntries({present});
+  RandomEntriesRequest request{
+      .window =
+          DatePeriod(Date::FromYmd(2030, 1, 1), Date::FromYmd(2031, 1, 1)),
+      .probability = 0.5,
+  };
+
+  document.CreateRandomEntries(request);
+
+  const DateEntryList& entries = document.DateEntries().Get();
+  EXPECT_GT(entries.Items().size(), 1U);
+  EXPECT_EQ(entries.FirstYear(), 2001);
+  EXPECT_TRUE(document.HasUnsavedChanges());
+
+  request.replaces_entries = true;
+  document.CreateRandomEntries(request);
+
+  EXPECT_EQ(entries.FirstYear(), 2030);
 }

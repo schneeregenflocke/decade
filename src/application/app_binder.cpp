@@ -28,6 +28,7 @@
 #include "../presentation/main_window.hpp"
 #include "../presentation/page_panel.hpp"
 #include "../presentation/png_export_panel.hpp"
+#include "../presentation/random_panel.hpp"
 #include "../presentation/scene_tree_panel.hpp"
 #include "../presentation/shape_panel.hpp"
 #include "../presentation/title_panel.hpp"
@@ -196,6 +197,12 @@ void BindCsvImport(QObject& scope, const AppComponents& components) {
   Connect(scope, components.csv_import_panel,
           &CsvImportPanel::CsvImportOptionsEdited, components.project_document,
           &application::ProjectDocument::ReceiveCsvImportOptions);
+}
+
+void BindRandomEntries(QObject& scope, const AppComponents& components) {
+  Connect(scope, components.random_panel, &RandomPanel::RandomEntriesRequested,
+          components.project_document,
+          &application::ProjectDocument::CreateRandomEntries);
 }
 
 // The tab shows what the page comes out at, so it follows the page format and
@@ -400,6 +407,7 @@ void Bind(QObject& scope, EventBus& bus, const AppComponents& components) {
   BindShapeConfiguration(scope, bus, components);
   BindCalendarConfig(scope, bus, components);
   BindCsvImport(scope, components);
+  BindRandomEntries(scope, components);
   BindPngExport(scope, bus, components);
   BindSceneSnapshot(scope, bus, components);
   BindSelection(scope, bus, components);

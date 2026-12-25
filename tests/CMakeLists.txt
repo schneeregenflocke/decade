@@ -6,6 +6,7 @@ add_executable(decade_tests
 	domain/test_date.cpp
 	domain/test_date_period.cpp
 	domain/test_date_format.cpp
+	domain/test_random_date_entries.cpp
 	domain/test_reentry_guard.cpp
 	domain/test_date_category_store.cpp
 	domain/test_font_config_store.cpp
@@ -48,6 +49,7 @@ add_executable(decade_tests
 	presentation/test_shape_panel.cpp
 	presentation/test_calendar_panel.cpp
 	presentation/test_csv_import_panel.cpp
+	presentation/test_random_panel.cpp
 	presentation/test_font_panel.cpp
 	presentation/test_input_limits.cpp
 	presentation/test_open_edit.cpp

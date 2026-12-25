@@ -172,6 +172,7 @@ AppComponents AppComposition::Components(CalendarPage& calendar_page) {
       .title_setup_panel = window_->TitleSetup(),
       .calendar_setup_panel = window_->CalendarSetup(),
       .csv_import_panel = window_->CsvImport(),
+      .random_panel = window_->Random(),
       .png_export_panel = window_->PngExport(),
       .font_panel = window_->Font(),
       .scene_tree_panel = window_->SceneTree(),

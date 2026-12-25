@@ -20,6 +20,7 @@
 #include "../presentation/main_window.hpp"
 #include "../presentation/page_panel.hpp"
 #include "../presentation/png_export_panel.hpp"
+#include "../presentation/random_panel.hpp"
 #include "../presentation/scene_tree_panel.hpp"
 #include "../presentation/shape_panel.hpp"
 #include "../presentation/title_panel.hpp"
@@ -52,6 +53,7 @@ struct AppComponents {
   TitleSetupPanel& title_setup_panel;
   CalendarSetupPanel& calendar_setup_panel;
   CsvImportPanel& csv_import_panel;
+  RandomPanel& random_panel;
   PngExportPanel& png_export_panel;
   FontPanel& font_panel;
   SceneTreePanel& scene_tree_panel;

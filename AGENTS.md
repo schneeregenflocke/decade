@@ -91,7 +91,7 @@ What the list does not show:
 
 - `Date` (proleptic Gregorian, with an explicit invalid state) and `DatePeriod` are the interface. ICU stays confined to two places: the arithmetic backend and the `LocaleDateFormatter`. Nobody else calls an ICU date API.
 - Persisted as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) string ([#48](https://github.com/schneeregenflocke/decade/issues/48)).
-- `DatePeriod` is **half-open `[begin, end)`** throughout ([EWD831](https://www.cs.utexas.edu/users/EWD/transcriptions/EWD08xx/EWD831.html)); a period with `end <= begin` is null, and the stores discard it. Users think in inclusive dates, so the conversion happens at two borders alone — the date table panel and CSV I/O — through `PeriodFromInclusiveDates()` and `Last()`. No ±1-day arithmetic anywhere else.
+- `DatePeriod` is **half-open `[begin, end)`** throughout ([EWD831](https://www.cs.utexas.edu/users/EWD/transcriptions/EWD08xx/EWD831.html)); a period with `end <= begin` is null, and the stores discard it. Users think in inclusive dates, so the conversion happens at the user-facing borders alone — the date table panel, the random panel and CSV I/O — through `PeriodFromInclusiveDates()` and `Last()`. No ±1-day arithmetic anywhere else.
 
 ### Event flow
 

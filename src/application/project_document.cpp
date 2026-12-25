@@ -6,6 +6,7 @@
 #include <expected>
 #include <filesystem>
 #include <optional>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,6 +24,7 @@
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/project_content.hpp"
+#include "../domain/random_date_entries.hpp"
 #include "../domain/shape_configuration_store.hpp"
 #include "../domain/state_topics.hpp"
 #include "../domain/title_config.hpp"
@@ -121,6 +123,16 @@ ProjectDocument::ImportCsv(const std::string& file_path) {
     return std::nullopt;
   }
   return RejectedRowsNotice(read->rejected_rows);
+}
+
+void ProjectDocument::CreateRandomEntries(const RandomEntriesRequest& request) {
+  std::random_device seed;
+  std::mt19937 engine(seed());
+  std::vector<DateEntry> entries = DrawDateEntries(request, engine);
+  if (!request.replaces_entries) {
+    entries.append_range(date_entry_store_.Get().Items());
+  }
+  date_entry_store_.ReceiveDateEntries(entries);
 }
 
 void ProjectDocument::ReceiveCsvImportOptions(const CsvImportOptions& options) {

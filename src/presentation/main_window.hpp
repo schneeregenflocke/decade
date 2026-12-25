@@ -29,6 +29,7 @@
 #include "main_menu.hpp"
 #include "page_panel.hpp"
 #include "png_export_panel.hpp"
+#include "random_panel.hpp"
 #include "scene_tree_panel.hpp"
 #include "shape_panel.hpp"
 #include "title_panel.hpp"
@@ -70,6 +71,7 @@ class MainWindow : public QMainWindow {
   [[nodiscard]] TitleSetupPanel& TitleSetup();
   [[nodiscard]] CalendarSetupPanel& CalendarSetup();
   [[nodiscard]] CsvImportPanel& CsvImport();
+  [[nodiscard]] RandomPanel& Random();
   [[nodiscard]] PngExportPanel& PngExport();
   [[nodiscard]] FontPanel& Font();
   [[nodiscard]] ShapeSetupPanel& ShapeSetup();
@@ -144,6 +146,7 @@ class MainWindow : public QMainWindow {
   QPointer<TitleSetupPanel> title_setup_panel_;
   QPointer<CalendarSetupPanel> calendar_setup_panel_;
   QPointer<CsvImportPanel> csv_import_panel_;
+  QPointer<RandomPanel> random_panel_;
   QPointer<PngExportPanel> png_export_panel_;
   QPointer<GLCanvas> gl_canvas_;
   QPointer<FontPanel> font_panel_;

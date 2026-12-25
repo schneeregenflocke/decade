@@ -10,8 +10,8 @@
 //
 // The half-open form exists only inside the model. Users enter and see the
 // end date *inclusively*; the conversion happens exactly once per direction
-// at the user-facing boundaries (date table, CSV): PeriodFromInclusiveDates()
-// on the way in, Last() on the way out.
+// at the user-facing boundaries (date table, random panel, CSV):
+// PeriodFromInclusiveDates() on the way in, Last() on the way out.
 
 #include <compare>
 #include <cstdint>
