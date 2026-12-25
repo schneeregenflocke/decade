@@ -15,6 +15,7 @@
 
 #include "../../common/debug_log.hpp"
 #include "../../domain/calendar_config.hpp"
+#include "../../domain/date.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/font_config.hpp"
@@ -194,6 +195,10 @@ std::vector<std::size_t> CalendarPage::EntriesAt(
 
 std::size_t CalendarPage::TitleCaretIndexAt(glm::vec2 page_point) const {
   return scene_composer_.TitleCaretIndexAt(page_point);
+}
+
+std::optional<Date> CalendarPage::DayAt(glm::vec2 page_point) const {
+  return scene_composer_.DayAt(page_point);
 }
 
 void CalendarPage::Rebuild() {

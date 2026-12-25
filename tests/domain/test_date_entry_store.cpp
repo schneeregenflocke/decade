@@ -304,3 +304,15 @@ TEST(DateEntryStoreTest, DropsNullPeriodEntries) {
 
   EXPECT_EQ(store.Get().Items().size(), 1U);
 }
+
+TEST(DateEntryStoreTest, AddTellsWhereTheEntryWent) {
+  domain::DateEntriesTopic topic;
+  DateEntryStore store(topic);
+  SeedDefaultCategory(store);
+
+  EXPECT_EQ(store.AddDateEntry(MakeEntry(2030, 6, 1, 6, 10)), 0U);
+  EXPECT_EQ(store.AddDateEntry(MakeEntry(2030, 1, 1, 1, 10)), 0U);
+  // Equal begins keep the order they came in.
+  EXPECT_EQ(store.AddDateEntry(MakeEntry(2030, 1, 1, 1, 20)), 1U);
+  EXPECT_EQ(store.Get().Items().size(), 3U);
+}

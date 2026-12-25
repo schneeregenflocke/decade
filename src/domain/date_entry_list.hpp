@@ -2,6 +2,7 @@
 #define DATE_ENTRY_LIST_HPP
 
 #include <cstddef>
+#include <span>
 #include <vector>
 
 #include "date_category.hpp"
@@ -55,5 +56,10 @@ class DateEntryList {
   std::vector<DateEntry> date_entries_;
   DateCategories date_categories_;
 };
+
+// The index the entry at `index` gets once a DateEntryList has sorted the
+// entries. Precondition: none of them is null.
+[[nodiscard]] std::size_t IndexOnceSorted(std::span<const DateEntry> entries,
+                                          std::size_t index);
 
 #endif  // DATE_ENTRY_LIST_HPP

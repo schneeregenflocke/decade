@@ -15,6 +15,7 @@
 
 #include "../../domain/calendar_config.hpp"
 #include "../../domain/calendar_metrics.hpp"
+#include "../../domain/date.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry_bars.hpp"
 #include "../../domain/font_config.hpp"
@@ -39,6 +40,7 @@
 #include "scene_highlighter.hpp"
 #include "scene_snapshot_builder.hpp"
 #include "section_context.hpp"
+#include "timeline_geometry.hpp"
 #include "title_section.hpp"
 
 CalendarSceneComposer::CalendarSceneComposer(
@@ -207,4 +209,13 @@ std::size_t CalendarSceneComposer::TitleCaretIndexAt(
   const calendar_sections::SectionContext ctx = MakeContext();
   return calendar_sections::title_edit::CaretIndexAt(
       ctx, calendar_sections::title_edit::Layout(ctx), page_point);
+}
+
+std::optional<Date> CalendarSceneComposer::DayAt(glm::vec2 page_point) const {
+  return timeline_geometry::DayAt(layout_, projection_,
+                                  InPrintArea(page_point));
+}
+
+glm::vec2 CalendarSceneComposer::InPrintArea(glm::vec2 page_point) const {
+  return page_point - glm::vec2(layout_.PrintAreaOrigin());
 }

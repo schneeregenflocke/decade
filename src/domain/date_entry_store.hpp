@@ -1,6 +1,7 @@
 #ifndef DATE_ENTRY_STORE_HPP
 #define DATE_ENTRY_STORE_HPP
 
+#include <cstddef>
 #include <vector>
 
 #include "date_category.hpp"
@@ -20,6 +21,9 @@ class DateEntryStore {
   DateEntryStore& operator=(DateEntryStore&&) = delete;
 
   void ReceiveDateEntries(const std::vector<DateEntry>& incoming_date_entries);
+
+  // The return value is the index of the new entry among the sorted ones.
+  std::size_t AddDateEntry(const DateEntry& date_entry);
 
   // Every entry stays with its category, whatever number that carries now; the
   // entries of a deleted one fall to the default category.

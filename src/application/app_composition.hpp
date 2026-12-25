@@ -14,6 +14,7 @@
 #include "../presentation/main_window.hpp"
 #include "app_binder.hpp"
 #include "calendar/calendar_page.hpp"
+#include "calendar/date_entry_editor.hpp"
 #include "calendar/interaction_controller.hpp"
 #include "calendar/title_text_editor.hpp"
 #include "event_bus.hpp"
@@ -93,6 +94,7 @@ class AppComposition {
   ProjectDocument document_;
   InteractionController interaction_controller_;
   TitleTextEditor title_text_editor_;
+  DateEntryEditor date_entry_editor_;
   StartupScript startup_script_;
 
   std::unique_ptr<MainWindow> window_;

@@ -2,11 +2,33 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <span>
 #include <vector>
 
+#include "date.hpp"
 #include "date_category.hpp"
 #include "date_entry.hpp"
 #include "date_period.hpp"
+
+namespace {
+
+const Date& BeginOf(const DateEntry& entry) {
+  return entry.GetDateInterval().Begin();
+}
+
+}  // namespace
+
+std::size_t IndexOnceSorted(std::span<const DateEntry> entries,
+                            std::size_t index) {
+  const Date& begin = BeginOf(entries[index]);
+  const auto before = std::ranges::count_if(
+      entries.first(index),
+      [&](const DateEntry& entry) { return BeginOf(entry) <= begin; });
+  const auto after = std::ranges::count_if(
+      entries.subspan(index + 1),
+      [&](const DateEntry& entry) { return BeginOf(entry) < begin; });
+  return static_cast<std::size_t>(before + after);
+}
 
 void DateEntryList::Assign(
     const std::vector<DateEntry>& incoming_date_entries) {
@@ -69,9 +91,7 @@ int DateEntryList::LastYear() const {
 }
 
 void DateEntryList::Sort() {
-  std::ranges::stable_sort(date_entries_, {}, [](const DateEntry& entry) {
-    return entry.GetDateInterval().Begin();
-  });
+  std::ranges::stable_sort(date_entries_, {}, BeginOf);
 }
 
 void DateEntryList::AssignNumbers() {

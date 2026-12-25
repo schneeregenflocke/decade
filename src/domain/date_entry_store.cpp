@@ -1,5 +1,6 @@
 #include "date_entry_store.hpp"
 
+#include <cstddef>
 #include <vector>
 
 #include "date_category.hpp"
@@ -19,6 +20,15 @@ void DateEntryStore::ReceiveDateEntries(
   const domain::detail::ScopedReentryFlag guard(emitting_);
   date_entries_.Assign(incoming_date_entries);
   topic_.Publish(date_entries_.Items());
+}
+
+std::size_t DateEntryStore::AddDateEntry(const DateEntry& date_entry) {
+  std::vector<DateEntry> date_entries = date_entries_.Items();
+  date_entries.push_back(date_entry);
+  const std::size_t index =
+      IndexOnceSorted(date_entries, date_entries.size() - 1);
+  ReceiveDateEntries(date_entries);
+  return index;
 }
 
 void DateEntryStore::ReceiveDateCategories(

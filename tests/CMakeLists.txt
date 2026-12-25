@@ -29,7 +29,9 @@ add_executable(decade_tests
 	infrastructure/persistence/test_value_serialization.cpp
 	application/calendar/test_bar_sections.cpp
 	application/calendar/test_calendar_layout.cpp
+	application/calendar/test_date_entry_editor.cpp
 	application/calendar/test_page_geometry.cpp
+	application/calendar/test_timeline_geometry.cpp
 	application/calendar/test_title_text_editor.cpp
 	application/calendar/test_scene_snapshot_builder.cpp
 	application/calendar/test_interaction_controller.cpp

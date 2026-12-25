@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "../../domain/calendar_config.hpp"
+#include "../../domain/date.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_entry_bars.hpp"
@@ -91,6 +92,9 @@ class CalendarPage {
 
   // The cursor index a click in page space means within the title line.
   [[nodiscard]] std::size_t TitleCaretIndexAt(glm::vec2 page_point) const;
+
+  // The day drawn at a point in page space; empty beside the days.
+  [[nodiscard]] std::optional<Date> DayAt(glm::vec2 page_point) const;
 
   // The entries table speaks of date entries, the selection of node paths.
   // The paths of entries do not wait for the rebuild that makes their nodes:

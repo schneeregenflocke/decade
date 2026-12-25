@@ -24,6 +24,7 @@
 #include "../presentation/shape_panel.hpp"
 #include "../presentation/title_panel.hpp"
 #include "calendar/calendar_page.hpp"
+#include "calendar/date_entry_editor.hpp"
 #include "calendar/interaction_controller.hpp"
 #include "calendar/title_text_editor.hpp"
 #include "event_bus.hpp"
@@ -61,9 +62,10 @@ struct AppComponents {
   GLCanvas& gl_canvas;
   InteractionController& interaction_controller;
   TitleTextEditor& title_text_editor;
+  DateEntryEditor& date_entry_editor;
 };
 
-// The three that carry plain `std::function` callbacks instead of Qt
+// The four that carry plain `std::function` callbacks instead of Qt
 // connections: they are queries as much as notifications (a pick returns a
 // hit), so no signal and no context object reaches them, and the wiring has to
 // release them by hand.
@@ -71,6 +73,7 @@ struct CallbackTargets {
   GLCanvas& gl_canvas;
   InteractionController& interaction_controller;
   TitleTextEditor& title_text_editor;
+  DateEntryEditor& date_entry_editor;
 };
 
 namespace app_binder {
@@ -102,7 +105,7 @@ class AppWiring {
   AppWiring& operator=(AppWiring&&) = delete;
 
  private:
-  // Of the components the binder reaches, these three outlive the call:
+  // Of the components the binder reaches, these four outlive the call:
   // their callbacks want dropping again.
   CallbackTargets callback_targets_;
   // The context object of every connection Bind makes. Qt releases them all

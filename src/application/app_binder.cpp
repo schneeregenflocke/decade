@@ -3,6 +3,7 @@
 #include <QtCore/QObject>
 #include <cstddef>
 #include <glm/ext/vector_float2.hpp>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,7 @@
 #include "../presentation/shape_panel.hpp"
 #include "../presentation/title_panel.hpp"
 #include "calendar/calendar_page.hpp"
+#include "calendar/date_entry_editor.hpp"
 #include "calendar/interaction_controller.hpp"
 #include "calendar/text_input_event.hpp"
 #include "calendar/title_text_editor.hpp"
@@ -267,8 +269,8 @@ void BindEntrySelection(const QObject& scope, EventBus& bus,
 // Picking: the canvas reports pointer movements in page space, the controller
 // tests them through the rendering adapter and publishes hover and selection
 // itself. Click and double click go to the text editor first: while an edit is
-// running it consumes them (set the cursor, select a word), otherwise the
-// binder passes them on to the controller.
+// running it consumes them (set the cursor, select a word). A double click on a
+// free day is the entry editor's; whatever is left reaches the controller.
 //
 // These stay plain callbacks rather than signals: a pick source answers with a
 // hit, and a Qt signal carries no return value.
@@ -277,6 +279,8 @@ void BindInteraction(QObject& scope, EventBus& bus,
   const auto* page = &components.calendar_page;
   auto* controller = &components.interaction_controller;
   auto* editor = &components.title_text_editor;
+  auto* entry_editor = &components.date_entry_editor;
+  auto* selected_nodes = &bus.selected_nodes;
 
   const auto pick = [page](glm::vec2 point) { return page->Pick(point); };
   controller->SetPickSource(pick);
@@ -285,6 +289,15 @@ void BindInteraction(QObject& scope, EventBus& bus,
   editor->SetPickSource(pick);
   editor->SetCaretIndexSource(
       [page](glm::vec2 point) { return page->TitleCaretIndexAt(point); });
+
+  entry_editor->SetCalendar(DateEntryEditor::CalendarAccess{
+      .pick = pick,
+      .day_at = [page](glm::vec2 point) { return page->DayAt(point); },
+      .select_entry =
+          [page, selected_nodes](std::size_t entry) {
+            selected_nodes->Publish(page->EntryNodePaths({entry}));
+          },
+  });
 
   components.gl_canvas.SetPointerMoveCallback(
       [controller](glm::vec2 point) { controller->OnPointerMove(point); });
@@ -303,13 +316,13 @@ void BindInteraction(QObject& scope, EventBus& bus,
                           : InteractionController::Gesture::kReplace);
       });
 
-  components.gl_canvas.SetDoubleClickCallback(
-      [controller, editor](glm::vec2 point) {
-        if (editor->OnDoubleClick(point)) {
-          return;
-        }
-        controller->OnDoubleClick(point);
-      });
+  components.gl_canvas.SetDoubleClickCallback([controller, editor,
+                                               entry_editor](glm::vec2 point) {
+    if (editor->OnDoubleClick(point) || entry_editor->OnDoubleClick(point)) {
+      return;
+    }
+    controller->OnDoubleClick(point);
+  });
 
   components.gl_canvas.SetTextInputCallback(
       [editor](const TextInputEvent& event) { editor->Handle(event); });
@@ -358,6 +371,7 @@ void ReleaseCallbacks(const CallbackTargets& targets) {
   targets.interaction_controller.SetPathSource(nullptr);
   targets.title_text_editor.SetPickSource(nullptr);
   targets.title_text_editor.SetCaretIndexSource(nullptr);
+  targets.date_entry_editor.SetCalendar(std::nullopt);
 }
 
 void SendInitialValues(EventBus& bus, const AppComponents& components) {
@@ -380,6 +394,7 @@ AppWiring::AppWiring(EventBus& bus, const AppComponents& components)
           .gl_canvas = components.gl_canvas,
           .interaction_controller = components.interaction_controller,
           .title_text_editor = components.title_text_editor,
+          .date_entry_editor = components.date_entry_editor,
       } {
   app_binder::Bind(connection_scope_, bus, components);
   app_binder::SendInitialValues(bus, components);

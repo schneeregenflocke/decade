@@ -10,6 +10,7 @@
 
 #include "../../domain/calendar_config.hpp"
 #include "../../domain/calendar_metrics.hpp"
+#include "../../domain/date.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry_bars.hpp"
 #include "../../domain/font_config.hpp"
@@ -90,6 +91,9 @@ class CalendarSceneComposer {
   // The cursor index a click in page space means within the title line.
   [[nodiscard]] std::size_t TitleCaretIndexAt(glm::vec2 page_point) const;
 
+  // The day drawn at a point in page space, by the last Build().
+  [[nodiscard]] std::optional<Date> DayAt(glm::vec2 page_point) const;
+
   // The path of the date entry's node — also before a rebuild has made it.
   [[nodiscard]] std::string EntryNodePath(std::size_t entry) const;
 
@@ -98,6 +102,8 @@ class CalendarSceneComposer {
       const std::string& path) const;
 
  private:
+  [[nodiscard]] glm::vec2 InPrintArea(glm::vec2 page_point) const;
+
   static constexpr float kOne = 1.0F;
 
   // The scene graph's owner is the Scene (held by CalendarPage); the builder

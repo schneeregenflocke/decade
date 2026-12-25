@@ -259,6 +259,9 @@ void GLCanvas::wheelEvent(QWheelEvent* event) {
 }
 
 void GLCanvas::mouseDoubleClickEvent(QMouseEvent* event) {
+  if (event->button() != Qt::LeftButton) {
+    return;
+  }
   setFocus();
   if (on_double_click_) {
     on_double_click_(MouseInteraction::ScreenToPage(
