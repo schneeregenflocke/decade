@@ -106,10 +106,15 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
 
   void SetPointerLeaveCallback(std::function<void()> callback);
 
-  // Click and double click in page space — selection and "please edit".
-  void SetPrimaryDownCallback(std::function<void(glm::vec2, bool)> callback);
+  // The left button in page space; the flag says whether Shift is held. A
+  // press or a double click answers whether it is consumed. After a press left
+  // over, the release makes a click, unless the pointer has travelled the
+  // desktop's drag distance; a double click left over counts as such a press.
+  void SetPrimaryDownCallback(std::function<bool(glm::vec2, bool)> callback);
 
-  void SetDoubleClickCallback(std::function<void(glm::vec2)> callback);
+  void SetClickCallback(std::function<void(glm::vec2, bool)> callback);
+
+  void SetDoubleClickCallback(std::function<bool(glm::vec2)> callback);
 
   // Dragging an element with the left button, in page space. A drag that finds
   // no element pans the view instead.
@@ -202,10 +207,9 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   // In logical pixels.
   static constexpr double kEdgeReach = 5.0;
 
-  // An element under the pressed left button. It stays put until the pointer
-  // has travelled the desktop's drag distance, so that a click stays a click;
-  // a cancelled drag lasts until the button comes up, or the rest of the
-  // movement would pan.
+  // An element under the pressed left button. It stays put as long as the
+  // release would still make a click; a cancelled drag lasts until the button
+  // comes up, or the rest of the movement would pan.
   enum class ElementDrag : std::uint8_t {
     kNone,
     kPressed,
@@ -261,6 +265,12 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
 
   [[nodiscard]] float EdgeReachOnPage() const;
 
+  void PressPrimary(const QMouseEvent& event);
+
+  // A pointer that has travelled far enough from the press makes no click any
+  // more.
+  void FollowPress(const QPointF& position);
+
   void BeginElementDrag(const QPointF& position);
 
   void MoveElement(const QPointF& position);
@@ -302,8 +312,9 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   // A failure from before anybody listened.
   std::optional<std::string> unreported_failure_;
 
-  std::function<void(glm::vec2, bool)> on_primary_down_;
-  std::function<void(glm::vec2)> on_double_click_;
+  std::function<bool(glm::vec2, bool)> on_primary_down_;
+  std::function<void(glm::vec2, bool)> on_click_;
+  std::function<bool(glm::vec2)> on_double_click_;
   std::function<void(const TextInputEvent&)> on_text_input_;
   std::function<bool()> is_editing_;
   std::function<std::string()> selected_text_;
@@ -311,6 +322,7 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   std::optional<DragCallbacks> drag_callbacks_;
   ElementDrag element_drag_{ElementDrag::kNone};
   QPointF press_position_;
+  bool awaits_click_{false};
 
   MouseInteraction mouse_interaction_;
   PanZoomCamera camera_;

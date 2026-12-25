@@ -30,6 +30,7 @@
 #include "../domain/date.hpp"
 #include "../domain/date_category.hpp"
 #include "../domain/date_entry.hpp"
+#include "../domain/date_entry_preview.hpp"
 #include "../domain/date_format.hpp"
 #include "../domain/date_period.hpp"
 #include "../domain/detail/reentry_guard.hpp"
@@ -108,36 +109,39 @@ void DateTablePanel::ReceiveDateEntries(
     const int row = valid_rows_list[index];
     const DateEntry& entry = date_entries[index];
 
-    SetCellText(row, ColumnIndex(Columns::first_date),
-                date_format_.Format(entry.GetDateInterval().Begin()));
-
-    // The to-column shows the inclusive last day; a single-day period
-    // (length 1) shows an empty to-date.
-    std::string second_date;
-    if (entry.GetDateInterval().LengthDays() > 1) {
-      second_date = date_format_.Format(entry.GetDateInterval().Last());
-    }
-    SetCellText(row, ColumnIndex(Columns::second_date), second_date);
-
+    ShowPeriod(row, entry.GetDateInterval());
     SetCellText(row, ColumnIndex(Columns::number),
                 std::to_string(entry.GetNumber() + 1));
-
     ShowCategory(row, entry.GetCategory());
-
-    SetCellText(row, ColumnIndex(Columns::duration),
-                std::to_string(entry.GetDateInterval().LengthDays()));
-
-    // The inter-interval (end_i, begin_{i+1}) is half-open as well, so its
-    // length is exactly the number of free days between the two entries.
-    const bool has_next = (index + 1) < date_entries.size();
-    SetCellText(row, ColumnIndex(Columns::duration_to_next),
-                has_next
-                    ? std::to_string(entry.GetDateInterInterval().LengthDays())
-                    : std::string{});
+    if ((index + 1) < date_entries.size()) {
+      ShowDurationToNext(row, entry.GetDateInterInterval());
+    } else {
+      SetCellText(row, ColumnIndex(Columns::duration_to_next), "");
+    }
   }
   FitColumnsOnFirstFill(was_empty);
   // The entries moved under the rows, so the calendar learns the new ones.
   SendSelectedEntries();
+}
+
+void DateTablePanel::ReceiveDateEntryPreview(const DateEntryPreview& preview) {
+  const std::vector<int> valid_rows = ValidRows();
+  if (preview.entry >= valid_rows.size()) {
+    return;
+  }
+  const domain::detail::ScopedReentryFlag guard(filling_);
+  const int row = valid_rows[preview.entry];
+  ShowPeriod(row, preview.period);
+  if (preview.entry > 0) {
+    const int previous_row = valid_rows[preview.entry - 1];
+    ShowDurationToNext(previous_row, DatePeriod(PeriodInRow(previous_row).End(),
+                                                preview.period.Begin()));
+  }
+  if (preview.entry + 1 < valid_rows.size()) {
+    ShowDurationToNext(
+        row, DatePeriod(preview.period.End(),
+                        PeriodInRow(valid_rows[preview.entry + 1]).Begin()));
+  }
 }
 
 void DateTablePanel::RemoveInvalidRows() {
@@ -193,6 +197,13 @@ void DateTablePanel::ReceiveSelectedEntries(
   UpdateDeleteButton();
 }
 
+void DateTablePanel::ScrollToEntry(std::size_t entry) {
+  const std::vector<int> valid_rows = ValidRows();
+  if (entry < valid_rows.size()) {
+    table()->scrollTo(table()->model()->index(valid_rows[entry], 0));
+  }
+}
+
 void DateTablePanel::SendDateEntries() {
   std::vector<DateEntry> date_entries;
 
@@ -204,6 +215,23 @@ void DateTablePanel::SendDateEntries() {
   }
 
   emit DateEntriesEdited(date_entries);
+}
+
+void DateTablePanel::ShowPeriod(int row, const DatePeriod& period) {
+  SetCellText(row, ColumnIndex(Columns::first_date),
+              date_format_.Format(period.Begin()));
+  // The to-column shows the inclusive last day; a single-day period
+  // (length 1) shows an empty to-date.
+  SetCellText(
+      row, ColumnIndex(Columns::second_date),
+      period.LengthDays() > 1 ? date_format_.Format(period.Last()) : "");
+  SetCellText(row, ColumnIndex(Columns::duration),
+              std::to_string(period.LengthDays()));
+}
+
+void DateTablePanel::ShowDurationToNext(int row, const DatePeriod& gap) {
+  SetCellText(row, ColumnIndex(Columns::duration_to_next),
+              std::to_string(gap.LengthDays()));
 }
 
 void DateTablePanel::UpdateDeleteButton() {

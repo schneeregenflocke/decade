@@ -17,10 +17,10 @@
 
 // Application: editing the date entries straight in the canvas.
 //
-// A drag moves a whole bar or one of its edges. While it runs the editor
-// publishes a preview; the store hears of it once, at the end. Rescheduling
-// along the way would sort the entries anew and, where the years follow the
-// entries, pull the rows away from under the pointer.
+// A drag moves a whole bar or one of its edges, once the bar is selected. While
+// it runs the editor publishes a preview; the store hears of it once, at the
+// end. Rescheduling along the way would sort the entries anew and, where the
+// years follow the entries, pull the rows away from under the pointer.
 class DateEntryEditor {
  public:
   // What the editor has to know about the calendar on the page. The rendering
@@ -34,6 +34,7 @@ class DateEntryEditor {
     // reaches into it.
     std::function<timeline_geometry::BarGrip(std::size_t, glm::vec2, float)>
         grip_at;
+    std::function<bool(std::size_t)> is_selected;
     std::function<void(std::size_t)> select_entry;
   };
 
@@ -47,10 +48,10 @@ class DateEntryEditor {
   // the click is consumed.
   bool OnDoubleClick(glm::vec2 page_point);
 
-  // Whether a drag from here would reschedule one end of an entry.
+  // Whether a drag from here would reschedule one end of a selected entry.
   [[nodiscard]] bool IsOnEdge(glm::vec2 page_point, float edge_reach) const;
 
-  // The return value says whether there is an entry to drag.
+  // The return value says whether there is a selected entry to drag.
   bool BeginDrag(glm::vec2 page_point, float edge_reach);
 
   void DragTo(glm::vec2 page_point);
@@ -65,6 +66,9 @@ class DateEntryEditor {
   void ReceiveDateEntries(const std::vector<DateEntry>& date_entries);
 
  private:
+  [[nodiscard]] static std::optional<std::size_t> SelectedEntryAt(
+      const CalendarAccess& calendar, glm::vec2 page_point);
+
   struct Drag {
     std::size_t entry{0};
     timeline_geometry::BarGrip grip{timeline_geometry::BarGrip::kWhole};

@@ -78,6 +78,7 @@ class GLCanvasDragTest : public testing::Test {
         .cancel = [this] { ++cancels_; },
         .is_on_edge = [this](glm::vec2, float) { return hits_edge_; },
     });
+    canvas_.SetClickCallback([this](glm::vec2, bool) { ++clicks_; });
   }
 
   void Send(QEvent::Type type, double x, Qt::MouseButtons held,
@@ -109,6 +110,7 @@ class GLCanvasDragTest : public testing::Test {
   int moves_{0};
   int finishes_{0};
   int cancels_{0};
+  int clicks_{0};
 };
 
 // Lets a test start the canvas the way Qt does. No context is current here.
@@ -216,6 +218,42 @@ TEST_F(GLCanvasDragTest, AClickWithAWobbleMovesNothing) {
 
   EXPECT_EQ(moves_, 0);
   EXPECT_EQ(finishes_, 0);
+  EXPECT_EQ(clicks_, 1);
+}
+
+TEST_F(GLCanvasDragTest, ADragAndAPanAreNoClicks) {
+  Press();
+  Move(FarAway());
+  Move(kPressedAt);
+  Release(kPressedAt);
+  hits_element_ = false;
+  Press();
+  Move(FarAway());
+  Release(kPressedAt);
+
+  EXPECT_EQ(clicks_, 0);
+}
+
+TEST_F(GLCanvasDragTest, AConsumedPressMakesNoClick) {
+  canvas_.SetPrimaryDownCallback([](glm::vec2, bool) { return true; });
+  Press();
+  Release(kPressedAt);
+
+  EXPECT_EQ(clicks_, 0);
+}
+
+// Two quick clicks on a bar select it and take it out again.
+TEST_F(GLCanvasDragTest, ADoubleClickLeftOverIsASecondClick) {
+  bool consumed = false;
+  canvas_.SetDoubleClickCallback([&consumed](glm::vec2) { return consumed; });
+  Send(QEvent::MouseButtonDblClick, kPressedAt, Qt::LeftButton);
+  Release(kPressedAt);
+  EXPECT_EQ(clicks_, 1);
+
+  consumed = true;
+  Send(QEvent::MouseButtonDblClick, kPressedAt, Qt::LeftButton);
+  Release(kPressedAt);
+  EXPECT_EQ(clicks_, 1);
 }
 
 TEST_F(GLCanvasDragTest, EscapeCancelsUntilTheRelease) {
@@ -228,6 +266,7 @@ TEST_F(GLCanvasDragTest, EscapeCancelsUntilTheRelease) {
 
   EXPECT_EQ(moves_, moves);
   EXPECT_EQ(finishes_, 0);
+  EXPECT_EQ(clicks_, 0);
   EXPECT_GE(cancels_, 1);
 }
 

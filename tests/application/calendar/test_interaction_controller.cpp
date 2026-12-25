@@ -69,49 +69,76 @@ using Paths = std::vector<std::string>;
 
 TEST(InteractionControllerTest, AClickSelectsTheHitBarAlone) {
   ControllerFixture fixture;
-  fixture.controller.OnPrimaryDown(kFirstBar, Gesture::kReplace);
-  fixture.controller.OnPrimaryDown(kSecondBar, Gesture::kReplace);
+  fixture.controller.OnClick(kFirstBar, Gesture::kReplace);
+  fixture.controller.OnClick(kSecondBar, Gesture::kReplace);
 
   EXPECT_EQ(fixture.published, Paths{"entry 1"});
 }
 
-TEST(InteractionControllerTest, AToggleAddsABarToTheSelection) {
+TEST(InteractionControllerTest, AShiftClickAddsABarToTheSelection) {
   ControllerFixture fixture;
-  fixture.controller.OnPrimaryDown(kFirstBar, Gesture::kReplace);
-  fixture.controller.OnPrimaryDown(kSecondBar, Gesture::kToggle);
+  fixture.controller.OnClick(kFirstBar, Gesture::kReplace);
+  fixture.controller.OnClick(kSecondBar, Gesture::kExtend);
 
   EXPECT_EQ(fixture.published, (Paths{"entry 0", "entry 1"}));
 }
 
-TEST(InteractionControllerTest, AToggleOnASelectedBarTakesItOut) {
+TEST(InteractionControllerTest, AShiftClickOnASelectedBarTakesItOut) {
   ControllerFixture fixture;
-  fixture.controller.OnPrimaryDown(kFirstBar, Gesture::kReplace);
-  fixture.controller.OnPrimaryDown(kSecondBar, Gesture::kToggle);
-  fixture.controller.OnPrimaryDown(kFirstBar, Gesture::kToggle);
+  fixture.controller.OnClick(kFirstBar, Gesture::kReplace);
+  fixture.controller.OnClick(kSecondBar, Gesture::kExtend);
+  fixture.controller.OnClick(kFirstBar, Gesture::kExtend);
 
   EXPECT_EQ(fixture.published, Paths{"entry 1"});
 }
 
-TEST(InteractionControllerTest, AToggleStartsFromASelectionMadeElsewhere) {
+TEST(InteractionControllerTest, AShiftClickStartsFromASelectionMadeElsewhere) {
   ControllerFixture fixture;
   fixture.selected_topic.Publish({"entry 0"});
-  fixture.controller.OnPrimaryDown(kSecondBar, Gesture::kToggle);
+  fixture.controller.OnClick(kSecondBar, Gesture::kExtend);
 
   EXPECT_EQ(fixture.published, (Paths{"entry 0", "entry 1"}));
+}
+
+TEST(InteractionControllerTest, AClickOnASelectedBarTakesThatOneOut) {
+  ControllerFixture fixture;
+  fixture.selected_topic.Publish({"entry 0", "entry 1"});
+  fixture.controller.OnClick(kFirstBar, Gesture::kReplace);
+  EXPECT_EQ(fixture.published, Paths{"entry 1"});
+
+  fixture.controller.OnClick(kSecondBar, Gesture::kReplace);
+  EXPECT_EQ(fixture.published, Paths{});
+}
+
+TEST(InteractionControllerTest, AClickNamesWhatItSelected) {
+  ControllerFixture fixture;
+
+  EXPECT_EQ(fixture.controller.OnClick(kSecondBar, Gesture::kReplace),
+            (PickId{.kind = PickId::Kind::kBar, .index = 1}));
+  EXPECT_EQ(fixture.controller.OnClick(kSecondBar, Gesture::kReplace),
+            std::nullopt);
+  EXPECT_EQ(fixture.controller.OnClick(kNothing, Gesture::kReplace),
+            std::nullopt);
+}
+
+TEST(InteractionControllerTest, ADoubleClickOnABarIsLeftOver) {
+  ControllerFixture fixture;
+
+  EXPECT_FALSE(fixture.controller.OnDoubleClick(kFirstBar));
 }
 
 TEST(InteractionControllerTest, AClickOnNothingClearsTheSelection) {
   ControllerFixture fixture;
-  fixture.controller.OnPrimaryDown(kFirstBar, Gesture::kReplace);
-  fixture.controller.OnPrimaryDown(kNothing, Gesture::kReplace);
+  fixture.controller.OnClick(kFirstBar, Gesture::kReplace);
+  fixture.controller.OnClick(kNothing, Gesture::kReplace);
 
   EXPECT_EQ(fixture.published, Paths{});
 }
 
-TEST(InteractionControllerTest, AToggleOnNothingKeepsTheSelection) {
+TEST(InteractionControllerTest, AShiftClickOnNothingKeepsTheSelection) {
   ControllerFixture fixture;
-  fixture.controller.OnPrimaryDown(kFirstBar, Gesture::kReplace);
-  fixture.controller.OnPrimaryDown(kNothing, Gesture::kToggle);
+  fixture.controller.OnClick(kFirstBar, Gesture::kReplace);
+  fixture.controller.OnClick(kNothing, Gesture::kExtend);
 
   EXPECT_EQ(fixture.published, Paths{"entry 0"});
 }

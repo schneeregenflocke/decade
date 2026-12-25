@@ -24,7 +24,7 @@
 //                     the scene tree and the entries table use;
 //   * double click -> please edit.
 //
-// Dragging will come to the same controller later.
+// Dragging a bar is the DateEntryEditor's.
 class InteractionController {
  public:
   using PickSource = std::function<std::optional<PickId>(glm::vec2)>;
@@ -32,9 +32,10 @@ class InteractionController {
   using HoverSource = std::function<std::optional<HoveredElement>(glm::vec2)>;
   using PathSource = std::function<std::optional<std::string>(PickId)>;
 
-  // A plain click replaces the selection; a click with Shift toggles the hit
-  // element in it and leaves the rest standing.
-  enum class Gesture : std::uint8_t { kReplace, kToggle };
+  // What a click does to an element not selected yet: alone it replaces the
+  // selection, with Shift it joins it. On a selected element both take that one
+  // out and leave the rest standing.
+  enum class Gesture : std::uint8_t { kReplace, kExtend };
 
   InteractionController(domain::HoveredElementTopic& hovered_topic,
                         domain::NodePathsTopic& selected_topic,
@@ -55,17 +56,20 @@ class InteractionController {
 
   void OnPointerLeave();
 
-  // A click on nothing cancels the selection, unless it toggles.
-  void OnPrimaryDown(glm::vec2 page_point, Gesture gesture);
+  [[nodiscard]] bool IsSelected(const std::string& path) const;
 
-  void OnDoubleClick(glm::vec2 page_point);
+  // A click on nothing cancels the selection, unless it extends. The return
+  // value is the element the click selected; empty where it selected none.
+  std::optional<PickId> OnClick(glm::vec2 page_point, Gesture gesture);
+
+  // The return value says whether there is a title to edit; anywhere else a
+  // double click is two clicks.
+  bool OnDoubleClick(glm::vec2 page_point);
 
  private:
   void SetHovered(const std::optional<HoveredElement>& hovered);
 
   [[nodiscard]] std::optional<PickId> Pick(glm::vec2 page_point) const;
-
-  [[nodiscard]] std::optional<std::string> PathAt(glm::vec2 page_point) const;
 
   domain::HoveredElementTopic& hovered_topic_;
   domain::NodePathsTopic& selected_topic_;

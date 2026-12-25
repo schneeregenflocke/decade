@@ -9,6 +9,7 @@
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QWidget>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -85,6 +86,10 @@ class MainWindow : public QMainWindow {
   // Preselects the tab with this caption (case-insensitively). It reports
   // whether the tab exists.
   [[nodiscard]] bool SelectTab(const std::string& label);
+
+  // Brings the entries table to the front and scrolls to the row of the date
+  // entry.
+  void RevealEntry(std::size_t entry);
 
   // Asks before the window closes; false keeps it open. A callback rather than
   // a signal, because a signal carries no answer.

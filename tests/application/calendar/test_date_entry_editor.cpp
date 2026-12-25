@@ -64,6 +64,8 @@ class DateEntryEditorTest : public testing::Test {
               }
               return BarGrip::kWhole;
             },
+        .is_selected =
+            [this](std::size_t entry) { return entry != unselected_; },
         .select_entry = [this](std::size_t entry) { selected_ = entry; },
     });
   }
@@ -102,6 +104,7 @@ class DateEntryEditorTest : public testing::Test {
   DateEntryEditor editor_{store_, preview_topic_};
   std::vector<DateEntryPreview> previews_;
   std::optional<std::size_t> selected_;
+  std::optional<std::size_t> unselected_;
 };
 
 }  // namespace
@@ -207,4 +210,14 @@ TEST_F(DateEntryEditorTest, ReplacedEntriesEndTheDrag) {
 
 TEST_F(DateEntryEditorTest, NothingToDragBesideTheBars) {
   EXPECT_FALSE(editor_.BeginDrag({17.5F, kOnTheStrip}, 0.0F));
+}
+
+TEST_F(DateEntryEditorTest, OnlyASelectedEntryGetsDragged) {
+  constexpr glm::vec2 kFirstEdge{10.2F, kOnTheStrip};
+  EXPECT_TRUE(editor_.IsOnEdge(kFirstEdge, 0.0F));
+
+  unselected_ = 0;
+
+  EXPECT_FALSE(editor_.IsOnEdge(kFirstEdge, 0.0F));
+  EXPECT_FALSE(editor_.BeginDrag(kFirstEdge, 0.0F));
 }

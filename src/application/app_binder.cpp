@@ -9,6 +9,7 @@
 
 #include "../domain/calendar_config_store.hpp"
 #include "../domain/date_category_store.hpp"
+#include "../domain/date_entry_preview.hpp"
 #include "../domain/date_entry_store.hpp"
 #include "../domain/font_config_store.hpp"
 #include "../domain/page_setup_store.hpp"
@@ -268,9 +269,12 @@ void BindEntrySelection(const QObject& scope, EventBus& bus,
 
 // Picking: the canvas reports pointer movements in page space, the controller
 // tests them through the rendering adapter and publishes hover and selection
-// itself. Click and double click go to the text editor first: while an edit is
+// itself. Press and double click go to the text editor first: while an edit is
 // running it consumes them (set the cursor, select a word). A double click on a
 // free day is the entry editor's; whatever is left reaches the controller.
+//
+// Whoever selects or drags a bar in the canvas works on its entry, so the
+// window brings the entry's row to the front.
 //
 // These stay plain callbacks rather than signals: a pick source answers with a
 // hit, and a Qt signal carries no return value.
@@ -281,6 +285,7 @@ void BindInteraction(QObject& scope, EventBus& bus,
   auto* editor = &components.title_text_editor;
   auto* entry_editor = &components.date_entry_editor;
   auto* selected_nodes = &bus.selected_nodes;
+  auto* window = &components.main_window;
 
   const auto pick = [page](glm::vec2 point) { return page->Pick(point); };
   controller->SetPickSource(pick);
@@ -301,9 +306,15 @@ void BindInteraction(QObject& scope, EventBus& bus,
           [page](std::size_t entry, glm::vec2 point, float edge_reach) {
             return page->GripAt(entry, point, edge_reach);
           },
+      .is_selected =
+          [page, controller](std::size_t entry) {
+            return controller->IsSelected(
+                page->EntryNodePaths({entry}).front());
+          },
       .select_entry =
-          [page, selected_nodes](std::size_t entry) {
+          [page, selected_nodes, window](std::size_t entry) {
             selected_nodes->Publish(page->EntryNodePaths({entry}));
+            window->RevealEntry(entry);
           },
   });
 
@@ -313,23 +324,25 @@ void BindInteraction(QObject& scope, EventBus& bus,
       [controller] { controller->OnPointerLeave(); });
 
   components.gl_canvas.SetPrimaryDownCallback(
-      [controller, editor](glm::vec2 point, bool extend) {
-        const auto selection = extend ? TextEditBuffer::Selection::kExtend
-                                      : TextEditBuffer::Selection::kReplace;
-        if (editor->OnPrimaryDown(point, selection)) {
-          return;
-        }
-        controller->OnPrimaryDown(
-            point, extend ? InteractionController::Gesture::kToggle
+      [editor](glm::vec2 point, bool extend) {
+        return editor->OnPrimaryDown(
+            point, extend ? TextEditBuffer::Selection::kExtend
+                          : TextEditBuffer::Selection::kReplace);
+      });
+  components.gl_canvas.SetClickCallback(
+      [controller, window](glm::vec2 point, bool extend) {
+        const auto selected = controller->OnClick(
+            point, extend ? InteractionController::Gesture::kExtend
                           : InteractionController::Gesture::kReplace);
+        if (selected && selected->kind == PickId::Kind::kBar) {
+          window->RevealEntry(selected->index);
+        }
       });
 
   components.gl_canvas.SetDoubleClickCallback([controller, editor,
                                                entry_editor](glm::vec2 point) {
-    if (editor->OnDoubleClick(point) || entry_editor->OnDoubleClick(point)) {
-      return;
-    }
-    controller->OnDoubleClick(point);
+    return editor->OnDoubleClick(point) || entry_editor->OnDoubleClick(point) ||
+           controller->OnDoubleClick(point);
   });
 
   components.gl_canvas.SetDragCallbacks(GLCanvas::DragCallbacks{
@@ -358,6 +371,14 @@ void BindInteraction(QObject& scope, EventBus& bus,
   Connect(scope, bus.date_entry_preview,
           &domain::DateEntryPreviewTopic::Published, components.calendar_page,
           &CalendarPage::ReceiveDateEntryPreview);
+  Connect(
+      scope, bus.date_entry_preview, &domain::DateEntryPreviewTopic::Published,
+      components.data_table_panel, &DateTablePanel::ReceiveDateEntryPreview);
+  QObject::connect(&bus.date_entry_preview,
+                   &domain::DateEntryPreviewTopic::Published, &scope,
+                   [window](const DateEntryPreview& preview) {
+                     window->RevealEntry(preview.entry);
+                   });
   Connect(scope, bus.hovered, &domain::HoveredElementTopic::Published,
           components.calendar_page, &CalendarPage::ReceiveHovered);
   Connect(scope, bus.edit_requested, &application::EditRequestTopic::Published,
@@ -390,6 +411,7 @@ void ReleaseCallbacks(const CallbackTargets& targets) {
   targets.gl_canvas.SetPointerMoveCallback(nullptr);
   targets.gl_canvas.SetPointerLeaveCallback(nullptr);
   targets.gl_canvas.SetPrimaryDownCallback(nullptr);
+  targets.gl_canvas.SetClickCallback(nullptr);
   targets.gl_canvas.SetDoubleClickCallback(nullptr);
   targets.gl_canvas.SetDragCallbacks(std::nullopt);
   targets.gl_canvas.SetTextInputCallback(nullptr);

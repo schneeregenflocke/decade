@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <QtCore/QObject>
+#include <QtWidgets/QTabWidget>
 
 #include "application/app_config.hpp"
 #include "domain/date_format.hpp"
@@ -66,4 +67,13 @@ TEST_F(MainWindowTest, AnUnaskedCloseSkipsTheQuery) {
   window().CloseUnasked();
 
   EXPECT_EQ(closed, 1);
+}
+
+TEST_F(MainWindowTest, RevealingAnEntryBringsItsTableToTheFront) {
+  ASSERT_TRUE(window().SelectTab("Shapes"));
+
+  window().RevealEntry(0);
+
+  EXPECT_EQ(window().findChild<QTabWidget*>()->currentWidget(),
+            &window().DataTable());
 }

@@ -82,6 +82,10 @@ class ShownEntries {
     return rows;
   }
 
+  [[nodiscard]] QString Cell(int row, int column) {
+    return Table().item(row, column)->text();
+  }
+
   std::optional<Entries> reported;
 
  private:
@@ -232,6 +236,25 @@ TEST(DateTablePanelSelectionTest, ReceivedEntriesSelectTheirRowsQuietly) {
 
 // The bus hands the panel's own selection straight back, translated by a
 // scene that may not know a new entry yet; the panel must not take it.
+TEST(DateTablePanelPreviewTest, ADraggedEntryShowsWhereItStands) {
+  ShownEntries shown;
+  bool edited = false;
+  QObject::connect(&shown.Panel(), &DateTablePanel::DateEntriesEdited,
+                   [&edited](const std::vector<DateEntry>&) { edited = true; });
+
+  shown.Panel().ReceiveDateEntryPreview(
+      {.entry = 1,
+       .period =
+           DatePeriod(Date::FromYmd(2001, 1, 12), Date::FromYmd(2001, 1, 15))});
+
+  EXPECT_EQ(shown.Cell(1, 0), "12.01.2001");
+  EXPECT_EQ(shown.Cell(1, 1), "14.01.2001");
+  EXPECT_EQ(shown.Cell(1, 4), "3");
+  EXPECT_EQ(shown.Cell(0, 5), "2");
+  EXPECT_EQ(shown.Cell(1, 5), "716");
+  EXPECT_FALSE(edited);
+}
+
 TEST(DateTablePanelSelectionTest, ThePanelIgnoresTheEchoOfItsOwnSelection) {
   ShownEntries shown;
   QObject::connect(

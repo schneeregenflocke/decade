@@ -1,6 +1,7 @@
 #include "date_entry_editor.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <glm/ext/vector_float2.hpp>
 #include <optional>
 #include <utility>
@@ -43,25 +44,26 @@ bool DateEntryEditor::IsOnEdge(glm::vec2 page_point, float edge_reach) const {
   if (!calendar_) {
     return false;
   }
-  const std::optional<PickId> hit = calendar_->pick(page_point);
-  return hit.has_value() && hit->kind == PickId::Kind::kBar &&
-         calendar_->grip_at(hit->index, page_point, edge_reach) !=
-             BarGrip::kWhole;
+  const std::optional<std::size_t> entry =
+      SelectedEntryAt(*calendar_, page_point);
+  return entry.has_value() &&
+         calendar_->grip_at(*entry, page_point, edge_reach) != BarGrip::kWhole;
 }
 
 bool DateEntryEditor::BeginDrag(glm::vec2 page_point, float edge_reach) {
   if (!calendar_) {
     return false;
   }
-  const std::optional<PickId> hit = calendar_->pick(page_point);
-  if (!hit.has_value() || hit->kind != PickId::Kind::kBar) {
+  const std::optional<std::size_t> entry =
+      SelectedEntryAt(*calendar_, page_point);
+  if (!entry) {
     return false;
   }
   const DatePeriod& period =
-      entry_store_.Get().Items().at(hit->index).GetDateInterval();
+      entry_store_.Get().Items().at(*entry).GetDateInterval();
   drag_ = Drag{
-      .entry = hit->index,
-      .grip = calendar_->grip_at(hit->index, page_point, edge_reach),
+      .entry = *entry,
+      .grip = calendar_->grip_at(*entry, page_point, edge_reach),
       .grabbed_day = calendar_->nearest_day(page_point),
       .original = period,
       .current = period,
@@ -100,6 +102,16 @@ void DateEntryEditor::CancelDrag() {
 void DateEntryEditor::ReceiveDateEntries(
     const std::vector<DateEntry>& /*date_entries*/) {
   drag_.reset();
+}
+
+std::optional<std::size_t> DateEntryEditor::SelectedEntryAt(
+    const CalendarAccess& calendar, glm::vec2 page_point) {
+  const std::optional<PickId> hit = calendar.pick(page_point);
+  if (!hit.has_value() || hit->kind != PickId::Kind::kBar ||
+      !calendar.is_selected(hit->index)) {
+    return std::nullopt;
+  }
+  return hit->index;
 }
 
 DatePeriod DateEntryEditor::PeriodAt(const Drag& drag, const Date& day) {

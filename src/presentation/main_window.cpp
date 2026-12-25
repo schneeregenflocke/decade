@@ -13,6 +13,7 @@
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QWidget>
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
@@ -104,6 +105,11 @@ bool MainWindow::SelectTab(const std::string& label) {
     }
   }
   return false;
+}
+
+void MainWindow::RevealEntry(std::size_t entry) {
+  tabs_->setCurrentWidget(data_table_panel_);
+  data_table_panel_->ScrollToEntry(entry);
 }
 
 void MainWindow::SetCloseQuery(std::function<bool()> may_close) {

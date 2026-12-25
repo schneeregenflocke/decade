@@ -18,7 +18,9 @@
 #include "../domain/date.hpp"
 #include "../domain/date_category.hpp"
 #include "../domain/date_entry.hpp"
+#include "../domain/date_entry_preview.hpp"
 #include "../domain/date_format.hpp"
+#include "../domain/date_period.hpp"
 #include "table_panel_base.hpp"
 
 // The panel is the user-facing boundary for date intervals: the "To Date"
@@ -36,6 +38,10 @@ class DateTablePanel : public TablePanelBase {
 
   void ReceiveDateEntries(const std::vector<DateEntry>& date_entries);
 
+  // Shows a dragged entry where it stands for now. The rows keep their order
+  // until the entries arrive anew.
+  void ReceiveDateEntryPreview(const DateEntryPreview& preview);
+
   // Clears away the rows that are no entry. Whoever replaces the entries calls
   // it: to the panel alone, replaced entries look like edited ones, and those
   // have to spare a row still being typed.
@@ -46,6 +52,8 @@ class DateTablePanel : public TablePanelBase {
   // The calendar's selection, as the date entries in it. The rows follow while
   // the sync box is ticked, without reporting back.
   void ReceiveSelectedEntries(const std::vector<std::size_t>& entries);
+
+  void ScrollToEntry(std::size_t entry);
 
  signals:
   void DateEntriesEdited(const std::vector<DateEntry>& date_entries);
@@ -76,6 +84,12 @@ class DateTablePanel : public TablePanelBase {
   }
 
   void SendDateEntries();
+
+  // The two dates and the duration.
+  void ShowPeriod(int row, const DatePeriod& period);
+
+  // The free days between an entry and the one that follows it.
+  void ShowDurationToNext(int row, const DatePeriod& gap);
 
   void UpdateDeleteButton();
 

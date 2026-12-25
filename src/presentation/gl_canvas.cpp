@@ -103,11 +103,15 @@ void GLCanvas::SetPointerLeaveCallback(std::function<void()> callback) {
 }
 
 void GLCanvas::SetPrimaryDownCallback(
-    std::function<void(glm::vec2, bool)> callback) {
+    std::function<bool(glm::vec2, bool)> callback) {
   on_primary_down_ = std::move(callback);
 }
 
-void GLCanvas::SetDoubleClickCallback(std::function<void(glm::vec2)> callback) {
+void GLCanvas::SetClickCallback(std::function<void(glm::vec2, bool)> callback) {
+  on_click_ = std::move(callback);
+}
+
+void GLCanvas::SetDoubleClickCallback(std::function<bool(glm::vec2)> callback) {
   on_double_click_ = std::move(callback);
 }
 
@@ -227,29 +231,31 @@ void GLCanvas::paintEvent(QPaintEvent* event) {
 }
 
 void GLCanvas::mousePressEvent(QMouseEvent* event) {
-  const glm::ivec2 position_physical = PhysicalPosition(event->position());
   if (event->button() == Qt::LeftButton) {
     setFocus();
-    if (on_primary_down_) {
-      on_primary_down_(MouseInteraction::ScreenToPage(position_physical,
-                                                      ViewportSize(), mvp_),
-                       event->modifiers().testFlag(Qt::ShiftModifier));
-    }
-    if (!event->modifiers().testFlag(Qt::ShiftModifier)) {
-      BeginElementDrag(event->position());
-    }
+    PressPrimary(*event);
   }
-  HandlePointer(position_physical, false, 0);
+  HandlePointer(PhysicalPosition(event->position()), false, 0);
 }
 
 void GLCanvas::mouseReleaseEvent(QMouseEvent* event) {
   if (event->button() == Qt::LeftButton) {
+    FollowPress(event->position());
     FinishElementDrag(event->position());
+    if (std::exchange(awaits_click_, false) && on_click_) {
+      on_click_(PagePoint(event->position()),
+                event->modifiers().testFlag(Qt::ShiftModifier));
+    }
   }
   HandlePointer(PhysicalPosition(event->position()), false, 0);
 }
 
 void GLCanvas::mouseMoveEvent(QMouseEvent* event) {
+  if (event->buttons().testFlag(Qt::LeftButton)) {
+    FollowPress(event->position());
+  } else {
+    awaits_click_ = false;
+  }
   if (element_drag_ != ElementDrag::kNone) {
     if (event->buttons().testFlag(Qt::LeftButton)) {
       MoveElement(event->position());
@@ -285,15 +291,15 @@ void GLCanvas::mouseDoubleClickEvent(QMouseEvent* event) {
     return;
   }
   setFocus();
-  if (on_double_click_) {
-    on_double_click_(MouseInteraction::ScreenToPage(
-        PhysicalPosition(event->position()), ViewportSize(), mvp_));
+  if (!on_double_click_ || !on_double_click_(PagePoint(event->position()))) {
+    PressPrimary(*event);
   }
 }
 
 void GLCanvas::keyPressEvent(QKeyEvent* event) {
   if (event->key() == Qt::Key_Escape && element_drag_ != ElementDrag::kNone) {
     CancelElementDrag();
+    awaits_click_ = false;
     return;
   }
   if (!IsEditing()) {
@@ -491,18 +497,32 @@ float GLCanvas::EdgeReachOnPage() const {
   return PagePoint({kEdgeReach, 0.0}).x - PagePoint({0.0, 0.0}).x;
 }
 
+void GLCanvas::PressPrimary(const QMouseEvent& event) {
+  const bool shift = event.modifiers().testFlag(Qt::ShiftModifier);
+  press_position_ = event.position();
+  awaits_click_ =
+      !on_primary_down_ || !on_primary_down_(PagePoint(press_position_), shift);
+  if (awaits_click_ && !shift) {
+    BeginElementDrag(press_position_);
+  }
+}
+
+void GLCanvas::FollowPress(const QPointF& position) {
+  if ((position - press_position_).manhattanLength() >=
+      QApplication::startDragDistance()) {
+    awaits_click_ = false;
+  }
+}
+
 void GLCanvas::BeginElementDrag(const QPointF& position) {
   if (drag_callbacks_ &&
       drag_callbacks_->begin(PagePoint(position), EdgeReachOnPage())) {
     element_drag_ = ElementDrag::kPressed;
-    press_position_ = position;
   }
 }
 
 void GLCanvas::MoveElement(const QPointF& position) {
-  if (element_drag_ == ElementDrag::kPressed &&
-      (position - press_position_).manhattanLength() >=
-          QApplication::startDragDistance()) {
+  if (element_drag_ == ElementDrag::kPressed && !awaits_click_) {
     element_drag_ = ElementDrag::kMoving;
   }
   if (element_drag_ == ElementDrag::kMoving && drag_callbacks_) {
