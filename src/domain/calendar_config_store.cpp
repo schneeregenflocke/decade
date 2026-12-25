@@ -9,8 +9,9 @@
 #include "detail/reentry_guard.hpp"
 #include "state_topics.hpp"
 
-CalendarConfigStore::CalendarConfigStore(domain::CalendarConfigTopic& topic)
-    : topic_(topic) {}
+CalendarConfigStore::CalendarConfigStore(domain::CalendarConfigTopic& topic,
+                                         const CalendarConfig& initial)
+    : calendar_config_(initial), topic_(topic) {}
 
 void CalendarConfigStore::ReceiveCalendarConfig(
     const CalendarConfig& incoming_calendar_config) {

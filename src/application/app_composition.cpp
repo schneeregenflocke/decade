@@ -1,6 +1,7 @@
 #include "app_composition.hpp"
 
 #include <QtCore/QCoreApplication>
+#include <QtCore/QDate>
 #include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QTimer>
@@ -14,6 +15,7 @@
 #include <string>
 #include <utility>
 
+#include "../domain/calendar_config.hpp"
 #include "../domain/date_format.hpp"
 #include "../domain/font_config.hpp"
 #include "../domain/png_export_config.hpp"
@@ -46,12 +48,20 @@ FontConfig ApplicationFont(const FontLookup& font_lookup) {
   return font_config;
 }
 
+CalendarConfig CurrentYearCalendar() {
+  const int year = QDate::currentDate().year();
+  CalendarConfig calendar_config;
+  calendar_config.SetYears({.first_year = year, .last_year = year});
+  return calendar_config;
+}
+
 }  // namespace
 
 AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
                                RuntimeOptions options)
     : runtime_options_(std::move(options)),
-      document_(bus_, locale_date_formatter, ApplicationFont(font_lookup_)),
+      document_(bus_, locale_date_formatter, ApplicationFont(font_lookup_),
+                CurrentYearCalendar()),
       interaction_controller_(bus_.hovered, bus_.selected_nodes,
                               bus_.edit_requested),
       title_text_editor_(document_.TitleConfiguration(), bus_.text_edit),

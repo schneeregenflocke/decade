@@ -17,7 +17,8 @@
 // entries it last received and overrides whatever span came in.
 class CalendarConfigStore {
  public:
-  explicit CalendarConfigStore(domain::CalendarConfigTopic& topic);
+  explicit CalendarConfigStore(domain::CalendarConfigTopic& topic,
+                               const CalendarConfig& initial = {});
   ~CalendarConfigStore() = default;
   CalendarConfigStore(const CalendarConfigStore&) = delete;
   CalendarConfigStore(CalendarConfigStore&&) = delete;

@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "../domain/calendar_config.hpp"
 #include "../domain/calendar_config_store.hpp"
 #include "../domain/csv_import_options.hpp"
 #include "../domain/date_category.hpp"
@@ -52,7 +53,8 @@ std::string RejectedRowsNotice(const std::vector<int>& rows) {
 
 ProjectDocument::ProjectDocument(EventBus& bus,
                                  LocaleDateFormatter& locale_date_formatter,
-                                 FontConfig default_font)
+                                 FontConfig default_font,
+                                 const CalendarConfig& new_calendar)
     : locale_date_formatter_(locale_date_formatter),
       file_path_topic_(bus.project_file_path),
       state_burst_topic_(bus.state_burst),
@@ -64,7 +66,7 @@ ProjectDocument::ProjectDocument(EventBus& bus,
       font_config_store_(bus.font_config, default_font_),
       title_config_store_(bus.title_config),
       shape_configuration_store_(bus.shape_config_set),
-      calendar_configuration_store_(bus.calendar_config),
+      calendar_configuration_store_(bus.calendar_config, new_calendar),
       png_export_config_store_(bus.png_export_config) {
   ConnectStores(bus);
   FollowChanges(bus);

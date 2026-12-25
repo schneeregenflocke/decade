@@ -130,6 +130,19 @@ DateEntry EntryBetween(int first_year, int last_year) {
 
 }  // namespace
 
+TEST(CalendarConfigStoreTest, WithoutEntriesTheInitialYearsStand) {
+  domain::CalendarConfigTopic topic;
+  CalendarConfig initial;
+  initial.SetYears({.first_year = 2031, .last_year = 2031});
+  CalendarConfigStore store(topic, initial);
+
+  store.ReceiveDateEntries({});
+
+  EXPECT_TRUE(store.Get().IsFitYearsToEntries());
+  EXPECT_EQ(store.Get().FirstYear(), 2031);
+  EXPECT_EQ(store.Get().LastYear(), 2031);
+}
+
 TEST(CalendarConfigStoreTest, FittedYearsFollowTheEntries) {
   domain::CalendarConfigTopic topic;
   CalendarConfigStore store(topic);

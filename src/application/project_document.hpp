@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 
+#include "../domain/calendar_config.hpp"
 #include "../domain/calendar_config_store.hpp"
 #include "../domain/csv_import_options.hpp"
 #include "../domain/date_category_store.hpp"
@@ -30,8 +31,10 @@ namespace application {
 class ProjectDocument {
  public:
   // `default_font` is the font of a new project, and of a file that names none.
+  // `new_calendar` is the calendar of a new project alone.
   ProjectDocument(EventBus& bus, LocaleDateFormatter& locale_date_formatter,
-                  FontConfig default_font = {});
+                  FontConfig default_font = {},
+                  const CalendarConfig& new_calendar = {});
 
   ~ProjectDocument() = default;
   ProjectDocument(const ProjectDocument&) = delete;
