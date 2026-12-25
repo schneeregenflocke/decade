@@ -87,7 +87,6 @@ DateTablePanel::DateTablePanel(QWidget* parent,
 void DateTablePanel::ReceiveDateEntries(
     const std::vector<DateEntry>& date_entries) {
   const domain::detail::ScopedReentryFlag guard(filling_);
-  const bool was_empty = table()->rowCount() == 0;
 
   auto valid_rows_list = BuildValidRowsList();
 
@@ -119,7 +118,6 @@ void DateTablePanel::ReceiveDateEntries(
       SetCellText(row, ColumnIndex(Columns::duration_to_next), "");
     }
   }
-  FitColumnsOnFirstFill(was_empty);
   // The entries moved under the rows, so the calendar learns the new ones.
   SendSelectedEntries();
 }
@@ -373,7 +371,6 @@ void DateTablePanel::MarkCell(CellIndex cell, const QString& fault) {
   // The selection covers the background, and the row just edited is selected.
   item->setIcon(style()->standardIcon(QStyle::SP_MessageBoxWarning));
   item->setToolTip(fault + " The calendar leaves this row out.");
-  WidenColumnToContents(ColumnIndex(cell.column));
 }
 
 std::optional<Date> DateTablePanel::DateInCell(CellIndex cell) {

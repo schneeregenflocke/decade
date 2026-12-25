@@ -1,7 +1,10 @@
 #include "table_panel_base.hpp"
 
+#include <QtCore/QAbstractItemModel>
+#include <QtCore/QObject>
 #include <QtCore/QString>
 #include <QtCore/QStringList>
+#include <QtCore/QTimer>
 #include <QtCore/Qt>
 #include <QtGui/QFont>
 #include <QtWidgets/QAbstractItemView>
@@ -39,6 +42,7 @@ TablePanelBase::TablePanelBase(QWidget* parent,
   QFont table_font = table_->font();
   table_font.setPointSizeF(kTableFontPointSize);
   table_->setFont(table_font);
+  FitColumnsToEveryChange();
 
   add_button_ = MakeOwned<QPushButton>("Add Row", this);
   delete_button_ = MakeOwned<QPushButton>("Delete Row", this);
@@ -82,18 +86,25 @@ void TablePanelBase::InitColumns(const std::vector<Column>& columns) {
   table_->resizeColumnsToContents();
 }
 
-void TablePanelBase::FitColumnsOnFirstFill(bool was_empty) {
-  if (was_empty && table_->rowCount() > 0) {
-    table_->resizeColumnsToContents();
-  }
-}
-
-void TablePanelBase::WidenColumnToContents(int column) {
-  const int width = table_->columnWidth(column);
-  table_->resizeColumnToContents(column);
-  if (table_->columnWidth(column) < width) {
-    table_->setColumnWidth(column, width);
-  }
+void TablePanelBase::FitColumnsToEveryChange() {
+  const auto fit_soon = [this] {
+    if (fit_pending_) {
+      return;
+    }
+    fit_pending_ = true;
+    QTimer::singleShot(0, this, [this] {
+      fit_pending_ = false;
+      // Not resizeColumnsToContents: that one shrinks the stretched last column
+      // as well.
+      for (int column = 0; column < table_->columnCount(); ++column) {
+        table_->resizeColumnToContents(column);
+      }
+    });
+  };
+  const QAbstractItemModel* content = table_->model();
+  connect(content, &QAbstractItemModel::dataChanged, this, fit_soon);
+  connect(content, &QAbstractItemModel::rowsInserted, this, fit_soon);
+  connect(content, &QAbstractItemModel::rowsRemoved, this, fit_soon);
 }
 
 void TablePanelBase::FillEmptyRow(int row) {

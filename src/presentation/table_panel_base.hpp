@@ -45,13 +45,6 @@ class TablePanelBase : public QWidget {
 
   void InitColumns(const std::vector<Column>& columns);
 
-  // The columns fit the first rows a table gets; from then on their widths are
-  // the user's, and a fill does not undo them.
-  void FitColumnsOnFirstFill(bool was_empty);
-
-  // A column the user drew wider stays as it is.
-  void WidenColumnToContents(int column);
-
   // Creates the cells of a row; without them there is nothing to read or write.
   void FillEmptyRow(int row);
 
@@ -60,10 +53,15 @@ class TablePanelBase : public QWidget {
   [[nodiscard]] std::string CellText(int row, int column) const;
 
  private:
+  // The columns fit their content again after every change to it, whatever
+  // width the user gave them. A fill changes many cells and costs one fit.
+  void FitColumnsToEveryChange();
+
   QPointer<QTableWidget> table_;
   QPointer<QPushButton> add_button_;
   QPointer<QPushButton> delete_button_;
   std::vector<Column> columns_;
+  bool fit_pending_{false};
 };
 
 #endif  // TABLE_PANEL_BASE_HPP

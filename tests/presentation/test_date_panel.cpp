@@ -1,11 +1,13 @@
 #include <gtest/gtest.h>
 
+#include <QtCore/QCoreApplication>
 #include <QtCore/QObject>
 #include <QtCore/QRect>
 #include <QtCore/QString>
 #include <QtCore/Qt>
 #include <QtTest/QTest>
 #include <QtWidgets/QCheckBox>
+#include <QtWidgets/QHeaderView>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QTableWidget>
 #include <algorithm>
@@ -397,4 +399,24 @@ TEST(DateTablePanelDateTest, RemovedInvalidRowsLeaveTheEntriesAlone) {
 
   EXPECT_EQ(shown.ShownYears(), (std::vector<int>{2011, 2012, 2013}));
   EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 0, 0}));
+}
+
+TEST(DateTablePanelColumnsTest, TheColumnsFitTheirContentAfterEveryChange) {
+  ShownEntries shown;
+  auto& table = *shown.Panel().findChild<QTableWidget*>();
+  const auto fits = [&table] {
+    const int shown_width = table.columnWidth(0);
+    table.resizeColumnToContents(0);
+    return table.columnWidth(0) == shown_width;
+  };
+  constexpr int kTooNarrowPx = 20;
+
+  QCoreApplication::processEvents();
+  EXPECT_TRUE(fits());
+
+  table.setColumnWidth(0, kTooNarrowPx);
+  shown.Panel().ReceiveDateEntries({EntryInJanuary(2011, 0)});
+  QCoreApplication::processEvents();
+  EXPECT_EQ(table.horizontalHeader()->length(), table.viewport()->width());
+  EXPECT_TRUE(fits());
 }
