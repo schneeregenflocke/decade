@@ -1,15 +1,11 @@
 #include "section_context.hpp"
 
 #include <algorithm>
-#include <cstddef>
 #include <glm/ext/vector_float3.hpp>
 #include <memory>
 #include <string>
 #include <vector>
 
-#include "../../domain/band_part.hpp"
-#include "../../domain/date.hpp"
-#include "../../domain/date_period.hpp"
 #include "calendar_scene_nodes.hpp"
 #include "graphics/font.hpp"
 #include "graphics/rect.hpp"
@@ -39,21 +35,6 @@ float CommonTextSize(const SectionContext& ctx, const RectF& frame,
         return ctx.font->TextWidth(label, 1.0F);
       });
   return ctx.font->AdjustTextSize(frame, *widest, scale);
-}
-
-RectF PeriodArea(const SectionContext& ctx, const DatePeriod& period,
-                 BandPart part) {
-  const std::size_t row = ctx.projection.RowOf(period.Begin());
-  const Date row_begin = ctx.projection.RowPeriod(row).Begin();
-  const auto offset = [&](const Date& date) {
-    return static_cast<float>(Date::DaysBetween(row_begin, date)) *
-           ctx.layout.DayWidth();
-  };
-  RectF area = ctx.layout.GetPartArea(row, part);
-  const float row_left = area.Left();
-  area.SetLeft(row_left + offset(period.Begin()));
-  area.SetRight(row_left + offset(period.End()));
-  return area;
 }
 
 }  // namespace calendar_sections::detail

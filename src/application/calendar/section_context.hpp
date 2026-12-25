@@ -8,11 +8,9 @@
 #include <string>
 #include <vector>
 
-#include "../../domain/band_part.hpp"
 #include "../../domain/calendar_config.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry_bars.hpp"
-#include "../../domain/date_period.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/text_edit_view.hpp"
@@ -99,11 +97,6 @@ void SetCenteredText(const SectionContext& ctx,
                                    const RectF& frame,
                                    const std::vector<std::string>& labels,
                                    Font::TextScale scale);
-
-// Where `period` lies in the given part of its row. Precondition: the period
-// lies within one row, as SplitAtRowBoundaries cuts it.
-[[nodiscard]] RectF PeriodArea(const SectionContext& ctx,
-                               const DatePeriod& period, BandPart part);
 
 }  // namespace detail
 

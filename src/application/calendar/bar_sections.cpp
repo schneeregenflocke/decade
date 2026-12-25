@@ -24,6 +24,7 @@
 #include "graphics/scene_shape_filler.hpp"
 #include "graphics/shapes.hpp"
 #include "section_context.hpp"
+#include "timeline_geometry.hpp"
 
 namespace calendar_sections {
 
@@ -46,8 +47,8 @@ BarSceneResult BuildBars(const SectionContext& ctx) {
         ctx.projection.SplitAtRowBoundaries(bar_data.Period());
     ChildPool members(entry_node);
     for (size_t index = 0; index < pieces.size(); ++index) {
-      const RectF bar_area =
-          detail::PeriodArea(ctx, pieces[index], BandPart::kDays);
+      const RectF bar_area = timeline_geometry::PeriodArea(
+          ctx.layout, ctx.projection, pieces[index], BandPart::kDays);
 
       // The position lives in the node transform (ready for dragging), the
       // size in the shape geometry. A pure translation keeps the outline width
@@ -78,7 +79,8 @@ BarSceneResult BuildBars(const SectionContext& ctx) {
                                        calendar_layers::kText, ctx.font_shader);
       scene_shapes::SetCenteredText(
           label.shape, bar_data.GetText(),
-          detail::PeriodArea(ctx, pieces[index], BandPart::kEntryLabels)
+          timeline_geometry::PeriodArea(ctx.layout, ctx.projection,
+                                        pieces[index], BandPart::kEntryLabels)
               .Center(),
           ctx.layout.BandPartHeight(BandPart::kEntryLabels), ctx.font);
     }
@@ -118,7 +120,8 @@ void BuildAnnualCoverage(const SectionContext& ctx) {
     }
     const DatePeriod year(Date::FromYmd(current_year, 1, 1),
                           Date::FromYmd(current_year + 1, 1, 1));
-    const RectF year_cell = detail::PeriodArea(ctx, year, BandPart::kCoverage);
+    const RectF year_cell = timeline_geometry::PeriodArea(
+        ctx.layout, ctx.projection, year, BandPart::kCoverage);
     const auto covered_days = ctx.date_entry_bars.GetCoveredDays(index);
 
     RectF coverage_cell = year_cell;

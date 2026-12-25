@@ -19,6 +19,7 @@
 #include "graphics/font.hpp"
 #include "graphics/rect.hpp"
 #include "section_context.hpp"
+#include "timeline_geometry.hpp"
 
 namespace calendar_sections {
 
@@ -142,7 +143,8 @@ void BuildYears(const SectionContext& ctx) {
   std::vector<RectF> year_cells;
   for (const DatePeriod& year :
        SplitAtYearBoundaries(ctx.calendar_config.Period())) {
-    year_cells.push_back(detail::PeriodArea(ctx, year, BandPart::kDays));
+    year_cells.push_back(timeline_geometry::PeriodArea(
+        ctx.layout, ctx.projection, year, BandPart::kDays));
   }
 
   detail::FillRectangles(
@@ -155,8 +157,9 @@ void BuildMonths(const SectionContext& ctx) {
   std::vector<RectF> month_cells;
   for (Date month = span.Begin(); month < span.End();
        month = month.AddMonths(1)) {
-    month_cells.push_back(detail::PeriodArea(
-        ctx, DatePeriod(month, month.AddMonths(1)), BandPart::kDays));
+    month_cells.push_back(timeline_geometry::PeriodArea(
+        ctx.layout, ctx.projection, DatePeriod(month, month.AddMonths(1)),
+        BandPart::kDays));
   }
 
   detail::FillRectangles(
