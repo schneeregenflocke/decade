@@ -162,10 +162,10 @@ class CalendarSceneComposer {
   std::optional<TextEditView> text_edit_;
 
   // Interactive hover/selection highlighting. Declared last so its borrowed
-  // references (scene_, the overlay and title nodes, shape_config_) are all
+  // references (scene_, the overlay and title nodes) are all
   // initialised first; fed the fresh bar nodes via Refresh() after each
   // Build().
   SceneHighlighter highlighter_{scene_, nodes_.selection_overlay,
-                                nodes_.title_area, shape_config_};
+                                nodes_.hover_overlay, nodes_.title_area};
 };
 #endif  // CALENDAR_SCENE_COMPOSER_HPP

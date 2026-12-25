@@ -45,6 +45,9 @@ struct CalendarSceneNodes {
   static constexpr std::string_view kSelectionOverlayName = "Selection Overlay";
   ShapeNode<BoxesShape> selection_overlay;
 
+  static constexpr std::string_view kHoverOverlayName = "Hover Overlay";
+  ShapeNode<BoxesShape> hover_overlay;
+
   static constexpr std::string_view kPrintAreaName = "Print Area";
   ShapeNode<BoxesShape> print_area;
 
@@ -114,7 +117,8 @@ struct CalendarSceneNodes {
 // Builds the fixed scene skeleton under the scene's root once: every named node
 // plus its painter layer and parent attachment. Returns the handles for the
 // section builders. The hierarchy is page -> print area -> (the calendar's
-// areas), with the selection overlay as a hidden top-layer sibling of the page.
+// areas), with the selection and hover overlays as hidden top-layer siblings of
+// the page.
 [[nodiscard]] CalendarSceneNodes BuildCalendarSceneNodes(
     Scene& scene, Shader& simple_shader, Shader& rectangles_shader,
     Shader& font_shader, const std::shared_ptr<Font>& font);

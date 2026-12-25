@@ -69,8 +69,7 @@ class CalendarPage {
   // element's PickId.
   [[nodiscard]] std::optional<PickId> Pick(glm::vec2 page_point) const;
 
-  // Highlights the hovered element in place (no rebuild) and repaints. Only
-  // colours change, so the cheap Repaint suffices — no projection refresh.
+  // Highlights the hovered element in place (no rebuild) and repaints.
   void ReceiveHovered(const std::optional<PickId>& hovered);
 
   // Highlights the selected nodes in place and repaints. A path identifies a

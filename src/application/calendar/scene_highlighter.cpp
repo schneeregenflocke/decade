@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <glm/common.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
 #include <memory>
 #include <optional>
@@ -10,8 +12,6 @@
 #include <utility>
 #include <vector>
 
-#include "../../domain/shape_configuration.hpp"
-#include "graphics/drawable.hpp"
 #include "graphics/pick_id.hpp"
 #include "graphics/rect.hpp"
 #include "graphics/scene.hpp"
@@ -19,35 +19,27 @@
 #include "graphics/shape_node.hpp"
 #include "graphics/shapes.hpp"
 
-SceneHighlighter::SceneHighlighter(const Scene& scene,
-                                   const ShapeNode<BoxesShape>& overlay_node,
-                                   const ShapeNode<BoxesShape>& title_area_node,
-                                   const ShapeConfigSet& shape_config)
+SceneHighlighter::SceneHighlighter(
+    const Scene& scene, const ShapeNode<BoxesShape>& selection_overlay,
+    const ShapeNode<BoxesShape>& hover_overlay,
+    const ShapeNode<BoxesShape>& title_area_node)
     : scene_(scene),
-      overlay_node_(overlay_node),
-      title_area_node_(title_area_node),
-      shape_config_(shape_config) {}
+      selection_overlay_(selection_overlay),
+      hover_overlay_(hover_overlay),
+      title_area_node_(title_area_node) {}
 
 void SceneHighlighter::Refresh(
     std::vector<std::shared_ptr<SceneNode>> entry_nodes) {
   entry_nodes_ = std::move(entry_nodes);
-  if (hovered_.has_value()) {
-    ApplyHover(*hovered_, visible_);
-  }
-  ApplySelectionOverlay();
+  ApplyOverlays();
 }
 
 void SceneHighlighter::SetHovered(const std::optional<PickId>& hovered) {
   if (hovered == hovered_) {
     return;
   }
-  if (hovered_.has_value()) {
-    ApplyHover(*hovered_, /*highlighted=*/false);
-  }
   hovered_ = hovered;
-  if (hovered_.has_value()) {
-    ApplyHover(*hovered_, visible_);
-  }
+  ApplyOverlays();
 }
 
 std::shared_ptr<SceneNode> SceneHighlighter::NodeFor(
@@ -79,33 +71,64 @@ std::optional<std::size_t> SceneHighlighter::EntryAt(
 
 void SceneHighlighter::SetSelectedNodes(const std::vector<std::string>& paths) {
   selected_paths_ = paths;
-  ApplySelectionOverlay();
+  ApplyOverlays();
 }
 
 void SceneHighlighter::SetVisible(bool visible) {
   visible_ = visible;
-  if (hovered_.has_value()) {
-    ApplyHover(*hovered_, visible_);
-  }
-  ApplySelectionOverlay();
+  ApplyOverlays();
 }
 
-void SceneHighlighter::ApplySelectionOverlay() {
-  std::vector<RectF> boxes;
+void SceneHighlighter::ApplyOverlays() {
+  std::vector<Coverage> selected;
   for (const std::string& path : selected_paths_) {
     if (const auto placed = Resolve(path); placed.has_value()) {
-      AppendCoverage(*placed, boxes);
+      AppendCoverage(*placed, selected);
     }
   }
-  BoxesShape& shape = overlay_node_.Shape();
-  if (boxes.empty() || !visible_) {
+  std::vector<Coverage> hovered;
+  if (const auto node = hovered_ ? NodeFor(*hovered_) : nullptr) {
+    if (const auto path = FindNodePath(scene_.Root(), *node)) {
+      if (const auto placed = Resolve(*path); placed.has_value()) {
+        AppendCoverage(*placed, hovered);
+      }
+    }
+  }
+  std::erase_if(hovered, [&](const Coverage& covered) {
+    return std::ranges::contains(selected, covered.node, &Coverage::node);
+  });
+
+  Cover(selection_overlay_, selected, AccentColors(kSelectionLook));
+  Cover(hover_overlay_, hovered, AccentColors(kHoverLook));
+}
+
+void SceneHighlighter::Cover(const ShapeNode<BoxesShape>& overlay,
+                             const std::vector<Coverage>& coverage,
+                             const OverlayColors& colors) const {
+  constexpr float kOutlineWidth = 0.3F;
+  BoxesShape& shape = overlay.Shape();
+  if (coverage.empty() || !visible_) {
     shape.Hide();
     return;
   }
-  const glm::vec4 accent(kSelectionRed, kSelectionGreen, kSelectionBlue,
-                         kSelectionAlpha);
-  shape.SetShape(boxes, kZero);
-  shape.SetColors(accent, accent);
+  std::vector<RectF> boxes;
+  boxes.reserve(coverage.size());
+  for (const Coverage& covered : coverage) {
+    boxes.push_back(covered.box);
+  }
+  shape.SetShape(boxes, kOutlineWidth);
+  shape.SetColors(colors.outline, colors.fill);
+}
+
+SceneHighlighter::OverlayColors SceneHighlighter::AccentColors(
+    const Look& look) {
+  constexpr glm::vec3 kAccent(1.0F, 0.55F, 0.0F);
+  constexpr glm::vec3 kWhite(1.0F);
+  const glm::vec3 color = glm::mix(kAccent, kWhite, look.lightening);
+  return {
+      .outline = glm::vec4(color, look.outline_alpha),
+      .fill = glm::vec4(color, look.fill_alpha),
+  };
 }
 
 std::optional<SceneHighlighter::PlacedNode> SceneHighlighter::Resolve(
@@ -145,7 +168,7 @@ std::optional<SceneHighlighter::PlacedNode> SceneHighlighter::Resolve(
 }
 
 void SceneHighlighter::AppendCoverage(const PlacedNode& placed,
-                                      std::vector<RectF>& boxes) {
+                                      std::vector<Coverage>& coverage) {
   std::vector<PlacedNode> stack{placed};
   while (!stack.empty()) {
     const PlacedNode current = stack.back();
@@ -153,7 +176,7 @@ void SceneHighlighter::AppendCoverage(const PlacedNode& placed,
     if (current.node->GetShape() != nullptr) {
       if (const auto bounds = current.node->WorldBounds(current.parent_world);
           bounds.has_value()) {
-        boxes.push_back(*bounds);
+        coverage.push_back({.node = current.node, .box = *bounds});
       }
       continue;
     }
@@ -162,39 +185,5 @@ void SceneHighlighter::AppendCoverage(const PlacedNode& placed,
     for (const auto& child : current.node->GetChildren()) {
       stack.push_back({.node = child.get(), .parent_world = world});
     }
-  }
-}
-
-void SceneHighlighter::ApplyHover(const PickId& picked, bool highlighted) {
-  const auto root = NodeFor(picked);
-  if (!root) {
-    return;
-  }
-  struct Visit {
-    SceneNode* node;
-    const SceneNode* handed_down;
-  };
-  std::vector<Visit> stack{{.node = root.get(), .handed_down = nullptr}};
-  while (!stack.empty()) {
-    const Visit current = stack.back();
-    stack.pop_back();
-    const SceneNode* for_members =
-        HandedDownStyleSource(*current.node, current.handed_down);
-    for (const auto& child : current.node->GetChildren()) {
-      stack.push_back({.node = child.get(), .handed_down = for_members});
-    }
-    // The drawable says what it is, which needs no RTTI.
-    Drawable* drawable = current.node->GetShape();
-    const SceneNode* style = StyleSource(*current.node, current.handed_down);
-    if (drawable == nullptr || drawable->Kind() != DrawableKind::kBoxes ||
-        style == nullptr) {
-      continue;
-    }
-    auto& shape = static_cast<BoxesShape&>(*drawable);
-    const auto config =
-        shape_config_.GetShapeConfiguration(style->GetStyleId());
-    const glm::vec4 hover_outline(kOne, kHoverOutlineGreen, kZero, kOne);
-    shape.SetColors(highlighted ? hover_outline : config.OutlineColor(),
-                    config.FillColor());
   }
 }

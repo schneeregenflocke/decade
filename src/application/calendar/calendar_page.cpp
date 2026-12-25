@@ -146,6 +146,8 @@ std::optional<PickId> CalendarPage::Pick(glm::vec2 page_point) const {
 }
 
 void CalendarPage::ReceiveHovered(const std::optional<PickId>& hovered) {
+  // The overlay fills a vertex buffer.
+  render_surface_.MakeGraphicsCurrent();
   scene_composer_.SetHovered(hovered);
   render_surface_.Repaint();
 }

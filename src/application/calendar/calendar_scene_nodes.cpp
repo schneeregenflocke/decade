@@ -26,13 +26,15 @@ CalendarSceneNodes BuildCalendarSceneNodes(Scene& scene, Shader& simple_shader,
       std::string(CalendarSceneNodes::kPageName), simple_shader);
   scene.Root().AddChild(nodes.page.Node());
 
-  // Selection-highlight overlay: translucent boxes drawn on top of everything,
-  // over whatever the selection covers. Updated in place (no rebuild) when the
-  // selection changes.
+  // Translucent boxes drawn on top of everything, over whatever is selected or
+  // hovered. Updated in place (no rebuild) when that changes.
   nodes.selection_overlay = ShapeNode<BoxesShape>::Make(
       std::string(CalendarSceneNodes::kSelectionOverlayName),
       rectangles_shader);
   scene.Root().AddChild(nodes.selection_overlay.Node());
+  nodes.hover_overlay = ShapeNode<BoxesShape>::Make(
+      std::string(CalendarSceneNodes::kHoverOverlayName), rectangles_shader);
+  scene.Root().AddChild(nodes.hover_overlay.Node());
 
   nodes.print_area = ShapeNode<BoxesShape>::Make(
       std::string(CalendarSceneNodes::kPrintAreaName), rectangles_shader);
@@ -118,6 +120,7 @@ CalendarSceneNodes BuildCalendarSceneNodes(Scene& scene, Shader& simple_shader,
   nodes.title_selection.Node()->SetDrawLayer(calendar_layers::kTextSelection);
   nodes.title_caret.Node()->SetDrawLayer(calendar_layers::kCaret);
   nodes.selection_overlay.Node()->SetDrawLayer(calendar_layers::kOverlay);
+  nodes.hover_overlay.Node()->SetDrawLayer(calendar_layers::kOverlay);
 
   return nodes;
 }
