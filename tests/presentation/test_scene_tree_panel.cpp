@@ -29,6 +29,16 @@ SceneNodeSnapshot Node(const std::string& name,
   return node;
 }
 
+constexpr int kMoreThanFit = 200;
+
+SceneNodeSnapshot TreeOfEntries(int count) {
+  std::vector<SceneNodeSnapshot> entries;
+  for (int number = 1; number <= count; ++number) {
+    entries.push_back(Node("entry " + std::to_string(number)));
+  }
+  return Node("root", {Node("Date Bars", std::move(entries))});
+}
+
 // root -> Date Bars -> entry 1, entry 2, shown and listening to what the
 // panel reports.
 struct ShownTree {
@@ -61,6 +71,12 @@ struct ShownTree {
     const auto found =
         Tree().findItems(name, Qt::MatchExactly | Qt::MatchRecursive);
     return found.isEmpty() ? nullptr : found.first();
+  }
+
+  [[nodiscard]] bool RowIsVisible(const QString& name) const {
+    const QRect row = Tree().visualItemRect(ItemNamed(name));
+    return !row.isEmpty() && row.top() >= 0 &&
+           row.bottom() <= Tree().viewport()->height();
   }
 
   void Click(const QString& name, Qt::KeyboardModifiers modifiers = {}) {
@@ -118,4 +134,40 @@ TEST(SceneTreePanelTest, ASelectionMayPrecedeItsNode) {
   ASSERT_NE(shown.ItemNamed("entry 3"), nullptr);
   EXPECT_TRUE(shown.ItemNamed("entry 3")->isSelected());
   EXPECT_FALSE(shown.reported.has_value());
+}
+
+TEST(SceneTreePanelTest, ASelectionFromOutsideScrollsToItsRow) {
+  ShownTree shown;
+  shown.panel.ReceiveSceneSnapshot(TreeOfEntries(kMoreThanFit));
+
+  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 150"});
+  EXPECT_TRUE(shown.RowIsVisible("entry 150"));
+
+  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 1"});
+  EXPECT_TRUE(shown.RowIsVisible("entry 1"));
+}
+
+TEST(SceneTreePanelTest, ASelectionFromOutsideOpensACollapsedGroup) {
+  ShownTree shown;
+  shown.panel.ReceiveSceneSnapshot(TreeOfEntries(kMoreThanFit));
+  shown.ItemNamed("root  •")->setExpanded(false);
+
+  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 150"});
+
+  EXPECT_TRUE(shown.RowIsVisible("entry 150"));
+}
+
+// Behind another tab the tree has no size yet to scroll by.
+TEST(SceneTreePanelTest, ASelectionMadeWhileHiddenIsInViewOnceShown) {
+  ShownTree shown;
+  shown.panel.hide();
+  shown.panel.ReceiveSceneSnapshot(TreeOfEntries(kMoreThanFit));
+  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 150"});
+  constexpr int kWidth = 500;
+  constexpr int kLowHeight = 150;
+  shown.panel.resize(kWidth, kLowHeight);
+
+  shown.panel.show();
+
+  EXPECT_TRUE(shown.RowIsVisible("entry 150"));
 }

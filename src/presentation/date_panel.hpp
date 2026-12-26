@@ -89,8 +89,9 @@ class DateTablePanel : public TablePanelBase {
   // The two dates and the duration.
   void ShowPeriod(int row, const DatePeriod& period);
 
-  // The free days between an entry and the one that follows it.
-  void ShowDurationToNext(int row, const DatePeriod& gap);
+  // The free days up to the next entry; `rows` show `entries`, in their order.
+  void ShowDurationsToNext(const std::vector<int>& rows,
+                           const std::vector<DateEntry>& entries);
 
   void UpdateDeleteButton();
 

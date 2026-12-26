@@ -257,6 +257,20 @@ TEST(DateTablePanelPreviewTest, ADraggedEntryShowsWhereItStands) {
   EXPECT_FALSE(edited);
 }
 
+// The rows keep their order during a drag, the free days follow the dates.
+TEST(DateTablePanelPreviewTest, ADragPastAnotherEntryCountsItsFreeDays) {
+  ShownEntries shown;
+
+  shown.Panel().ReceiveDateEntryPreview(
+      {.entry = 0,
+       .period =
+           DatePeriod(Date::FromYmd(2002, 1, 12), Date::FromYmd(2002, 1, 15))});
+
+  EXPECT_EQ(shown.Cell(1, 5), "2");
+  EXPECT_EQ(shown.Cell(0, 5), "351");
+  EXPECT_EQ(shown.Cell(2, 5), "");
+}
+
 TEST(DateTablePanelSelectionTest, ThePanelIgnoresTheEchoOfItsOwnSelection) {
   ShownEntries shown;
   QObject::connect(

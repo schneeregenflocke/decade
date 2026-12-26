@@ -10,6 +10,8 @@ class DateEntry {
   [[nodiscard]] const DatePeriod& GetDateInterval() const;
   void SetDateInterval(const DatePeriod& value);
 
+  // The days between this entry and the next one that no entry occupies: empty
+  // where they touch or overlap, null for the last entry.
   [[nodiscard]] const DatePeriod& GetDateInterInterval() const;
   void SetDateInterInterval(const DatePeriod& value);
 

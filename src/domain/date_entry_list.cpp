@@ -103,14 +103,18 @@ void DateEntryList::AssignNumbers() {
 }
 
 void DateEntryList::AssignInterIntervals() {
+  // A long entry may outlast the ones that begin after it.
+  Date occupied_until;
   for (std::size_t index = 0; index < date_entries_.size(); ++index) {
     DateEntry& entry = date_entries_[index];
-    const bool has_next = index + 1 < date_entries_.size();
+    if (index + 1 == date_entries_.size()) {
+      entry.SetDateInterInterval(DatePeriod());
+      break;
+    }
+    occupied_until = std::max(occupied_until, entry.GetDateInterval().End());
+    const Date& next_begin = BeginOf(date_entries_[index + 1]);
     entry.SetDateInterInterval(
-        has_next
-            ? DatePeriod(entry.GetDateInterval().End(),
-                         date_entries_[index + 1].GetDateInterval().Begin())
-            : DatePeriod());
+        DatePeriod(std::min(occupied_until, next_begin), next_begin));
   }
 }
 

@@ -126,19 +126,27 @@ TEST(DateEntryListCharacterisation, AdjacentEntriesGetANullGap) {
   EXPECT_TRUE(list.Items()[0].GetDateInterInterval().IsNull());
 }
 
-// Overlapping entries produce a *reversed* gap, and Assign lets it stand:
-// AssignInterIntervals constructs the period unchecked, so end < begin. Only
-// the consumer sees it as null.
-TEST(DateEntryListCharacterisation, OverlappingEntriesLeaveAReversedGap) {
+TEST(DateEntryListTest, OverlappingEntriesLeaveNoFreeDay) {
   DateEntryList list;
   list.Assign(
       {MakeEntry(2030, 1, 1, 2030, 3, 1), MakeEntry(2030, 2, 1, 2030, 4, 1)});
 
   ASSERT_EQ(list.Items().size(), 2U);
-  const DatePeriod& gap = list.Items()[0].GetDateInterInterval();
-  EXPECT_EQ(gap.Begin(), Date::FromYmd(2030, 3, 1));
-  EXPECT_EQ(gap.End(), Date::FromYmd(2030, 2, 1));
-  EXPECT_TRUE(gap.IsNull());
+  EXPECT_EQ(list.Items()[0].GetDateInterInterval().LengthDays(), 0);
+}
+
+TEST(DateEntryListTest, ADayUnderALongerEntryIsNotFree) {
+  DateEntryList list;
+  list.Assign({MakeEntry(2030, 1, 1, 2030, 1, 20),
+               MakeEntry(2030, 1, 5, 2030, 1, 6),
+               MakeEntry(2030, 1, 10, 2030, 1, 12),
+               MakeEntry(2030, 1, 25, 2030, 1, 26)});
+
+  ASSERT_EQ(list.Items().size(), 4U);
+  EXPECT_EQ(list.Items()[0].GetDateInterInterval().LengthDays(), 0);
+  EXPECT_EQ(list.Items()[1].GetDateInterInterval().LengthDays(), 0);
+  EXPECT_EQ(list.Items()[2].GetDateInterInterval(),
+            DatePeriod(Date::FromYmd(2030, 1, 20), Date::FromYmd(2030, 1, 25)));
 }
 
 // Nothing follows the last entry, whatever gap it brought along: the entry

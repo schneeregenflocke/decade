@@ -25,11 +25,13 @@
 #include <optional>
 #include <ranges>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../domain/date.hpp"
 #include "../domain/date_category.hpp"
 #include "../domain/date_entry.hpp"
+#include "../domain/date_entry_list.hpp"
 #include "../domain/date_entry_preview.hpp"
 #include "../domain/date_format.hpp"
 #include "../domain/date_period.hpp"
@@ -112,12 +114,8 @@ void DateTablePanel::ReceiveDateEntries(
     SetCellText(row, ColumnIndex(Columns::number),
                 std::to_string(entry.GetNumber() + 1));
     ShowCategory(row, entry.GetCategory());
-    if ((index + 1) < date_entries.size()) {
-      ShowDurationToNext(row, entry.GetDateInterInterval());
-    } else {
-      SetCellText(row, ColumnIndex(Columns::duration_to_next), "");
-    }
   }
+  ShowDurationsToNext(valid_rows_list, date_entries);
   // The entries moved under the rows, so the calendar learns the new ones.
   SendSelectedEntries();
 }
@@ -128,18 +126,26 @@ void DateTablePanel::ReceiveDateEntryPreview(const DateEntryPreview& preview) {
     return;
   }
   const domain::detail::ScopedReentryFlag guard(filling_);
-  const int row = valid_rows[preview.entry];
-  ShowPeriod(row, preview.period);
-  if (preview.entry > 0) {
-    const int previous_row = valid_rows[preview.entry - 1];
-    ShowDurationToNext(previous_row, DatePeriod(PeriodInRow(previous_row).End(),
-                                                preview.period.Begin()));
+  ShowPeriod(valid_rows[preview.entry], preview.period);
+
+  // The dragged entry may have passed others, while its row stays in place.
+  std::vector<std::pair<DatePeriod, int>> rows_by_begin;
+  rows_by_begin.reserve(valid_rows.size());
+  for (const int row : valid_rows) {
+    rows_by_begin.emplace_back(PeriodInRow(row), row);
   }
-  if (preview.entry + 1 < valid_rows.size()) {
-    ShowDurationToNext(
-        row, DatePeriod(preview.period.End(),
-                        PeriodInRow(valid_rows[preview.entry + 1]).Begin()));
+  std::ranges::stable_sort(rows_by_begin, {}, [](const auto& period_and_row) {
+    return period_and_row.first.Begin();
+  });
+  std::vector<int> rows;
+  std::vector<DateEntry> entries;
+  for (const auto& [period, row] : rows_by_begin) {
+    rows.push_back(row);
+    entries.emplace_back().SetDateInterval(period);
   }
+  DateEntryList previewed;
+  previewed.Assign(entries);
+  ShowDurationsToNext(rows, previewed.Items());
 }
 
 void DateTablePanel::RemoveInvalidRows() {
@@ -224,9 +230,16 @@ void DateTablePanel::ShowPeriod(int row, const DatePeriod& period) {
               std::to_string(period.LengthDays()));
 }
 
-void DateTablePanel::ShowDurationToNext(int row, const DatePeriod& gap) {
-  SetCellText(row, ColumnIndex(Columns::duration_to_next),
-              std::to_string(gap.LengthDays()));
+void DateTablePanel::ShowDurationsToNext(
+    const std::vector<int>& rows, const std::vector<DateEntry>& entries) {
+  for (std::size_t index = 0; index < rows.size(); ++index) {
+    const bool is_last = index + 1 == rows.size();
+    SetCellText(rows[index], ColumnIndex(Columns::duration_to_next),
+                is_last
+                    ? ""
+                    : std::to_string(
+                          entries[index].GetDateInterInterval().LengthDays()));
+  }
 }
 
 void DateTablePanel::UpdateDeleteButton() {

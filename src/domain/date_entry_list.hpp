@@ -10,7 +10,7 @@
 
 // A value object: the entries of a project in canonical form. `Assign` discards
 // null periods, sorts by begin and derives everything derived anew — the
-// running number and the gap period to the next entry — and cuts categories
+// running number and the free days up to the next entry — and cuts categories
 // that no longer exist.
 //
 // Separate from the store, because two holders need the same preparation but
