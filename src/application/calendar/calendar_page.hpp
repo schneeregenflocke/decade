@@ -13,9 +13,9 @@
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_entry_bars.hpp"
 #include "../../domain/date_entry_preview.hpp"
-#include "../../domain/date_format.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/hovered_element.hpp"
+#include "../../domain/locale_format.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/state_topics.hpp"
@@ -41,7 +41,7 @@ class CalendarPage {
   CalendarPage(GraphicsEngine& graphics_engine,
                application::RenderSurface& render_surface,
                const FontLookup& font_lookup, const FontConfig& font_config,
-               const LocaleDateFormatter& date_formatter,
+               const LocaleFormatter& locale_formatter,
                domain::SceneSnapshotTopic& snapshot_topic,
                domain::CalendarMetricsTopic& metrics_topic);
 

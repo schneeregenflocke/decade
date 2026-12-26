@@ -16,8 +16,8 @@
 #include <utility>
 
 #include "../domain/calendar_config.hpp"
-#include "../domain/date_format.hpp"
 #include "../domain/font_config.hpp"
+#include "../domain/locale_format.hpp"
 #include "../domain/png_export_config.hpp"
 #include "../infrastructure/font_lookup.hpp"
 #include "../presentation/file_commands.hpp"
@@ -57,11 +57,11 @@ CalendarConfig CurrentYearCalendar() {
 
 }  // namespace
 
-AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
+AppComposition::AppComposition(LocaleFormatter& locale_formatter,
                                RuntimeOptions options)
-    : locale_date_formatter_(locale_date_formatter),
+    : locale_formatter_(locale_formatter),
       runtime_options_(std::move(options)),
-      document_(bus_, locale_date_formatter, ApplicationFont(font_lookup_),
+      document_(bus_, locale_formatter, ApplicationFont(font_lookup_),
                 CurrentYearCalendar()),
       interaction_controller_(bus_.hovered, bus_.selected_nodes,
                               bus_.edit_requested),
@@ -71,7 +71,7 @@ AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
       // A top-level window has no Qt parent to own it, so the composition
       // root does — the same hand that owns everything else here.
       window_(std::make_unique<MainWindow>(nullptr, DefaultMainWindowConfig(),
-                                           locale_date_formatter)) {
+                                           locale_formatter)) {
   file_commands_.emplace(*window_, document_,
                          [this](const PngExportConfig& config) {
                            return RenderPageAlone(config);
@@ -114,7 +114,7 @@ void AppComposition::OnGraphicsReady() {
   try {
     CalendarPage& calendar_page = calendar_page_.emplace(
         window_->Canvas().Engine(), window_->Canvas(), font_lookup_,
-        document_.FontConfiguration().Get(), locale_date_formatter_,
+        document_.FontConfiguration().Get(), locale_formatter_,
         bus_.scene_snapshot, bus_.calendar_metrics);
     wiring_.emplace(bus_, Components(calendar_page));
     startup_script_.RunAfterGraphics(*window_, calendar_page,

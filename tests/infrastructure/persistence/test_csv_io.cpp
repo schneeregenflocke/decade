@@ -8,15 +8,15 @@
 
 #include "domain/date.hpp"
 #include "domain/date_entry.hpp"
-#include "domain/date_format.hpp"
 #include "domain/date_period.hpp"
+#include "domain/locale_format.hpp"
 #include "infrastructure/persistence/csv_io.hpp"
 #include "scoped_file_size_limit.hpp"
 
 namespace {
 
 // Fixed locale so the tests are machine-independent (dd.MM.yyyy).
-LocaleDateFormatter MakeFormatter() { return LocaleDateFormatter("de_CH"); }
+LocaleFormatter MakeFormatter() { return LocaleFormatter("de_CH"); }
 
 std::string TempCsvPath(const std::string& name) {
   return testing::TempDir() + name;
@@ -148,7 +148,7 @@ TEST(CsvIoTest, IsoDatesReadInEveryLocale) {
   WriteFile(path, "1998-09-23,1998-11-24\n1998-02-30,1998-11-24\n");
 
   for (const char* locale : {"de_CH", "en_US", "en_GB", "sv_SE"}) {
-    LocaleDateFormatter formatter(locale);
+    LocaleFormatter formatter(locale);
     const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
 
     ASSERT_TRUE(read.has_value());

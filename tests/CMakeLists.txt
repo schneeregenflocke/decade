@@ -5,7 +5,7 @@ add_executable(decade_tests
 	common/test_third_party_licenses.cpp
 	domain/test_date.cpp
 	domain/test_date_period.cpp
-	domain/test_date_format.cpp
+	domain/test_locale_format.cpp
 	domain/test_random_date_entries.cpp
 	domain/test_reentry_guard.cpp
 	domain/test_date_category_store.cpp

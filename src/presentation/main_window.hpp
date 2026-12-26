@@ -16,7 +16,7 @@
 #include <string>
 
 #include "../application/app_config.hpp"
-#include "../domain/date_format.hpp"
+#include "../domain/locale_format.hpp"
 #include "../domain/png_export_config.hpp"
 #include "calendar_panel.hpp"
 #include "categories_panel.hpp"
@@ -56,7 +56,7 @@ class MainWindow : public QMainWindow {
 
  public:
   MainWindow(QWidget* parent, const application::MainWindowConfig& config,
-             LocaleDateFormatter& locale_date_formatter);
+             LocaleFormatter& locale_formatter);
 
   ~MainWindow() override = default;
   MainWindow(const MainWindow&) = delete;
@@ -134,7 +134,7 @@ class MainWindow : public QMainWindow {
 
   void ConnectFileCommand(QAction* action, FileCommand command);
 
-  LocaleDateFormatter& locale_date_formatter_;
+  LocaleFormatter& locale_formatter_;
   QString program_title_;
   std::function<bool()> may_close_;
 

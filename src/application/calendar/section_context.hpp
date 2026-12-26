@@ -11,8 +11,8 @@
 #include "../../domain/calendar_config.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry_bars.hpp"
-#include "../../domain/date_format.hpp"
 #include "../../domain/font_config.hpp"
+#include "../../domain/locale_format.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/text_edit_view.hpp"
 #include "../../domain/timeline_projection.hpp"
@@ -48,7 +48,7 @@ struct SectionContext {
   const std::shared_ptr<Font>& font;
   // The application-wide chosen font including its point size.
   const FontConfig& font_config;
-  const LocaleDateFormatter& date_formatter;
+  const LocaleFormatter& locale_formatter;
   Shader& rectangles_shader;
   Shader& font_shader;
 };

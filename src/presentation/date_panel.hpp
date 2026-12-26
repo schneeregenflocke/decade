@@ -20,8 +20,8 @@
 #include "../domain/date_category.hpp"
 #include "../domain/date_entry.hpp"
 #include "../domain/date_entry_preview.hpp"
-#include "../domain/date_format.hpp"
 #include "../domain/date_period.hpp"
+#include "../domain/locale_format.hpp"
 #include "table_panel_base.hpp"
 
 // The panel is the user-facing boundary for date intervals: the "To Date"
@@ -34,9 +34,9 @@ class DateTablePanel : public TablePanelBase {
   Q_OBJECT
 
  public:
-  // `date_format` belongs to the composition root, so the whole application
-  // shares one locale configuration.
-  DateTablePanel(QWidget* parent, LocaleDateFormatter& date_format);
+  // `locale_formatter` belongs to the composition root, so the whole
+  // application shares one locale configuration.
+  DateTablePanel(QWidget* parent, LocaleFormatter& locale_formatter);
 
   // The selection and the current cell stay with their entries, wherever those
   // now stand; an entry that is gone drops out.
@@ -170,7 +170,7 @@ class DateTablePanel : public TablePanelBase {
   QPointer<QComboBox> select_category_control_;
   QPointer<QCheckBox> sync_selection_control_;
 
-  LocaleDateFormatter& date_format_;
+  LocaleFormatter& locale_formatter_;
   DateCategories date_categories_;
 
   std::optional<int> next_current_row_;

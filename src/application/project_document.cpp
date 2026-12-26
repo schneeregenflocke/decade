@@ -18,9 +18,9 @@
 #include "../domain/date_category_store.hpp"
 #include "../domain/date_entry.hpp"
 #include "../domain/date_entry_store.hpp"
-#include "../domain/date_format.hpp"
 #include "../domain/font_config.hpp"
 #include "../domain/font_config_store.hpp"
+#include "../domain/locale_format.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/project_content.hpp"
@@ -54,10 +54,10 @@ std::string RejectedRowsNotice(const std::vector<int>& rows) {
 }  // namespace
 
 ProjectDocument::ProjectDocument(EventBus& bus,
-                                 LocaleDateFormatter& locale_date_formatter,
+                                 LocaleFormatter& locale_formatter,
                                  FontConfig default_font,
                                  const CalendarConfig& new_calendar)
-    : locale_date_formatter_(locale_date_formatter),
+    : locale_formatter_(locale_formatter),
       file_path_topic_(bus.project_file_path),
       state_burst_topic_(bus.state_burst),
       unsaved_changes_topic_(bus.unsaved_changes),
@@ -103,7 +103,7 @@ std::optional<std::string> ProjectDocument::SaveProject(std::string file_path) {
 std::expected<std::optional<std::string>, std::string>
 ProjectDocument::ImportCsv(const std::string& file_path) {
   const auto read =
-      persistence::ReadDateEntriesFromCsv(file_path, locale_date_formatter_);
+      persistence::ReadDateEntriesFromCsv(file_path, locale_formatter_);
   if (!read) {
     return std::unexpected(read.error());
   }
@@ -144,7 +144,7 @@ void ProjectDocument::ReceiveCsvImportOptions(const CsvImportOptions& options) {
 std::optional<std::string> ProjectDocument::ExportCsv(
     const std::string& file_path) const {
   return persistence::WriteDateEntriesToCsv(
-      file_path, date_entry_store_.Get().Items(), locale_date_formatter_);
+      file_path, date_entry_store_.Get().Items(), locale_formatter_);
 }
 
 bool ProjectDocument::HasUnsavedChanges() const {

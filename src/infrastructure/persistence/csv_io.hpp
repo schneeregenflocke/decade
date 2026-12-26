@@ -16,7 +16,7 @@
 #include <vector>
 
 #include "../../domain/date_entry.hpp"
-#include "../../domain/date_format.hpp"
+#include "../../domain/locale_format.hpp"
 
 namespace persistence {
 
@@ -29,14 +29,14 @@ struct CsvDateEntries {
 
 // The error: display-ready, why the file could not be read.
 [[nodiscard]] std::expected<CsvDateEntries, std::string> ReadDateEntriesFromCsv(
-    const std::string& file_path, LocaleDateFormatter& date_format);
+    const std::string& file_path, LocaleFormatter& locale_formatter);
 
 // The return: empty on success, otherwise the display-ready error message — as
 // with the project I/O. An export that failed unnoticed would look to the user
 // like a successful one.
 [[nodiscard]] std::optional<std::string> WriteDateEntriesToCsv(
     const std::string& file_path, const std::vector<DateEntry>& date_entries,
-    LocaleDateFormatter& date_format);
+    LocaleFormatter& locale_formatter);
 
 }  // namespace persistence
 

@@ -1,4 +1,4 @@
-#include "date_format.hpp"
+#include "locale_format.hpp"
 
 #include <unicode/datefmt.h>
 #include <unicode/dtfmtsym.h>
@@ -53,10 +53,9 @@ std::vector<std::string> AbbreviatedMonthNames(const icu::Locale& locale,
 
 }  // namespace
 
-LocaleDateFormatter::LocaleDateFormatter()
-    : LocaleDateFormatter(std::string()) {}
+LocaleFormatter::LocaleFormatter() : LocaleFormatter(std::string()) {}
 
-LocaleDateFormatter::LocaleDateFormatter(const std::string& locale_name) {
+LocaleFormatter::LocaleFormatter(const std::string& locale_name) {
   const icu::Locale locale = locale_name.empty()
                                  ? icu::Locale::getDefault()
                                  : icu::Locale(locale_name.c_str());
@@ -80,7 +79,7 @@ LocaleDateFormatter::LocaleDateFormatter(const std::string& locale_name) {
   // arithmetic) and proleptic Gregorian for the whole supported year range.
   calendar_ = ProlepticCalendar(status);
   if (U_FAILURE(status) != 0) {
-    throw std::runtime_error("ICU date formatter construction failed");
+    throw std::runtime_error("ICU locale formatter construction failed");
   }
 
   // A lenient calendar rolls a day that does not exist over: 31.02. turns into
@@ -100,11 +99,11 @@ LocaleDateFormatter::LocaleDateFormatter(const std::string& locale_name) {
   years_formatter_.reset(icu::DateIntervalFormat::createInstance(
       icu::UnicodeString("y"), gregorian_locale, status));
   if (U_FAILURE(status) != 0) {
-    throw std::runtime_error("ICU date formatter setup failed");
+    throw std::runtime_error("ICU locale formatter setup failed");
   }
 }
 
-std::string LocaleDateFormatter::Format(const Date& date) {
+std::string LocaleFormatter::Format(const Date& date) {
   if (!date.IsValid()) {
     return "invalid date";
   }
@@ -123,7 +122,7 @@ std::string LocaleDateFormatter::Format(const Date& date) {
   return result;
 }
 
-Date LocaleDateFormatter::Parse(const std::string& text) {
+Date LocaleFormatter::Parse(const std::string& text) {
   icu::UnicodeString source =
       icu::UnicodeString::fromUTF8(icu::StringPiece(text));
   source.trim();
@@ -143,11 +142,11 @@ Date LocaleDateFormatter::Parse(const std::string& text) {
   return Date::FromYmd(year, month, day);
 }
 
-const std::vector<std::string>& LocaleDateFormatter::MonthNames() const {
+const std::vector<std::string>& LocaleFormatter::MonthNames() const {
   return month_names_;
 }
 
-std::string LocaleDateFormatter::FormatYears(const DatePeriod& period) const {
+std::string LocaleFormatter::FormatYears(const DatePeriod& period) const {
   UErrorCode status = U_ZERO_ERROR;
   const auto calendar_at = [&status](const Date& date) {
     auto calendar = ProlepticCalendar(status);
@@ -168,7 +167,7 @@ std::string LocaleDateFormatter::FormatYears(const DatePeriod& period) const {
   return result;
 }
 
-icu::UnicodeString LocaleDateFormatter::WidenYearPattern(
+icu::UnicodeString LocaleFormatter::WidenYearPattern(
     const icu::UnicodeString& pattern) {
   const int32_t start = pattern.indexOf(u'y');
   if (start < 0) {

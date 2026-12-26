@@ -1,5 +1,5 @@
-#ifndef DATE_FORMAT_HPP
-#define DATE_FORMAT_HPP
+#ifndef LOCALE_FORMAT_HPP
+#define LOCALE_FORMAT_HPP
 
 // Locale-aware date text conversion for the GUI, the page and CSV I/O, built on
 // ICU's DateFormat. Replaces the previous hand-rolled locale detection that
@@ -27,14 +27,14 @@
 #include "date.hpp"
 #include "date_period.hpp"
 
-class LocaleDateFormatter {
+class LocaleFormatter {
  public:
   // Uses the process default locale (as the previous "%x" approach did).
-  LocaleDateFormatter();
+  LocaleFormatter();
 
   // Explicit locale, e.g. "de_CH" — primarily for deterministic tests. An
   // empty name selects the process default locale.
-  explicit LocaleDateFormatter(const std::string& locale_name);
+  explicit LocaleFormatter(const std::string& locale_name);
 
   [[nodiscard]] std::string Format(const Date& date);
 
@@ -62,4 +62,4 @@ class LocaleDateFormatter {
   std::vector<std::string> month_names_;
 };
 
-#endif  // DATE_FORMAT_HPP
+#endif  // LOCALE_FORMAT_HPP

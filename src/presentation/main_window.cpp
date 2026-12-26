@@ -20,7 +20,7 @@
 #include <utility>
 
 #include "../application/app_config.hpp"
-#include "../domain/date_format.hpp"
+#include "../domain/locale_format.hpp"
 #include "../domain/png_export_config.hpp"
 #include "../domain/random_date_entries.hpp"
 #include "calendar_panel.hpp"
@@ -45,9 +45,9 @@
 
 MainWindow::MainWindow(QWidget* parent,
                        const application::MainWindowConfig& config,
-                       LocaleDateFormatter& locale_date_formatter)
+                       LocaleFormatter& locale_formatter)
     : QMainWindow(parent, config.flags),
-      locale_date_formatter_(locale_date_formatter),
+      locale_formatter_(locale_formatter),
       program_title_(QString::fromStdString(config.title)) {
   ShowProjectName("New project");
   setObjectName(QString::fromStdString(config.object_name));
@@ -191,8 +191,7 @@ void MainWindow::CreateLayout(bool maximize_on_start) {
 }
 
 void MainWindow::CreatePanels(QTabWidget* tabs) {
-  auto* data_table_panel =
-      MakeOwned<DateTablePanel>(tabs, locale_date_formatter_);
+  auto* data_table_panel = MakeOwned<DateTablePanel>(tabs, locale_formatter_);
   data_table_panel_ = data_table_panel;
   auto* date_categories_table_panel = MakeOwned<DateCategoriesTablePanel>(tabs);
   date_categories_table_panel_ = date_categories_table_panel;

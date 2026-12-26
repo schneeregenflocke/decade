@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-#include "../domain/date_format.hpp"
+#include "../domain/locale_format.hpp"
 #include "../domain/png_export_config.hpp"
 #include "../infrastructure/font_lookup.hpp"
 #include "../presentation/file_commands.hpp"
@@ -33,8 +33,7 @@ namespace application {
 // are no Qt connections that would release themselves.
 class AppComposition {
  public:
-  AppComposition(LocaleDateFormatter& locale_date_formatter,
-                 RuntimeOptions options);
+  AppComposition(LocaleFormatter& locale_formatter, RuntimeOptions options);
 
   ~AppComposition();
   AppComposition(const AppComposition&) = delete;
@@ -89,7 +88,7 @@ class AppComposition {
   // and something can still fire while clearing away.
   EventBus bus_;
 
-  LocaleDateFormatter& locale_date_formatter_;
+  LocaleFormatter& locale_formatter_;
   RuntimeOptions runtime_options_;
   FontLookup font_lookup_;
   ProjectDocument document_;

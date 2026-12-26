@@ -11,7 +11,7 @@
 
 #include "application/app_config.hpp"
 #include "domain/date_category.hpp"
-#include "domain/date_format.hpp"
+#include "domain/locale_format.hpp"
 #include "presentation/date_panel.hpp"
 #include "presentation/main_window.hpp"
 #include "presentation/random_panel.hpp"
@@ -24,13 +24,13 @@ class MainWindowTest : public testing::Test {
   MainWindow& window() { return window_; }
 
  private:
-  LocaleDateFormatter date_formatter_{"de_CH"};
+  LocaleFormatter locale_formatter_{"de_CH"};
   MainWindow window_{nullptr,
                      application::MainWindowConfig{.title = "Decade",
                                                    .position = {},
                                                    .size = {800, 600},
                                                    .maximize_on_start = false},
-                     date_formatter_};
+                     locale_formatter_};
 };
 
 void ClickButton(const QWidget& panel, const QString& label) {

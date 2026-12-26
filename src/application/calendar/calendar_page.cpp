@@ -19,9 +19,9 @@
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_entry_preview.hpp"
-#include "../../domain/date_format.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/hovered_element.hpp"
+#include "../../domain/locale_format.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/state_topics.hpp"
@@ -52,7 +52,7 @@ CalendarPage::CalendarPage(GraphicsEngine& graphics_engine,
                            application::RenderSurface& render_surface,
                            const FontLookup& font_lookup,
                            const FontConfig& font_config,
-                           const LocaleDateFormatter& date_formatter,
+                           const LocaleFormatter& locale_formatter,
                            domain::SceneSnapshotTopic& snapshot_topic,
                            domain::CalendarMetricsTopic& metrics_topic)
     : render_surface_(render_surface),
@@ -65,7 +65,7 @@ CalendarPage::CalendarPage(GraphicsEngine& graphics_engine,
       scene_composer_(graphics_engine, scene_, font_, font_config_, page_size_,
                       page_margin_, title_config_, calendar_config_,
                       shape_config_, date_categories_, date_entry_bars_,
-                      date_formatter) {}
+                      locale_formatter) {}
 
 void CalendarPage::ReceiveDateCategories(
     const std::vector<DateCategory>& date_categories_in) {

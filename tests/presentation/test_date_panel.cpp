@@ -23,8 +23,8 @@
 #include "domain/date_category_store.hpp"
 #include "domain/date_entry.hpp"
 #include "domain/date_entry_store.hpp"
-#include "domain/date_format.hpp"
 #include "domain/date_period.hpp"
+#include "domain/locale_format.hpp"
 #include "domain/state_topics.hpp"
 #include "presentation/date_panel.hpp"
 
@@ -97,8 +97,8 @@ class ShownEntries {
  private:
   QTableWidget& Table() { return *panel_.findChild<QTableWidget*>(); }
 
-  LocaleDateFormatter date_format_{"de_CH"};
-  DateTablePanel panel_{nullptr, date_format_};
+  LocaleFormatter locale_formatter_{"de_CH"};
+  DateTablePanel panel_{nullptr, locale_formatter_};
 };
 
 DateEntry EntryInCategory(int year, int category) {
@@ -196,7 +196,7 @@ class EntriesInCategories {
     std::vector<int> years;
     for (int row = 0; row < Table().rowCount(); ++row) {
       years.push_back(
-          date_format_
+          locale_formatter_
               .Parse(Table().item(row, kFromColumn)->text().toStdString())
               .Year());
     }
@@ -225,8 +225,8 @@ class EntriesInCategories {
   domain::DateCategoriesTopic categories_topic_;
   DateEntryStore entry_store_{entries_topic_};
   DateCategoryStore category_store_{categories_topic_};
-  LocaleDateFormatter date_format_{"de_CH"};
-  DateTablePanel panel_{nullptr, date_format_};
+  LocaleFormatter locale_formatter_{"de_CH"};
+  DateTablePanel panel_{nullptr, locale_formatter_};
 };
 
 }  // namespace

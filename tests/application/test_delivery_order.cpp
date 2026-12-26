@@ -21,8 +21,8 @@
 #include "domain/date_category.hpp"
 #include "domain/date_entry.hpp"
 #include "domain/date_entry_bars.hpp"
-#include "domain/date_format.hpp"
 #include "domain/date_period.hpp"
+#include "domain/locale_format.hpp"
 #include "domain/shape_configuration.hpp"
 #include "domain/state_topics.hpp"
 #include "presentation/categories_panel.hpp"
@@ -48,7 +48,7 @@ class ConnectedInOrder {
  public:
   explicit ConnectedInOrder(const ConnectionOrder& order) {
     const std::array<std::function<void()>, kConsumerCount> connect{
-        [this] { document_.emplace(bus_, date_format_); },
+        [this] { document_.emplace(bus_, locale_formatter_); },
         [this] {
           QObject::connect(&bus_.date_categories,
                            &domain::DateCategoriesTopic::Published, &table_,
@@ -153,9 +153,9 @@ class ConnectedInOrder {
 
  private:
   EventBus bus_;
-  LocaleDateFormatter date_format_{"de_CH"};
+  LocaleFormatter locale_formatter_{"de_CH"};
   std::optional<application::ProjectDocument> document_;
-  DateTablePanel table_{nullptr, date_format_};
+  DateTablePanel table_{nullptr, locale_formatter_};
   DateCategoriesTablePanel categories_{nullptr};
   ShapeSetupPanel shapes_{nullptr};
   DateEntryBars bars_;

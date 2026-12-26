@@ -3,7 +3,7 @@
 
 #include <string>
 
-#include "../domain/date_format.hpp"
+#include "../domain/locale_format.hpp"
 
 namespace application {
 
@@ -19,9 +19,9 @@ class LocaleServices {
   LocaleServices& operator=(LocaleServices&&) = delete;
   ~LocaleServices() = default;
 
-  [[nodiscard]] LocaleDateFormatter& date_formatter();
+  [[nodiscard]] LocaleFormatter& locale_formatter();
 
-  [[nodiscard]] const LocaleDateFormatter& date_formatter() const;
+  [[nodiscard]] const LocaleFormatter& locale_formatter() const;
 
   [[nodiscard]] const std::string& locale_name() const;
 
@@ -29,7 +29,7 @@ class LocaleServices {
   void Initialize();
 
   std::string locale_name_;
-  LocaleDateFormatter date_formatter_;
+  LocaleFormatter locale_formatter_;
 };
 
 }  // namespace application

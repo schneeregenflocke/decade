@@ -11,9 +11,9 @@
 #include "../domain/csv_import_options.hpp"
 #include "../domain/date_category_store.hpp"
 #include "../domain/date_entry_store.hpp"
-#include "../domain/date_format.hpp"
 #include "../domain/font_config.hpp"
 #include "../domain/font_config_store.hpp"
+#include "../domain/locale_format.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/project_content.hpp"
@@ -33,7 +33,7 @@ class ProjectDocument {
  public:
   // `default_font` is the font of a new project, and of a file that names none.
   // `new_calendar` is the calendar of a new project alone.
-  ProjectDocument(EventBus& bus, LocaleDateFormatter& locale_date_formatter,
+  ProjectDocument(EventBus& bus, LocaleFormatter& locale_formatter,
                   FontConfig default_font = {},
                   const CalendarConfig& new_calendar = {});
 
@@ -106,7 +106,7 @@ class ProjectDocument {
   // the bus like any other state.
   void SetFilePath(std::string file_path);
 
-  LocaleDateFormatter& locale_date_formatter_;
+  LocaleFormatter& locale_formatter_;
   domain::FilePathTopic& file_path_topic_;
   domain::StateBurstTopic& state_burst_topic_;
   domain::UnsavedChangesTopic& unsaved_changes_topic_;

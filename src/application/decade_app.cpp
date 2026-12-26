@@ -77,7 +77,7 @@ int RunDecadeApp(int& argument_count, char** arguments) {
     PrintRuntimeInfo(std::cout);
   }
 
-  const AppComposition composition(locale_services->date_formatter(),
+  const AppComposition composition(locale_services->locale_formatter(),
                                    runtime_options);
   const int exit_code = QApplication::exec();
   // An interactive start goes on after a failed startup file, so the code

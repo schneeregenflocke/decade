@@ -12,9 +12,9 @@
 #include "domain/date.hpp"
 #include "domain/date_entry.hpp"
 #include "domain/date_entry_list.hpp"
-#include "domain/date_format.hpp"
 #include "domain/date_period.hpp"
 #include "domain/font_config.hpp"
+#include "domain/locale_format.hpp"
 #include "domain/page_setup_config.hpp"
 #include "domain/random_date_entries.hpp"
 #include "domain/title_config.hpp"
@@ -109,7 +109,7 @@ void SetPageSize(application::ProjectDocument& document) {
 // learns it over the topic alone.
 TEST(ProjectDocumentTest, SavePublishesFilePath) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
   const PathRecorder recorder(bus);
 
@@ -122,7 +122,7 @@ TEST(ProjectDocumentTest, SavePublishesFilePath) {
 
 TEST(ProjectDocumentTest, LoadPublishesFilePath) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
   SetPageSize(document);
 
@@ -138,7 +138,7 @@ TEST(ProjectDocumentTest, LoadPublishesFilePath) {
 // A failed load must misplace neither the path nor the display.
 TEST(ProjectDocumentTest, FailedLoadKeepsFilePath) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   const std::string path = TempFilePath("decade_document_kept.json");
@@ -155,7 +155,7 @@ TEST(ProjectDocumentTest, FailedLoadKeepsFilePath) {
 // Otherwise the font of the project open before would stay.
 TEST(ProjectDocumentTest, AProjectWithoutAFontTakesTheDefault) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   FontConfig desktop_font;
   desktop_font.SetFamily("Lato");
   application::ProjectDocument document(bus, formatter, desktop_font);
@@ -173,7 +173,7 @@ TEST(ProjectDocumentTest, AProjectWithoutAFontTakesTheDefault) {
 
 TEST(ProjectDocumentTest, FreshDocumentHasNoFilePath) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   const application::ProjectDocument document(bus, formatter);
 
   EXPECT_FALSE(document.HasFilePath());
@@ -184,7 +184,7 @@ TEST(ProjectDocumentTest, FreshDocumentHasNoFilePath) {
 // arrive inside one bracket (#36).
 TEST(ProjectDocumentTest, LoadBracketsEveryStorePublishInOneBurst) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
   SetPageSize(document);
 
@@ -209,7 +209,7 @@ TEST(ProjectDocumentTest, CsvImportBracketsItsPublishes) {
   }
 
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   const BurstRecorder recorder(bus);
@@ -222,7 +222,7 @@ TEST(ProjectDocumentTest, CsvImportBracketsItsPublishes) {
 // rebuild for the rest of the session.
 TEST(ProjectDocumentTest, AFailedLoadStillClosesTheBurst) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   std::vector<bool> brackets;
@@ -252,7 +252,7 @@ std::string WriteOneEntryCsv(const std::string& name) {
 // The file gets read in full before a store hears of it.
 TEST(ProjectDocumentTest, AFailedLoadLeavesTheDocumentAlone) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
   ASSERT_TRUE(
       document.ImportCsv(WriteOneEntryCsv("decade_untouched.csv")).has_value());
@@ -269,7 +269,7 @@ TEST(ProjectDocumentTest, AFailedLoadLeavesTheDocumentAlone) {
 
 TEST(ProjectDocumentTest, AProjectWithoutCategoriesLoadsWithTheDefaultOne) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
   const std::string path = TempFilePath("decade_document_sparse.json");
   std::ofstream(path) << R"({"format_version": 1, "page_setup":
@@ -284,7 +284,7 @@ TEST(ProjectDocumentTest, AProjectWithoutCategoriesLoadsWithTheDefaultOne) {
 TEST(ProjectDocumentTest, CsvImportTitlesTheCalendarAfterTheFile) {
   const std::string csv_path = WriteOneEntryCsv("decade_trips_2024.csv");
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   ASSERT_TRUE(document.ImportCsv(csv_path).has_value());
@@ -296,7 +296,7 @@ TEST(ProjectDocumentTest, CsvImportTitlesTheCalendarAfterTheFile) {
 TEST(ProjectDocumentTest, CsvImportKeepsTheTitleWhenTheOptionIsOff) {
   const std::string csv_path = WriteOneEntryCsv("decade_trips_2025.csv");
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
   const std::string title_before =
       document.TitleConfiguration().Get().TitleText();
@@ -313,7 +313,7 @@ TEST(ProjectDocumentTest, CsvImportKeepsTheTitleWhenTheOptionIsOff) {
 // rename the calendar after it.
 TEST(ProjectDocumentTest, FailedCsvImportLeavesTheDocumentAlone) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
   ASSERT_TRUE(
       document.ImportCsv(WriteOneEntryCsv("decade_kept.csv")).has_value());
@@ -333,7 +333,7 @@ TEST(ProjectDocumentTest, FailedCsvImportLeavesTheDocumentAlone) {
 
 TEST(ProjectDocumentTest, CsvImportNamesTheRowsItLeftOut) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
 
   const auto clean = document.ImportCsv(WriteOneEntryCsv("decade_clean.csv"));
@@ -387,7 +387,7 @@ class UnsavedChangesTest : public testing::Test {
   std::vector<bool> published_;
   QObject recorder_;
   EventBus bus_;
-  LocaleDateFormatter formatter_{"de_CH"};
+  LocaleFormatter formatter_{"de_CH"};
   application::ProjectDocument document_{bus_, formatter_};
 };
 
@@ -395,7 +395,7 @@ class UnsavedChangesTest : public testing::Test {
 
 TEST(ProjectDocumentTest, AFreshDocumentHasNothingToLose) {
   EventBus bus;
-  LocaleDateFormatter formatter("de_CH");
+  LocaleFormatter formatter("de_CH");
   const application::ProjectDocument document(bus, formatter);
 
   EXPECT_FALSE(document.HasUnsavedChanges());
@@ -510,8 +510,8 @@ TEST_F(UnsavedChangesTest, LoadingTellsOfItsEndAlone) {
 
 TEST(ProjectDocumentTest, RandomEntriesJoinThePresentOnesOrReplaceThem) {
   EventBus bus;
-  LocaleDateFormatter date_formatter("de_CH");
-  application::ProjectDocument document(bus, date_formatter);
+  LocaleFormatter locale_formatter("de_CH");
+  application::ProjectDocument document(bus, locale_formatter);
   DateEntry present;
   present.SetDateInterval(
       DatePeriod(Date::FromYmd(2001, 1, 1), Date::FromYmd(2001, 1, 5)));

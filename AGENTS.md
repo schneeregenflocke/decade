@@ -37,7 +37,7 @@ Concretely, after [Google C++ Style](https://google.github.io/styleguide/cppguid
 
 - Types: `PascalCase` (`DateCategory`).
 - Functions and methods: `PascalCase` (`GetCategoryMax()`); trivial accessors and mutators may carry `snake_case` like their member (`set_count()`).
-- Class data members: `snake_case` **with a trailing underscore** (`date_format_`). Struct members without one. The clang-tidy gate enforces this member rule ([readability-identifier-naming](https://clang.llvm.org/extra/clang-tidy/checks/readability/identifier-naming.html) in `.clang-tidy`); a member without an underscore breaks the build.
+- Class data members: `snake_case` **with a trailing underscore** (`locale_formatter_`). Struct members without one. The clang-tidy gate enforces this member rule ([readability-identifier-naming](https://clang.llvm.org/extra/clang-tidy/checks/readability/identifier-naming.html) in `.clang-tidy`); a member without an underscore breaks the build.
 - Locals: `snake_case`. Constants and enumerators: `kPascalCase` (`kColorScale`).
 - The store suffix is uniformly `…Store` (not `…Storage`) — for types **and** for member and parameter names (`…_store`, not `…_storage`).
 
@@ -77,7 +77,7 @@ What the list does not show:
 - **Ports:** stores publish on injected state topics (`domain/state_topics.hpp`); the rendering adapter asks for a repaint through `RenderSurface`, which the canvas implements. Persistence has no port — `ProjectDocument` calls `project_io` and `csv_io` directly, Evans' layering, until a second caller or a test needs one.
 - **The GL canvas** (`GLCanvas`, `MouseInteraction`) is the one part of presentation that depends on GL. As the `QOpenGLWidget` it owns the context and what lives in it — renderer, camera, the PNG render — because a GL object has to die while the canvas can still make its context current. The rest of presentation sees the scene as a GL-free snapshot. The rendered image leaves the context: `PngWriteJob` compresses it on a thread of its own.
 - **Lifetimes:** the configurator owns every one; the binder wires with free functions, so components do not know each other. Whatever needs the GL context (rendering adapter, wiring) sits in an `optional` and goes when the window closes.
-- **One place each:** the command line gets read in `runtime_options` alone, and the application reads no environment variable; the `LocaleDateFormatter` exists once; the open project is one object, `ProjectDocument`: loading, saving and CSV exchange go through it, and it tells unsaved changes by comparing its `ProjectContent` with the last loaded or saved one, so no publish needs an exception.
+- **One place each:** the command line gets read in `runtime_options` alone, and the application reads no environment variable; the `LocaleFormatter` exists once; the open project is one object, `ProjectDocument`: loading, saving and CSV exchange go through it, and it tells unsaved changes by comparing its `ProjectContent` with the last loaded or saved one, so no publish needs an exception.
 - **Serialisation** works over public APIs alone and owns the on-disk format.
 - **No include cycle** among the components (Lakos' levelization); keep it that way.
 
@@ -89,7 +89,7 @@ What the list does not show:
 
 ### Date and interval semantics
 
-- `Date` (proleptic Gregorian, with an explicit invalid state) and `DatePeriod` are the interface. ICU stays confined to two places: the arithmetic backend and the `LocaleDateFormatter`. Nobody else calls an ICU date API. Every text naming a date, a month or a year comes out of the `LocaleDateFormatter`, the labels on the page included — no `strftime`, no `std::to_string` over a year.
+- `Date` (proleptic Gregorian, with an explicit invalid state) and `DatePeriod` are the interface. ICU stays confined to two places: the arithmetic backend and the `LocaleFormatter`. Nobody else calls an ICU date API. Every text naming a date, a month or a year comes out of the `LocaleFormatter`, the labels on the page included — no `strftime`, no `std::to_string` over a year.
 - Persisted as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) string ([#48](https://github.com/schneeregenflocke/decade/issues/48)).
 - `DatePeriod` is **half-open `[begin, end)`** throughout ([EWD831](https://www.cs.utexas.edu/users/EWD/transcriptions/EWD08xx/EWD831.html)); a period with `end <= begin` is null, and the stores discard it. Users think in inclusive dates, so the conversion happens at the user-facing borders alone — the date table panel, the random panel and CSV I/O — through `PeriodFromInclusiveDates()` and `Last()`. No ±1-day arithmetic anywhere else.
 

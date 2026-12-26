@@ -36,9 +36,9 @@
 #include "../domain/date_entry.hpp"
 #include "../domain/date_entry_list.hpp"
 #include "../domain/date_entry_preview.hpp"
-#include "../domain/date_format.hpp"
 #include "../domain/date_period.hpp"
 #include "../domain/detail/reentry_guard.hpp"
+#include "../domain/locale_format.hpp"
 #include "make_owned.hpp"
 #include "table_panel_base.hpp"
 
@@ -81,9 +81,9 @@ std::vector<std::optional<std::size_t>> FindAgain(
 }  // namespace
 
 DateTablePanel::DateTablePanel(QWidget* parent,
-                               LocaleDateFormatter& date_format)
+                               LocaleFormatter& locale_formatter)
     : TablePanelBase(parent, QAbstractItemView::ExtendedSelection),
-      date_format_(date_format) {
+      locale_formatter_(locale_formatter) {
   InitColumns({
       {.label = "From Date", .editable = true},
       {.label = "To Date", .editable = true},
@@ -344,9 +344,9 @@ void DateTablePanel::SendDateEntries() {
 
 void DateTablePanel::ShowPeriod(int row, const DatePeriod& period) {
   SetCellText(row, ColumnIndex(Columns::first_date),
-              date_format_.Format(period.Begin()));
+              locale_formatter_.Format(period.Begin()));
   SetCellText(row, ColumnIndex(Columns::second_date),
-              date_format_.Format(period.Last()));
+              locale_formatter_.Format(period.Last()));
   SetCellText(row, ColumnIndex(Columns::duration),
               std::to_string(period.LengthDays()));
 }
@@ -464,10 +464,10 @@ void DateTablePanel::MarkDatesAtFault(int row) {
   const auto unreadable = [](const std::optional<Date>& date) {
     return date.has_value() && !date->IsValid();
   };
-  const QString not_a_date =
-      "This is not a date. Write it like " +
-      QString::fromStdString(date_format_.Format(Date::FromYmd(2024, 12, 31))) +
-      ".";
+  const QString not_a_date = "This is not a date. Write it like " +
+                             QString::fromStdString(locale_formatter_.Format(
+                                 Date::FromYmd(2024, 12, 31))) +
+                             ".";
 
   QString from_fault;
   if (unreadable(from)) {
@@ -505,7 +505,7 @@ std::optional<Date> DateTablePanel::DateInCell(CellIndex cell) {
   if (QString::fromStdString(text).trimmed().isEmpty()) {
     return std::nullopt;
   }
-  return date_format_.Parse(text);
+  return locale_formatter_.Parse(text);
 }
 
 void DateTablePanel::ShowCategory(int row, int number) {
@@ -541,11 +541,11 @@ void DateTablePanel::OnItemChanged(const QTableWidgetItem* item) {
   // A parseable date gets written back in the canonical spelling; anything
   // else stays as typed, so the user sees what they wrote.
   const std::string edited_string = item->text().toStdString();
-  const Date edited_date = date_format_.Parse(edited_string);
+  const Date edited_date = locale_formatter_.Parse(edited_string);
   {
     const domain::detail::ScopedReentryFlag guard(filling_);
     if (edited_date.IsValid()) {
-      SetCellText(item->row(), column, date_format_.Format(edited_date));
+      SetCellText(item->row(), column, locale_formatter_.Format(edited_date));
     }
     MarkDatesAtFault(item->row());
   }

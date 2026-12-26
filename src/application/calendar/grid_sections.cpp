@@ -10,8 +10,8 @@
 #include "../../domain/calendar_metrics.hpp"
 #include "../../domain/calendar_sizing.hpp"
 #include "../../domain/date.hpp"
-#include "../../domain/date_format.hpp"
 #include "../../domain/date_period.hpp"
+#include "../../domain/locale_format.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/timeline_projection.hpp"
 #include "calendar_scene_nodes.hpp"
@@ -30,12 +30,12 @@ constexpr int kDaysPerWeek = 7;
 std::vector<std::string> ColumnLabels(const SectionContext& ctx) {
   switch (ctx.projection.Columns()) {
     case ColumnUnit::kMonth:
-      return ctx.date_formatter.MonthNames();
+      return ctx.locale_formatter.MonthNames();
     case ColumnUnit::kYear: {
       std::vector<std::string> years;
       for (const DatePeriod& year :
            SplitAtYearBoundaries(ctx.projection.RowPeriod(0))) {
-        years.push_back(ctx.date_formatter.FormatYears(year));
+        years.push_back(ctx.locale_formatter.FormatYears(year));
       }
       return years;
     }
@@ -95,7 +95,7 @@ CalendarMetrics::TextSizes BuildCalendarLabels(const SectionContext& ctx) {
   std::vector<RectF> y_label_frames(row_count);
   for (std::size_t row = 0; row < row_count; ++row) {
     row_labels.at(row) =
-        ctx.date_formatter.FormatYears(ctx.projection.RowPeriod(row));
+        ctx.locale_formatter.FormatYears(ctx.projection.RowPeriod(row));
     RectF& frame = y_label_frames.at(row);
     frame = ctx.layout.GetRowArea(row);
     frame.SetLeft(ctx.layout.YLabelsArea().Left());

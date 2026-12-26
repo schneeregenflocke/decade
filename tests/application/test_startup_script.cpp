@@ -8,7 +8,7 @@
 #include "application/project_document.hpp"
 #include "application/runtime_options.hpp"
 #include "application/startup_script.hpp"
-#include "domain/date_format.hpp"
+#include "domain/locale_format.hpp"
 #include "domain/page_setup_config.hpp"
 #include "domain/title_config.hpp"
 
@@ -24,7 +24,7 @@ class StartupScriptTest : public testing::Test {
   std::string SaveProjectTitled(const std::string& title,
                                 const std::string& file_name) {
     EventBus bus;
-    ProjectDocument document(bus, date_formatter_);
+    ProjectDocument document(bus, locale_formatter_);
     TitleConfig config;
     config.SetTitleText(title);
     document.TitleConfiguration().ReceiveTitleConfig(config);
@@ -54,9 +54,9 @@ class StartupScriptTest : public testing::Test {
   ProjectDocument& document() { return document_; }
 
  private:
-  LocaleDateFormatter date_formatter_{"de_CH"};
+  LocaleFormatter locale_formatter_{"de_CH"};
   EventBus bus_;
-  ProjectDocument document_{bus_, date_formatter_};
+  ProjectDocument document_{bus_, locale_formatter_};
   RuntimeOptions options_;
 };
 

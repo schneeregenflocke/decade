@@ -6,21 +6,21 @@
 #include <string>
 #include <utility>
 
-#include "../domain/date_format.hpp"
+#include "../domain/locale_format.hpp"
 
 namespace application {
 
 LocaleServices::LocaleServices(std::string locale_name)
-    : locale_name_(std::move(locale_name)), date_formatter_(locale_name_) {
+    : locale_name_(std::move(locale_name)), locale_formatter_(locale_name_) {
   Initialize();
 }
 
-LocaleDateFormatter& LocaleServices::date_formatter() {
-  return date_formatter_;
+LocaleFormatter& LocaleServices::locale_formatter() {
+  return locale_formatter_;
 }
 
-const LocaleDateFormatter& LocaleServices::date_formatter() const {
-  return date_formatter_;
+const LocaleFormatter& LocaleServices::locale_formatter() const {
+  return locale_formatter_;
 }
 
 const std::string& LocaleServices::locale_name() const { return locale_name_; }
