@@ -109,11 +109,15 @@ void LocaleFormatter::UseLocale(const std::string& locale_name) {
   month_names_ = AbbreviatedMonthNames(gregorian_locale, status);
   years_formatter_.reset(icu::DateIntervalFormat::createInstance(
       icu::UnicodeString("y"), gregorian_locale, status));
+  month_name_formatter_.reset(icu::DateFormat::createInstanceForSkeleton(
+      icu::UnicodeString("yMMMd"), gregorian_locale, status));
   percent_formatter_.reset(
       icu::NumberFormat::createPercentInstance(locale, status));
   if (U_FAILURE(status) != 0) {
     throw std::runtime_error("ICU locale formatter setup failed");
   }
+  month_name_formatter_->setTimeZone(*icu::TimeZone::getGMT());
+  month_name_formatter_->adoptCalendar(ProlepticCalendar(status).release());
   percent_formatter_->setMinimumFractionDigits(1);
   percent_formatter_->setMaximumFractionDigits(1);
   locale_name_ = locale.getBaseName();
@@ -126,6 +130,15 @@ const std::string& LocaleFormatter::DefaultLocaleName() const {
 const std::string& LocaleFormatter::LocaleName() const { return locale_name_; }
 
 std::string LocaleFormatter::Format(const Date& date) const {
+  return FormatWith(*format_formatter_, date);
+}
+
+std::string LocaleFormatter::FormatWithMonthName(const Date& date) const {
+  return FormatWith(*month_name_formatter_, date);
+}
+
+std::string LocaleFormatter::FormatWith(const icu::DateFormat& formatter,
+                                        const Date& date) const {
   if (!date.IsValid()) {
     return "invalid date";
   }
@@ -138,7 +151,7 @@ std::string LocaleFormatter::Format(const Date& date) const {
   }
   icu::UnicodeString target;
   icu::FieldPosition ignore(icu::FieldPosition::DONT_CARE);
-  format_formatter_->format(millis, target, ignore);
+  formatter.format(millis, target, ignore);
   std::string result;
   target.toUTF8String(result);
   return result;

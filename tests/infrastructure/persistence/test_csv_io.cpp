@@ -1,11 +1,13 @@
 #include <gtest/gtest.h>
 
+#include <expected>
 #include <fstream>
 #include <iterator>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "domain/csv_import.hpp"
 #include "domain/date.hpp"
 #include "domain/date_entry.hpp"
 #include "domain/date_period.hpp"
@@ -39,6 +41,33 @@ DateEntry EntryOf(const Date& begin, const Date& end) {
   return entry;
 }
 
+std::expected<CsvDateEntries, std::string> Read(const std::string& path,
+                                                LocaleFormatter& formatter) {
+  return persistence::ReadCsvText(path).transform(
+      [&formatter](const std::string& text) {
+        return persistence::ParseDateEntries(text, formatter);
+      });
+}
+
+std::vector<int> WarnedRows(const CsvDateEntries& read) {
+  std::vector<int> rows;
+  for (const CsvWarning& warning : read.warnings) {
+    rows.push_back(warning.row);
+  }
+  return rows;
+}
+
+std::vector<std::string> WarningTexts(const std::string& text,
+                                      const std::string& locale) {
+  LocaleFormatter formatter(locale);
+  std::vector<std::string> texts;
+  for (const CsvWarning& warning :
+       persistence::ParseDateEntries(text, formatter).warnings) {
+    texts.push_back(warning.text);
+  }
+  return texts;
+}
+
 }  // namespace
 
 TEST(CsvIoTest, ReadsInclusiveDatesAsHalfOpenPeriods) {
@@ -48,7 +77,7 @@ TEST(CsvIoTest, ReadsInclusiveDatesAsHalfOpenPeriods) {
             "01.01.2022,01.01.2022\n");
 
   auto formatter = MakeFormatter();
-  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = Read(path, formatter);
   ASSERT_TRUE(read.has_value());
   const std::vector<DateEntry>& entries = read->entries;
 
@@ -72,11 +101,11 @@ TEST(CsvIoTest, RowsWithoutAValidPeriodAreRejectedByNumber) {
             "24.11.1998,23.09.1998\n");
 
   auto formatter = MakeFormatter();
-  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = Read(path, formatter);
 
   ASSERT_TRUE(read.has_value());
   EXPECT_EQ(read->entries.size(), 1U);
-  EXPECT_EQ(read->rejected_rows, (std::vector<int>{1, 4, 5}));
+  EXPECT_EQ(WarnedRows(*read), (std::vector<int>{1, 4, 5}));
 }
 
 TEST(CsvIoTest, WindowsLineEndsLeaveNoTrace) {
@@ -84,11 +113,11 @@ TEST(CsvIoTest, WindowsLineEndsLeaveNoTrace) {
   WriteFile(path, "23.09.1998,24.11.1998\r\n\r\n01.01.2022\r\n");
 
   auto formatter = MakeFormatter();
-  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = Read(path, formatter);
 
   ASSERT_TRUE(read.has_value());
   EXPECT_EQ(read->entries.size(), 2U);
-  EXPECT_TRUE(read->rejected_rows.empty());
+  EXPECT_TRUE(read->warnings.empty());
 }
 
 TEST(CsvIoTest, SpreadsheetSpellingsRead) {
@@ -100,10 +129,10 @@ TEST(CsvIoTest, SpreadsheetSpellingsRead) {
             "\"05.01.2022\",\"\"\n");
 
   auto formatter = MakeFormatter();
-  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = Read(path, formatter);
 
   ASSERT_TRUE(read.has_value());
-  EXPECT_TRUE(read->rejected_rows.empty());
+  EXPECT_TRUE(read->warnings.empty());
   ASSERT_EQ(read->entries.size(), 3U);
   EXPECT_EQ(read->entries[0].GetDateInterval().Begin(),
             Date::FromYmd(1998, 9, 23));
@@ -119,10 +148,10 @@ TEST(CsvIoTest, TheFileSettlesItsSeparator) {
                         "\"a, b; c\"\n");
 
     auto formatter = MakeFormatter();
-    const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+    const auto read = Read(path, formatter);
 
     ASSERT_TRUE(read.has_value());
-    EXPECT_TRUE(read->rejected_rows.empty()) << separator;
+    EXPECT_TRUE(read->warnings.empty()) << separator;
     ASSERT_EQ(read->entries.size(), 3U) << separator;
     EXPECT_EQ(read->entries[1].GetDateInterval().LengthDays(), 63);
     EXPECT_EQ(read->entries[2].GetDateInterval().LengthDays(), 3);
@@ -136,11 +165,11 @@ TEST(CsvIoTest, ASeparatorInsideQuotesDoesNotCount) {
             "23.09.1998;24.11.1998\n");
 
   auto formatter = MakeFormatter();
-  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = Read(path, formatter);
 
   ASSERT_TRUE(read.has_value());
   EXPECT_EQ(read->entries.size(), 1U);
-  EXPECT_EQ(read->rejected_rows, (std::vector<int>{1}));
+  EXPECT_EQ(WarnedRows(*read), (std::vector<int>{1}));
 }
 
 TEST(CsvIoTest, IsoDatesReadInEveryLocale) {
@@ -149,7 +178,7 @@ TEST(CsvIoTest, IsoDatesReadInEveryLocale) {
 
   for (const char* locale : {"de_CH", "en_US", "en_GB", "sv_SE"}) {
     LocaleFormatter formatter(locale);
-    const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+    const auto read = Read(path, formatter);
 
     ASSERT_TRUE(read.has_value());
     ASSERT_EQ(read->entries.size(), 1U) << locale;
@@ -157,7 +186,7 @@ TEST(CsvIoTest, IsoDatesReadInEveryLocale) {
         read->entries[0].GetDateInterval(),
         DatePeriod(Date::FromYmd(1998, 9, 23), Date::FromYmd(1998, 11, 25)))
         << locale;
-    EXPECT_EQ(read->rejected_rows, (std::vector<int>{2})) << locale;
+    EXPECT_EQ(WarnedRows(*read), (std::vector<int>{2})) << locale;
   }
 }
 
@@ -174,7 +203,7 @@ TEST(CsvIoTest, BlankLinesAreSkipped) {
             "01.03.1996,05.08.1997\n");
 
   auto formatter = MakeFormatter();
-  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = Read(path, formatter);
   ASSERT_TRUE(read.has_value());
   const std::vector<DateEntry>& entries = read->entries;
 
@@ -191,7 +220,7 @@ TEST(CsvIoTest, SingleColumnRowsYieldSingleDayPeriods) {
             "01.03.1996,05.08.1997\n");
 
   auto formatter = MakeFormatter();
-  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = Read(path, formatter);
   ASSERT_TRUE(read.has_value());
   const std::vector<DateEntry>& entries = read->entries;
 
@@ -204,9 +233,7 @@ TEST(CsvIoTest, SingleColumnRowsYieldSingleDayPeriods) {
 
 TEST(CsvIoTest, MissingFileReportsError) {
   auto formatter = MakeFormatter();
-  EXPECT_FALSE(
-      persistence::ReadDateEntriesFromCsv("/nonexistent/decade.csv", formatter)
-          .has_value());
+  EXPECT_FALSE(Read("/nonexistent/decade.csv", formatter).has_value());
 }
 
 TEST(CsvIoTest, EmptyFileHoldsNoEntries) {
@@ -214,11 +241,11 @@ TEST(CsvIoTest, EmptyFileHoldsNoEntries) {
   WriteFile(path, "");
 
   auto formatter = MakeFormatter();
-  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = Read(path, formatter);
 
   ASSERT_TRUE(read.has_value());
   EXPECT_TRUE(read->entries.empty());
-  EXPECT_TRUE(read->rejected_rows.empty());
+  EXPECT_TRUE(read->warnings.empty());
 }
 
 TEST(CsvIoTest, WriteReadRoundTripPreservesPeriods) {
@@ -232,7 +259,7 @@ TEST(CsvIoTest, WriteReadRoundTripPreservesPeriods) {
 
   auto formatter = MakeFormatter();
   EXPECT_FALSE(persistence::WriteDateEntriesToCsv(path, entries, formatter));
-  const auto read = persistence::ReadDateEntriesFromCsv(path, formatter);
+  const auto read = Read(path, formatter);
   ASSERT_TRUE(read.has_value());
   const std::vector<DateEntry>& loaded = read->entries;
 
@@ -286,4 +313,50 @@ TEST(CsvIoTest, FailedExportKeepsThePreviousFile) {
 
   EXPECT_TRUE(error.has_value());
   EXPECT_EQ(ReadFile(path), previous);
+}
+
+TEST(CsvIoTest, AWarningNamesTheReason) {
+  EXPECT_EQ(WarningTexts("23.09.1998,soon\n"
+                         ",24.11.1998\n"
+                         "24.11.1998,23.09.1998\n",
+                         "de_CH"),
+            (std::vector<std::string>{
+                "Left out: \"soon\" is no date in German (Switzerland).",
+                "Left out: the from date is missing.",
+                "Left out: it ends on 23. Sept. 1998, before it begins on "
+                "24. Nov. 1998.",
+            }));
+}
+
+// A Swiss file in an American project: what does not fail to read swaps the day
+// and the month.
+TEST(CsvIoTest, ADateSpelledUnlikeTheLocaleReadsWithAWarning) {
+  EXPECT_EQ(WarningTexts("10.06.2030,12.06.2030\n", "en_US"),
+            (std::vector<std::string>{
+                "Check: \"10.06.2030\" is not how English (United States) "
+                "writes a date. Read as Oct 6, 2030.",
+            }));
+  EXPECT_EQ(WarningTexts("10/6/2030,12.06.2030\n", "en_US").size(), 1U);
+  EXPECT_TRUE(WarningTexts("10/6/2030,2030-12-06\n", "en_US").empty());
+  EXPECT_TRUE(WarningTexts("1.6.30,12.6.2030\n", "de_CH").empty());
+}
+
+// What the export writes must come back without a warning.
+TEST(CsvIoTest, EveryLocaleReadsWhatItWrites) {
+  const std::string path = TempCsvPath("decade_every_locale.csv");
+  const DateEntry entry =
+      EntryOf(Date::FromYmd(2030, 6, 10), Date::FromYmd(2030, 6, 22));
+  for (const LocaleChoice& locale : AvailableLocales()) {
+    LocaleFormatter formatter(locale.name);
+    ASSERT_FALSE(persistence::WriteDateEntriesToCsv(path, {entry}, formatter));
+
+    const auto read = Read(path, formatter);
+
+    ASSERT_TRUE(read.has_value());
+    EXPECT_TRUE(read->warnings.empty())
+        << locale.name << ": " << read->warnings.front().text;
+    ASSERT_EQ(read->entries.size(), 1U) << locale.name;
+    EXPECT_EQ(read->entries[0].GetDateInterval(), entry.GetDateInterval())
+        << locale.name;
+  }
 }

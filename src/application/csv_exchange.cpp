@@ -1,15 +1,16 @@
 #include "csv_exchange.hpp"
 
-#include <algorithm>
-#include <cstddef>
-#include <expected>
+#include <QtCore/QObject>
 #include <filesystem>
 #include <optional>
 #include <string>
-#include <vector>
+#include <utility>
 
+#include "../domain/csv_import.hpp"
 #include "../domain/csv_options.hpp"
+#include "../domain/locale_config.hpp"
 #include "../domain/locale_format.hpp"
+#include "../domain/state_topics.hpp"
 #include "../domain/title_config.hpp"
 #include "../infrastructure/persistence/csv_io.hpp"
 #include "event_bus.hpp"
@@ -18,62 +19,89 @@
 
 namespace application {
 
-namespace {
-
-std::string RejectedRowsNotice(const std::vector<int>& rows) {
-  constexpr std::size_t kListedRows = 10;
-  std::string notice = "Rows without a valid period were left out: ";
-  for (std::size_t index = 0; index < std::min(rows.size(), kListedRows);
-       ++index) {
-    notice += (index == 0 ? "" : ", ") + std::to_string(rows[index]);
-  }
-  if (rows.size() > kListedRows) {
-    notice += " and " + std::to_string(rows.size() - kListedRows) + " more";
-  }
-  return notice;
+CsvExchange::CsvExchange(EventBus& bus, ProjectDocument& document,
+                         const LocaleFormatter& project_locale)
+    : state_burst_topic_(bus.state_burst),
+      pending_topic_(bus.pending_csv_import),
+      document_(document),
+      project_locale_(project_locale) {
+  QObject::connect(&bus.locale_config, &domain::LocaleConfigTopic::Published,
+                   &connection_scope_, [this](const LocaleConfig&) {
+                     if (options_.LocaleName().empty()) {
+                       ParsePending();
+                     }
+                   });
 }
 
-}  // namespace
-
-CsvExchange::CsvExchange(EventBus& bus, ProjectDocument& document,
-                         LocaleFormatter& locale_formatter)
-    : state_burst_topic_(bus.state_burst),
-      document_(document),
-      locale_formatter_(locale_formatter) {}
-
-std::expected<std::optional<std::string>, std::string> CsvExchange::Import(
-    const std::string& file_path) {
-  const auto read =
-      persistence::ReadDateEntriesFromCsv(file_path, locale_formatter_);
-  if (!read) {
-    return std::unexpected(read.error());
+std::optional<std::string> CsvExchange::Read(const std::string& file_path) {
+  auto text = persistence::ReadCsvText(file_path);
+  if (!text) {
+    return text.error();
   }
-  if (read->entries.empty()) {
-    return std::unexpected("No row holds a valid period: " + file_path);
-  }
+  pending_text_ = *std::move(text);
+  pending_ = PendingCsvImport{.file_path = file_path, .content = {}};
+  ParsePending();
+  return std::nullopt;
+}
 
-  const StateBurst burst(state_burst_topic_);
-  document_.DateEntries().ReceiveDateEntries(read->entries);
+const std::optional<PendingCsvImport>& CsvExchange::Pending() const {
+  return pending_;
+}
 
-  if (options_.TitleFromFileName()) {
-    TitleConfig title_config = document_.TitleConfiguration().Get();
-    title_config.SetTitleText(std::filesystem::path(file_path).stem().string());
-    document_.TitleConfiguration().ReceiveTitleConfig(title_config);
+void CsvExchange::Transfer() {
+  if (!pending_ || pending_->content.entries.empty()) {
+    return;
   }
-  if (read->rejected_rows.empty()) {
-    return std::nullopt;
+  {
+    const StateBurst burst(state_burst_topic_);
+    document_.DateEntries().ReceiveDateEntries(pending_->content.entries);
+    if (const auto title = TitleAfterTransfer()) {
+      TitleConfig title_config = document_.TitleConfiguration().Get();
+      title_config.SetTitleText(*title);
+      document_.TitleConfiguration().ReceiveTitleConfig(title_config);
+    }
   }
-  return RejectedRowsNotice(read->rejected_rows);
+  pending_.reset();
+  pending_text_.clear();
+  pending_topic_.Publish(pending_);
 }
 
 void CsvExchange::ReceiveOptions(const CsvOptions& options) {
+  const bool other_locale = options.LocaleName() != options_.LocaleName();
   options_ = options;
+  if (other_locale) {
+    ParsePending();
+  }
+}
+
+const CsvOptions& CsvExchange::Options() const { return options_; }
+
+std::optional<std::string> CsvExchange::TitleAfterTransfer() const {
+  if (!pending_ || !options_.TitleFromFileName()) {
+    return std::nullopt;
+  }
+  return std::filesystem::path(pending_->file_path).stem().string();
 }
 
 std::optional<std::string> CsvExchange::Export(
     const std::string& file_path) const {
   return persistence::WriteDateEntriesToCsv(
-      file_path, document_.DateEntries().Get().Items(), locale_formatter_);
+      file_path, document_.DateEntries().Get().Items(), FileLocale());
+}
+
+LocaleFormatter CsvExchange::FileLocale() const {
+  return LocaleFormatter(options_.LocaleName().empty()
+                             ? project_locale_.LocaleName()
+                             : options_.LocaleName());
+}
+
+void CsvExchange::ParsePending() {
+  if (!pending_) {
+    return;
+  }
+  LocaleFormatter file_locale = FileLocale();
+  pending_->content = persistence::ParseDateEntries(pending_text_, file_locale);
+  pending_topic_.Publish(pending_);
 }
 
 }  // namespace application

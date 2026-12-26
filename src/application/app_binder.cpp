@@ -212,9 +212,15 @@ void BindCalendarConfig(QObject& scope, EventBus& bus,
 
 // The options steer the next import alone, so they go straight to the document
 // and nothing else observes them.
-void BindCsv(QObject& scope, const AppComponents& components) {
+void BindCsv(QObject& scope, EventBus& bus, const AppComponents& components) {
   Connect(scope, components.csv_panel, &CsvPanel::CsvOptionsEdited,
           components.csv_exchange, &application::CsvExchange::ReceiveOptions);
+
+  Connect(scope, bus.pending_csv_import,
+          &domain::PendingCsvImportTopic::Published, components.csv_panel,
+          &CsvPanel::ReceivePendingImport);
+  Connect(scope, bus.locale_config, &domain::LocaleConfigTopic::Published,
+          components.csv_panel, &CsvPanel::ReceiveLocaleConfig);
 }
 
 void BindRandomEntries(QObject& scope, const AppComponents& components) {
@@ -426,7 +432,7 @@ void Bind(QObject& scope, EventBus& bus, const AppComponents& components) {
   BindStateBurst(scope, bus, components);
   BindShapeConfiguration(scope, bus, components);
   BindCalendarConfig(scope, bus, components);
-  BindCsv(scope, components);
+  BindCsv(scope, bus, components);
   BindRandomEntries(scope, components);
   BindPngExport(scope, bus, components);
   BindSceneSnapshot(scope, bus, components);

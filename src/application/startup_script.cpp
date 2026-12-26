@@ -11,11 +11,14 @@
 #include <fstream>
 #include <iostream>
 #include <optional>
+#include <ranges>
 #include <sstream>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "../common/debug_log.hpp"
+#include "../domain/csv_import.hpp"
 #include "../domain/hovered_element.hpp"
 #include "../domain/png_export_config.hpp"
 #include "../presentation/gl_canvas.hpp"
@@ -38,6 +41,20 @@ namespace {
 
 bool IsProjectFile(const QFileInfo& file) {
   return file.suffix().compare("json", Qt::CaseInsensitive) == 0;
+}
+
+// Not a failure: a header row leaves a warning too.
+void ReportWarnings(const std::vector<CsvWarning>& warnings) {
+  constexpr std::size_t kReportedWarnings = 10;
+  for (const CsvWarning& warning :
+       warnings | std::views::take(kReportedWarnings)) {
+    std::cerr << "LoadStartupFile: row " << warning.row << ": " << warning.text
+              << '\n';
+  }
+  if (warnings.size() > kReportedWarnings) {
+    std::cerr << "LoadStartupFile: and " << warnings.size() - kReportedWarnings
+              << " more warnings\n";
+  }
 }
 
 }  // namespace
@@ -108,13 +125,25 @@ void StartupScript::LoadStartupFile() {
     }
     return;
   }
-  const auto imported = csv_exchange_.Import(path);
-  if (!imported) {
-    Fail("LoadStartupFile: " + imported.error());
-  } else if (*imported) {
-    // A notice alone: a header row is a row without a period too.
-    std::cerr << "LoadStartupFile: " << **imported << '\n';
+  LoadCsv(path);
+}
+
+void StartupScript::LoadCsv(const std::string& path) {
+  if (const auto error = csv_exchange_.Read(path)) {
+    Fail("LoadStartupFile: " + *error);
+    return;
   }
+  const auto& pending = csv_exchange_.Pending();
+  if (pending) {
+    ReportWarnings(pending->content.warnings);
+  }
+  if (!pending || pending->content.entries.empty()) {
+    Fail("LoadStartupFile: no row holds a valid period: " + path);
+    return;
+  }
+  // Without the question the window asks: the command line named the file for
+  // it, and no project is open that could lose its entries.
+  csv_exchange_.Transfer();
 }
 
 void StartupScript::ApplyDebugHighlights(MainWindow& window,

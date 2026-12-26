@@ -1,6 +1,7 @@
 #include <QtGui/qrgb.h>
 #include <gtest/gtest.h>
 
+#include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QIODevice>
 #include <QtCore/QProcess>
@@ -12,6 +13,7 @@
 #include <QtCore/QTemporaryDir>
 #include <QtGui/QImage>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 namespace {
@@ -216,4 +218,32 @@ TEST_F(ProgramOnDisplayTest, TheChosenLocaleTravelsWithTheProject) {
   std::string first_row;
   std::getline(csv, first_row);
   EXPECT_TRUE(first_row.contains("9/20/1998")) << first_row;
+}
+
+TEST_F(ProgramOnDisplayTest, AnImportReachesTheEntriesOnceConfirmed) {
+  const QString swiss = Path("swiss.csv");
+  std::ofstream(swiss.toStdString()) << "10.06.2030,12.06.2030\n";
+  const QString american = Path("american.csv");
+  const std::string import_swiss =
+      "tab CSV\nchoose Locale \"German (Switzerland)\"\n"
+      "menu File \"Import csv\"\nfile-dialog " +
+      swiss.toStdString() + "\nclick \"Transfer to Entries…\"\n";
+  const std::string export_american =
+      "tab CSV\nchoose Locale \"English (United States)\"\n"
+      "click \"Export File…\"\nfile-dialog " +
+      american.toStdString() + "\nquit\n";
+  const auto exported = [&american] {
+    std::ifstream file(american.toStdString());
+    return std::string(std::istreambuf_iterator<char>(file), {});
+  };
+
+  const Outcome declined = Play(import_swiss + "click No\n" + export_american);
+  ASSERT_EQ(declined.exit_code, 0) << declined.errors;
+  EXPECT_EQ(exported(), "");
+  ASSERT_TRUE(QFile::remove(american));
+
+  const Outcome confirmed =
+      Play(import_swiss + "click Yes\n" + export_american);
+  ASSERT_EQ(confirmed.exit_code, 0) << confirmed.errors;
+  EXPECT_EQ(exported(), "6/10/2030,6/12/2030\n");
 }

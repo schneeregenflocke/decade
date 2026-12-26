@@ -27,6 +27,8 @@ struct EventBus {
   domain::LocaleConfigTopic locale_config;
   domain::ShapeConfigSetTopic shape_config_set;
   domain::CalendarConfigTopic calendar_config;
+  // The CSV file that got read and is not in the project yet.
+  domain::PendingCsvImportTopic pending_csv_import;
   // The sizes the last layout came out at, for the form to show.
   domain::CalendarMetricsTopic calendar_metrics;
   domain::SceneSnapshotTopic scene_snapshot;

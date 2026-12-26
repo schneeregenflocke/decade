@@ -77,7 +77,11 @@ class FileCommands {
 
   [[nodiscard]] application::UnsavedChangesAnswer AskAboutUnsavedChanges();
 
+  // Reads the file for the CSV tab to show; the project stays as it is.
   void ImportCsv();
+
+  // Asks before the entries that got read replace the present ones.
+  void TransferCsv();
 
   void ExportCsv();
 

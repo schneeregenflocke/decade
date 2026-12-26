@@ -39,6 +39,8 @@ class StartupScript {
  private:
   void Fail(const std::string& message);
 
+  void LoadCsv(const std::string& path);
+
   void SelectStartupTab(MainWindow& window);
 
   void ApplyDebugHighlights(MainWindow& window, CalendarPage& calendar_page,

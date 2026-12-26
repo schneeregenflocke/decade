@@ -56,6 +56,9 @@ void FileCommands::Execute(FileCommand command) {
     case FileCommand::kImportCsv:
       ImportCsv();
       break;
+    case FileCommand::kTransferCsv:
+      TransferCsv();
+      break;
     case FileCommand::kExportCsv:
       ExportCsv();
       break;
@@ -140,15 +143,42 @@ void FileCommands::ImportCsv() {
   if (file_path.empty()) {
     return;
   }
-  const auto imported = csv_exchange_.Import(file_path);
-  if (!imported) {
-    Report(title, imported.error());
+  if (const auto error = csv_exchange_.Read(file_path)) {
+    Report(title, error);
     return;
   }
-  window_.DataTable().RemoveInvalidRows();
-  if (*imported) {
-    QMessageBox::warning(&window_, title, QString::fromStdString(**imported));
+  window_.OpenCsvTab();
+}
+
+void FileCommands::TransferCsv() {
+  const auto& pending = csv_exchange_.Pending();
+  if (!pending) {
+    return;
   }
+  const QString file_name =
+      QFileInfo(QString::fromStdString(pending->file_path)).fileName();
+  QString question = QString(
+                         "Replace the entries of the project (%1) by those "
+                         "of %2 (%3)?")
+                         .arg(document_.DateEntries().Get().Items().size())
+                         .arg(file_name)
+                         .arg(pending->content.entries.size());
+  if (const auto title = csv_exchange_.TitleAfterTransfer()) {
+    question += "\nThe calendar gets the title \"" +
+                QString::fromStdString(*title) + "\".";
+  }
+  if (!pending->content.warnings.empty()) {
+    question += "\nWarnings about the file: " +
+                QString::number(pending->content.warnings.size()) + ".";
+  }
+  if (QMessageBox::question(&window_, "Transfer to Entries", question,
+                            QMessageBox::Yes | QMessageBox::No,
+                            QMessageBox::No) != QMessageBox::Yes) {
+    return;
+  }
+  csv_exchange_.Transfer();
+  window_.DataTable().RemoveInvalidRows();
+  window_.OpenEntriesTab();
 }
 
 void FileCommands::ExportCsv() {

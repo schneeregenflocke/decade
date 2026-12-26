@@ -11,8 +11,10 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
+#include "../../domain/csv_import.hpp"
 #include "../../domain/date.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_period.hpp"
@@ -67,20 +69,84 @@ std::string CellText(const auto& cell) {
   return text;
 }
 
-Date ReadDate(const std::string& text, LocaleFormatter& locale_formatter) {
-  const Date iso_date = DateFromIsoString(text);
-  return iso_date.IsValid() ? iso_date : locale_formatter.Parse(text);
+struct CellDate {
+  Date date;
+  bool unlike_locale = false;
+};
+
+// Which of the common separators a date uses.
+std::array<bool, 3> DateSeparators(std::string_view date_text) {
+  return {
+      date_text.contains('.'),
+      date_text.contains('/'),
+      date_text.contains('-'),
+  };
 }
 
-DatePeriod ReadPeriod(const std::string& begin_text,
-                      const std::string& last_text,
-                      LocaleFormatter& locale_formatter) {
-  std::optional<Date> last_date;
-  if (!last_text.empty()) {
-    last_date = ReadDate(last_text, locale_formatter);
+CellDate ReadDate(const std::string& text, LocaleFormatter& locale_formatter) {
+  if (const Date iso_date = DateFromIsoString(text); iso_date.IsValid()) {
+    return {.date = iso_date};
   }
-  return PeriodFromInclusiveDates(ReadDate(begin_text, locale_formatter),
-                                  last_date);
+  const Date date = locale_formatter.Parse(text);
+  return {
+      .date = date,
+      .unlike_locale =
+          date.IsValid() &&
+          DateSeparators(text) != DateSeparators(locale_formatter.Format(date)),
+  };
+}
+
+std::string UnreadableDate(const std::string& text,
+                           const LocaleFormatter& locale_formatter) {
+  if (text.empty()) {
+    return "Left out: the from date is missing.";
+  }
+  return "Left out: \"" + text + "\" is no date in " +
+         LocaleLabel(locale_formatter.LocaleName()) + ".";
+}
+
+std::string UnlikeLocale(const std::string& text, const Date& date,
+                         const LocaleFormatter& locale_formatter) {
+  return "Check: \"" + text + "\" is not how " +
+         LocaleLabel(locale_formatter.LocaleName()) +
+         " writes a date. Read as " +
+         locale_formatter.FormatWithMonthName(date) + ".";
+}
+
+// An empty to-date stands for a single day.
+void AddRow(int row_number, const std::string& begin_text,
+            const std::string& last_text, LocaleFormatter& locale_formatter,
+            CsvDateEntries& result) {
+  const auto warn = [&result, row_number](std::string text) {
+    result.warnings.push_back({.row = row_number, .text = std::move(text)});
+  };
+  const CellDate begin = ReadDate(begin_text, locale_formatter);
+  if (!begin.date.IsValid()) {
+    warn(UnreadableDate(begin_text, locale_formatter));
+    return;
+  }
+  const CellDate last =
+      last_text.empty() ? begin : ReadDate(last_text, locale_formatter);
+  if (!last.date.IsValid()) {
+    warn(UnreadableDate(last_text, locale_formatter));
+    return;
+  }
+  const DatePeriod period = PeriodFromInclusiveDates(begin.date, last.date);
+  if (period.IsNull()) {
+    warn("Left out: it ends on " +
+         locale_formatter.FormatWithMonthName(last.date) +
+         ", before it begins on " +
+         locale_formatter.FormatWithMonthName(begin.date) + ".");
+    return;
+  }
+  if (begin.unlike_locale) {
+    warn(UnlikeLocale(begin_text, begin.date, locale_formatter));
+  } else if (last.unlike_locale) {
+    warn(UnlikeLocale(last_text, last.date, locale_formatter));
+  }
+  DateEntry date_entry;
+  date_entry.SetDateInterval(period);
+  result.entries.push_back(date_entry);
 }
 
 template <char kSeparator>
@@ -110,15 +176,8 @@ CsvDateEntries ReadRows(std::string_view rows,
       continue;
     }
 
-    const DatePeriod period =
-        ReadPeriod(begin_date_string, last_date_string, locale_formatter);
-    if (period.IsNull()) {
-      result.rejected_rows.push_back(row_number);
-      continue;
-    }
-    DateEntry date_entry;
-    date_entry.SetDateInterval(period);
-    result.entries.push_back(date_entry);
+    AddRow(row_number, begin_date_string, last_date_string, locale_formatter,
+           result);
   }
 
   return result;
@@ -126,14 +185,15 @@ CsvDateEntries ReadRows(std::string_view rows,
 
 }  // namespace
 
-std::expected<CsvDateEntries, std::string> ReadDateEntriesFromCsv(
-    const std::string& file_path, LocaleFormatter& locale_formatter) {
-  const auto file = ReadFile(file_path);
-  if (!file) {
-    return std::unexpected(file.error());
-  }
-  const std::string content = file->toStdString();
-  std::string_view rows = content;
+std::expected<std::string, std::string> ReadCsvText(
+    const std::string& file_path) {
+  return ReadFile(file_path).transform(
+      [](const QByteArray& content) { return content.toStdString(); });
+}
+
+CsvDateEntries ParseDateEntries(std::string_view text,
+                                LocaleFormatter& locale_formatter) {
+  std::string_view rows = text;
   if (rows.starts_with(kByteOrderMark)) {
     rows.remove_prefix(kByteOrderMark.size());
   }
@@ -150,7 +210,7 @@ std::expected<CsvDateEntries, std::string> ReadDateEntriesFromCsv(
 
 std::optional<std::string> WriteDateEntriesToCsv(
     const std::string& file_path, const std::vector<DateEntry>& date_entries,
-    LocaleFormatter& locale_formatter) {
+    const LocaleFormatter& locale_formatter) {
   CsvText text;
   {
     csv2::Writer<csv2::delimiter<kComma>, CsvText> csv_writer(text);

@@ -23,8 +23,8 @@ LocaleSetupPanel::LocaleSetupPanel(QWidget* parent,
   locale_ = MakeOwned<LocaleChoiceBox>(
       this, "System: " + LocaleLabel(locale_formatter.DefaultLocaleName()));
   locale_->setToolTip(
-      "How the calendar, the tables and the CSV files write dates and "
-      "numbers. The project keeps it.");
+      "How the calendar and the tables write dates and numbers, and the CSV "
+      "files unless their tab names another. The project keeps it.");
 
   date_ = MakeOwned<QLabel>(this);
   months_ = MakeOwned<QLabel>(this);

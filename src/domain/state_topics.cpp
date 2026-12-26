@@ -8,6 +8,7 @@
 
 #include "calendar_config.hpp"
 #include "calendar_metrics.hpp"
+#include "csv_import.hpp"
 #include "date_category.hpp"
 #include "date_entry.hpp"
 #include "date_entry_preview.hpp"
@@ -46,6 +47,11 @@ void FontConfigTopic::Publish(const FontConfig& font_config) {
 
 void LocaleConfigTopic::Publish(const LocaleConfig& locale_config) {
   emit Published(locale_config);
+}
+
+void PendingCsvImportTopic::Publish(
+    const std::optional<PendingCsvImport>& pending) {
+  emit Published(pending);
 }
 
 void TitleConfigTopic::Publish(const TitleConfig& title_config) {

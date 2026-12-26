@@ -44,6 +44,7 @@ enum class FileCommand : std::uint8_t {
   kSaveProject,
   kSaveProjectAs,
   kImportCsv,
+  kTransferCsv,
   kExportCsv,
   kExportPng,
   kChoosePngFile,
@@ -97,6 +98,10 @@ class MainWindow : public QMainWindow {
   // Brings the entries table to the front and scrolls to the row of the date
   // entry. An open scene tree stays in front, because it shows the entry too.
   void RevealEntry(std::size_t entry);
+
+  // What an import read stands in the one, what it transferred in the other.
+  void OpenCsvTab();
+  void OpenEntriesTab();
 
   // Asks before the window closes; false keeps it open. A callback rather than
   // a signal, because a signal carries no answer.

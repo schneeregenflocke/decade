@@ -15,6 +15,7 @@
 // Like detail/icu_date_backend.hpp this component is deliberately ICU-coupled;
 // it is the second (and last) replacement point when switching date libraries.
 
+#include <unicode/datefmt.h>
 #include <unicode/dtitvfmt.h>
 #include <unicode/gregocal.h>
 #include <unicode/numfmt.h>
@@ -43,6 +44,10 @@ class LocaleFormatter {
 
   [[nodiscard]] std::string Format(const Date& date) const;
 
+  // Spells the month, abbreviated, so no reader takes it for the day: "Jun 10,
+  // 2030".
+  [[nodiscard]] std::string FormatWithMonthName(const Date& date) const;
+
   // Returns an invalid Date unless the whole text is one existing date in this
   // locale.
   [[nodiscard]] Date Parse(const std::string& text);
@@ -58,6 +63,9 @@ class LocaleFormatter {
   [[nodiscard]] std::string FormatPercent(double ratio) const;
 
  private:
+  [[nodiscard]] std::string FormatWith(const icu::DateFormat& formatter,
+                                       const Date& date) const;
+
   // "dd.MM.yy" -> "dd.MM.yyyy"; patterns already carrying a 1- or 4-letter
   // year field ("y" formats the full year) pass through unchanged.
   [[nodiscard]] static icu::UnicodeString WidenYearPattern(
@@ -67,6 +75,7 @@ class LocaleFormatter {
   std::string locale_name_;
   std::unique_ptr<icu::SimpleDateFormat> parse_formatter_;
   std::unique_ptr<icu::SimpleDateFormat> format_formatter_;
+  std::unique_ptr<icu::DateFormat> month_name_formatter_;
   std::unique_ptr<icu::GregorianCalendar> calendar_;
   std::unique_ptr<icu::DateIntervalFormat> years_formatter_;
   std::unique_ptr<icu::NumberFormat> percent_formatter_;

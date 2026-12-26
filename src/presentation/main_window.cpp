@@ -130,6 +130,12 @@ void MainWindow::RevealEntry(std::size_t entry) {
   data_table_panel_->ScrollToEntry(entry);
 }
 
+void MainWindow::OpenCsvTab() { tabs_->setCurrentWidget(csv_panel_); }
+
+void MainWindow::OpenEntriesTab() {
+  tabs_->setCurrentWidget(data_table_panel_);
+}
+
 void MainWindow::SetCloseQuery(std::function<bool()> may_close) {
   may_close_ = std::move(may_close);
 }
@@ -210,7 +216,7 @@ void MainWindow::CreatePanels(QTabWidget* tabs) {
   date_categories_table_panel_ = date_categories_table_panel;
   auto* calendar_setup_panel = MakeOwned<CalendarSetupPanel>(tabs);
   calendar_setup_panel_ = calendar_setup_panel;
-  auto* csv_panel = MakeOwned<CsvPanel>(tabs);
+  auto* csv_panel = MakeOwned<CsvPanel>(tabs, locale_formatter_);
   csv_panel_ = csv_panel;
   auto* random_panel = MakeOwned<RandomPanel>(tabs);
   random_panel_ = random_panel;
@@ -238,7 +244,7 @@ void MainWindow::CreatePanels(QTabWidget* tabs) {
 
   tabs->addTab(date_categories_table_panel, "Categories");
   tabs->addTab(data_table_panel, "Entries");
-  tabs->addTab(csv_panel, "CSV Import");
+  tabs->addTab(csv_panel, "CSV");
   tabs->addTab(random_panel, "Random");
   tabs->addTab(document_setup_panel, "Document");
   auto* locale_setup_panel =
@@ -261,6 +267,12 @@ void MainWindow::InitMenu() {
   ConnectFileCommand(actions.import_csv, FileCommand::kImportCsv);
   ConnectFileCommand(actions.export_csv, FileCommand::kExportCsv);
   ConnectFileCommand(actions.export_png, FileCommand::kExportPng);
+  connect(csv_panel_.data(), &CsvPanel::ImportRequested, this,
+          [this] { emit FileCommandRequested(FileCommand::kImportCsv); });
+  connect(csv_panel_.data(), &CsvPanel::TransferRequested, this,
+          [this] { emit FileCommandRequested(FileCommand::kTransferCsv); });
+  connect(csv_panel_.data(), &CsvPanel::ExportRequested, this,
+          [this] { emit FileCommandRequested(FileCommand::kExportCsv); });
   connect(png_export_panel_.data(), &PngExportPanel::ExportRequested, this,
           [this] { emit FileCommandRequested(FileCommand::kExportPng); });
   connect(png_export_panel_.data(), &PngExportPanel::BrowseRequested, this,

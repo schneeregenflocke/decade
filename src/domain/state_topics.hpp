@@ -8,6 +8,7 @@
 
 #include "calendar_config.hpp"
 #include "calendar_metrics.hpp"
+#include "csv_import.hpp"
 #include "date_category.hpp"
 #include "date_entry.hpp"
 #include "date_entry_preview.hpp"
@@ -95,6 +96,16 @@ class LocaleConfigTopic : public QObject {
 
  signals:
   void Published(const LocaleConfig& locale_config);
+};
+
+class PendingCsvImportTopic : public QObject {
+  Q_OBJECT
+
+ public:
+  void Publish(const std::optional<PendingCsvImport>& pending);
+
+ signals:
+  void Published(const std::optional<PendingCsvImport>& pending);
 };
 
 class TitleConfigTopic : public QObject {
