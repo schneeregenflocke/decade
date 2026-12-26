@@ -13,6 +13,7 @@
 #include "../domain/date_entry_store.hpp"
 #include "../domain/font_config.hpp"
 #include "../domain/font_config_store.hpp"
+#include "../domain/locale_config_store.hpp"
 #include "../domain/locale_format.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
@@ -80,6 +81,7 @@ class ProjectDocument {
   [[nodiscard]] const std::string& FilePath() const;
 
   // Access for the composition root, which builds the wiring out of it.
+  [[nodiscard]] LocaleConfigStore& LocaleConfiguration();
   [[nodiscard]] DateCategoryStore& DateCategories();
   [[nodiscard]] DateEntryStore& DateEntries();
   [[nodiscard]] PageSetupStore& PageSetup();
@@ -117,6 +119,7 @@ class ProjectDocument {
   CsvImportOptions csv_import_options_;
   FontConfig default_font_;
 
+  LocaleConfigStore locale_config_store_;
   DateCategoryStore date_categories_store_;
   DateEntryStore date_entry_store_;
   PageSetupStore page_setup_store_;

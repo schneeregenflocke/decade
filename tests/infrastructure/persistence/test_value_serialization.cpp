@@ -17,6 +17,7 @@
 #include "domain/date_entry.hpp"
 #include "domain/date_period.hpp"
 #include "domain/font_config.hpp"
+#include "domain/locale_config.hpp"
 #include "domain/page_setup_config.hpp"
 #include "domain/png_export_config.hpp"
 #include "domain/shape_configuration.hpp"
@@ -102,6 +103,14 @@ TEST(ValueSerializationTest, FontConfigRoundTrip) {
   EXPECT_EQ(loaded.Weight(), 600);
   EXPECT_EQ(loaded.Slant(), FontSlant::kItalic);
   EXPECT_EQ(loaded.SizePoints(), 12.5F);
+}
+
+TEST(ValueSerializationTest, LocaleConfigRoundTrip) {
+  LocaleConfig config;
+  config.SetName("fr_CH");
+
+  EXPECT_EQ(RoundTrip(config).Name(), "fr_CH");
+  EXPECT_EQ(RoundTrip(LocaleConfig()).Name(), "");
 }
 
 TEST(ValueSerializationTest, TitleConfigRoundTrip) {
@@ -317,6 +326,7 @@ TEST(ValueSerializationTest, ValuesThatCannotBeRightThrow) {
   EXPECT_THROW(Read<FontConfig>(R"({"weight": 0})"), FormatError);
   EXPECT_THROW(Read<FontConfig>(R"({"slant": 3})"), FormatError);
   EXPECT_THROW(Read<FontConfig>(R"({"size_points": 0})"), FormatError);
+  EXPECT_THROW(Read<LocaleConfig>(R"({"name": "nowhere"})"), FormatError);
   EXPECT_THROW(Read<TitleConfig>(R"({"area_height": -1})"), FormatError);
   EXPECT_THROW(Read<TitleConfig>(R"({"font_size_points": 0})"), FormatError);
   EXPECT_THROW(Read<TitleConfig>(R"({"text_color": [255, 0, 0, 1]})"),

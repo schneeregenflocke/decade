@@ -26,6 +26,7 @@
 #include "font_panel.hpp"
 #include "gl_canvas.hpp"
 #include "license_panel.hpp"
+#include "locale_panel.hpp"
 #include "main_menu.hpp"
 #include "page_panel.hpp"
 #include "png_export_panel.hpp"
@@ -69,6 +70,7 @@ class MainWindow : public QMainWindow {
   [[nodiscard]] DocumentSetupPanel& DocumentSetup();
   [[nodiscard]] PageSetupPanel& PageSetup();
   [[nodiscard]] TitleSetupPanel& TitleSetup();
+  [[nodiscard]] LocaleSetupPanel& LocaleSetup();
   [[nodiscard]] CalendarSetupPanel& CalendarSetup();
   [[nodiscard]] CsvImportPanel& CsvImport();
   [[nodiscard]] RandomPanel& Random();
@@ -87,6 +89,9 @@ class MainWindow : public QMainWindow {
 
   // Preselects the tab with this caption (case-insensitively). It reports
   // whether the tab exists.
+  // Hands the locale on to the number and date fields of every panel.
+  void ReceiveLocaleConfig(const LocaleConfig& locale_config);
+
   [[nodiscard]] bool SelectTab(const std::string& label);
 
   // Brings the entries table to the front and scrolls to the row of the date
@@ -128,6 +133,8 @@ class MainWindow : public QMainWindow {
 
   void CreateLayout(bool maximize_on_start);
 
+  void FollowLocale();
+
   void CreatePanels(QTabWidget* tabs);
 
   void InitMenu();
@@ -144,6 +151,7 @@ class MainWindow : public QMainWindow {
   QPointer<DocumentSetupPanel> document_setup_panel_;
   QPointer<PageSetupPanel> page_setup_panel_;
   QPointer<TitleSetupPanel> title_setup_panel_;
+  QPointer<LocaleSetupPanel> locale_setup_panel_;
   QPointer<CalendarSetupPanel> calendar_setup_panel_;
   QPointer<CsvImportPanel> csv_import_panel_;
   QPointer<RandomPanel> random_panel_;

@@ -15,6 +15,7 @@
 #include "../../domain/date_entry_preview.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/hovered_element.hpp"
+#include "../../domain/locale_config.hpp"
 #include "../../domain/locale_format.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/shape_configuration.hpp"
@@ -55,6 +56,9 @@ class CalendarPage {
   // Reloading the font file pays off only when it changes; the size takes hold
   // without a reload, because Font rasters em-normalised.
   void ReceiveFont(const FontConfig& font_config);
+
+  // The formatter speaks the new locale already; the labels follow.
+  void ReceiveLocaleConfig(const LocaleConfig& locale_config);
 
   void ReceiveTitleConfig(const TitleConfig& incoming_title_config);
 

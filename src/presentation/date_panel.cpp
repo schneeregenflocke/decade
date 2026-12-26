@@ -39,6 +39,7 @@
 #include "../domain/date_entry_preview.hpp"
 #include "../domain/date_period.hpp"
 #include "../domain/detail/reentry_guard.hpp"
+#include "../domain/locale_config.hpp"
 #include "../domain/locale_format.hpp"
 #include "make_owned.hpp"
 #include "table_panel_base.hpp"
@@ -321,6 +322,20 @@ void DateTablePanel::ReceiveSelectedEntries(
     table()->scrollTo(table()->model()->index(rows.front(), 0));
   }
   UpdateDeleteButton();
+}
+
+void DateTablePanel::ReceiveLocaleConfig(
+    const LocaleConfig& /*locale_config*/) {
+  const domain::detail::ScopedReentryFlag guard(filling_);
+  for (int row = 0; row < table()->rowCount(); ++row) {
+    for (const Columns column : {Columns::first_date, Columns::second_date}) {
+      const CellIndex cell{.row = row, .column = column};
+      if (const auto date = DateInCell(cell); date && date->IsValid()) {
+        ShowDate(cell, *date);
+      }
+    }
+    MarkDatesAtFault(row);
+  }
 }
 
 void DateTablePanel::ScrollToEntry(std::size_t entry) {

@@ -6,6 +6,7 @@
 #include <unicode/fieldpos.h>
 #include <unicode/gregocal.h>
 #include <unicode/locid.h>
+#include <unicode/numfmt.h>
 #include <unicode/parsepos.h>
 #include <unicode/smpdtfmt.h>
 #include <unicode/stringpiece.h>
@@ -15,6 +16,7 @@
 #include <unicode/unistr.h>
 #include <unicode/utypes.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -22,6 +24,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "date.hpp"
@@ -51,14 +54,22 @@ std::vector<std::string> AbbreviatedMonthNames(const icu::Locale& locale,
   return names;
 }
 
+std::span<const icu::Locale> IcuLocales() {
+  int32_t count = 0;
+  const icu::Locale* locales = icu::Locale::getAvailableLocales(count);
+  return {locales, static_cast<std::size_t>(count)};
+}
+
 }  // namespace
 
-LocaleFormatter::LocaleFormatter() : LocaleFormatter(std::string()) {}
+LocaleFormatter::LocaleFormatter(std::string default_locale)
+    : default_locale_name_(std::move(default_locale)) {
+  UseLocale({});
+}
 
-LocaleFormatter::LocaleFormatter(const std::string& locale_name) {
-  const icu::Locale locale = locale_name.empty()
-                                 ? icu::Locale::getDefault()
-                                 : icu::Locale(locale_name.c_str());
+void LocaleFormatter::UseLocale(const std::string& locale_name) {
+  const icu::Locale locale(locale_name.empty() ? default_locale_name_.c_str()
+                                               : locale_name.c_str());
   UErrorCode status = U_ZERO_ERROR;
 
   // The locale's short date pattern is the parse pattern; the format
@@ -98,12 +109,23 @@ LocaleFormatter::LocaleFormatter(const std::string& locale_name) {
   month_names_ = AbbreviatedMonthNames(gregorian_locale, status);
   years_formatter_.reset(icu::DateIntervalFormat::createInstance(
       icu::UnicodeString("y"), gregorian_locale, status));
+  percent_formatter_.reset(
+      icu::NumberFormat::createPercentInstance(locale, status));
   if (U_FAILURE(status) != 0) {
     throw std::runtime_error("ICU locale formatter setup failed");
   }
+  percent_formatter_->setMinimumFractionDigits(1);
+  percent_formatter_->setMaximumFractionDigits(1);
+  locale_name_ = locale.getBaseName();
 }
 
-std::string LocaleFormatter::Format(const Date& date) {
+const std::string& LocaleFormatter::DefaultLocaleName() const {
+  return default_locale_name_;
+}
+
+const std::string& LocaleFormatter::LocaleName() const { return locale_name_; }
+
+std::string LocaleFormatter::Format(const Date& date) const {
   if (!date.IsValid()) {
     return "invalid date";
   }
@@ -167,6 +189,14 @@ std::string LocaleFormatter::FormatYears(const DatePeriod& period) const {
   return result;
 }
 
+std::string LocaleFormatter::FormatPercent(double ratio) const {
+  icu::UnicodeString target;
+  percent_formatter_->format(ratio, target);
+  std::string result;
+  target.toUTF8String(result);
+  return result;
+}
+
 icu::UnicodeString LocaleFormatter::WidenYearPattern(
     const icu::UnicodeString& pattern) {
   const int32_t start = pattern.indexOf(u'y');
@@ -183,4 +213,29 @@ icu::UnicodeString LocaleFormatter::WidenYearPattern(
   icu::UnicodeString widened(pattern);
   widened.insert(start, icu::UnicodeString("yy"));
   return widened;
+}
+
+std::vector<LocaleChoice> AvailableLocales() {
+  std::vector<LocaleChoice> choices;
+  for (const icu::Locale& locale : IcuLocales()) {
+    choices.push_back(
+        {.name = locale.getName(), .label = LocaleLabel(locale.getName())});
+  }
+  std::ranges::sort(choices, {}, &LocaleChoice::label);
+  return choices;
+}
+
+bool IsAvailableLocale(const std::string& locale_name) {
+  return std::ranges::any_of(IcuLocales(), [&](const icu::Locale& locale) {
+    return locale_name == locale.getName();
+  });
+}
+
+std::string LocaleLabel(const std::string& locale_name) {
+  icu::UnicodeString label;
+  icu::Locale(locale_name.c_str())
+      .getDisplayName(icu::Locale::getEnglish(), label);
+  std::string result;
+  label.toUTF8String(result);
+  return result;
 }

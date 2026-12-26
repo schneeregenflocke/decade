@@ -17,6 +17,7 @@
 
 #include <unicode/dtitvfmt.h>
 #include <unicode/gregocal.h>
+#include <unicode/numfmt.h>
 #include <unicode/smpdtfmt.h>
 #include <unicode/unistr.h>
 
@@ -29,14 +30,18 @@
 
 class LocaleFormatter {
  public:
-  // Uses the process default locale (as the previous "%x" approach did).
-  LocaleFormatter();
+  // Speaks `default_locale`, e.g. "de_CH", until told otherwise.
+  explicit LocaleFormatter(std::string default_locale);
 
-  // Explicit locale, e.g. "de_CH" — primarily for deterministic tests. An
-  // empty name selects the process default locale.
-  explicit LocaleFormatter(const std::string& locale_name);
+  // An empty name goes back to the default locale.
+  void UseLocale(const std::string& locale_name);
 
-  [[nodiscard]] std::string Format(const Date& date);
+  [[nodiscard]] const std::string& DefaultLocaleName() const;
+
+  // The locale in force, by its ICU name.
+  [[nodiscard]] const std::string& LocaleName() const;
+
+  [[nodiscard]] std::string Format(const Date& date) const;
 
   // Returns an invalid Date unless the whole text is one existing date in this
   // locale.
@@ -49,17 +54,36 @@ class LocaleFormatter {
   // range. Precondition: `period` is not null.
   [[nodiscard]] std::string FormatYears(const DatePeriod& period) const;
 
+  // With one decimal: 0.419 as "41.9%".
+  [[nodiscard]] std::string FormatPercent(double ratio) const;
+
  private:
   // "dd.MM.yy" -> "dd.MM.yyyy"; patterns already carrying a 1- or 4-letter
   // year field ("y" formats the full year) pass through unchanged.
   [[nodiscard]] static icu::UnicodeString WidenYearPattern(
       const icu::UnicodeString& pattern);
 
+  std::string default_locale_name_;
+  std::string locale_name_;
   std::unique_ptr<icu::SimpleDateFormat> parse_formatter_;
   std::unique_ptr<icu::SimpleDateFormat> format_formatter_;
   std::unique_ptr<icu::GregorianCalendar> calendar_;
   std::unique_ptr<icu::DateIntervalFormat> years_formatter_;
+  std::unique_ptr<icu::NumberFormat> percent_formatter_;
   std::vector<std::string> month_names_;
 };
+
+struct LocaleChoice {
+  std::string name;
+  std::string label;
+};
+
+// Every locale ICU carries, sorted by its English label.
+[[nodiscard]] std::vector<LocaleChoice> AvailableLocales();
+
+[[nodiscard]] bool IsAvailableLocale(const std::string& locale_name);
+
+// The English name of a locale: "German (Switzerland)".
+[[nodiscard]] std::string LocaleLabel(const std::string& locale_name);
 
 #endif  // LOCALE_FORMAT_HPP

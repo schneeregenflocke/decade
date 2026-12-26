@@ -4,9 +4,6 @@
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/ext/vector_float3.hpp>
-#include <iomanip>
-#include <ios>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -14,6 +11,7 @@
 #include "../../domain/calendar_config.hpp"
 #include "../../domain/date.hpp"
 #include "../../domain/date_period.hpp"
+#include "../../domain/locale_format.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/timeline_projection.hpp"
 #include "calendar_scene_nodes.hpp"
@@ -130,13 +128,9 @@ void BuildAnnualCoverage(const SectionContext& ctx) {
         (static_cast<float>(covered_days) * ctx.layout.DayWidth()));
     coverage_cells.push_back(coverage_cell);
 
-    const float percent = static_cast<float>(covered_days) /
-                          static_cast<float>(year.LengthDays());
-
-    std::ostringstream coverage_stream;
-    coverage_stream << std::fixed << std::setprecision(1)
-                    << percent * detail::kPercentScale << " %";
-    const auto coverage_text = coverage_stream.str();
+    const std::string coverage_text = ctx.locale_formatter.FormatPercent(
+        static_cast<double>(covered_days) /
+        static_cast<double>(year.LengthDays()));
     const float text_size = ctx.layout.BandPartHeight(BandPart::kCoverage);
 
     const RectF coverage_text_cell = CoverageLabelArea(

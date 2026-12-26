@@ -21,6 +21,7 @@
 #include "../domain/date_entry.hpp"
 #include "../domain/date_entry_preview.hpp"
 #include "../domain/date_period.hpp"
+#include "../domain/locale_config.hpp"
 #include "../domain/locale_format.hpp"
 #include "table_panel_base.hpp"
 
@@ -56,6 +57,9 @@ class DateTablePanel : public TablePanelBase {
   // The calendar's selection, as the date entries in it. The rows follow while
   // the sync box is ticked, without reporting back.
   void ReceiveSelectedEntries(const std::vector<std::size_t>& entries);
+
+  // Spells the dates anew. A text nobody could read stays as typed.
+  void ReceiveLocaleConfig(const LocaleConfig& locale_config);
 
   void ScrollToEntry(std::size_t entry);
 

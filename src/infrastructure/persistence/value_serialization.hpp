@@ -22,6 +22,7 @@
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry.hpp"
 #include "../../domain/font_config.hpp"
+#include "../../domain/locale_config.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/png_export_config.hpp"
 #include "../../domain/shape_configuration.hpp"
@@ -55,6 +56,9 @@ void FromJson(const QJsonObject& object, PngExportConfig& config);
 
 [[nodiscard]] QJsonObject ToJson(const FontConfig& config);
 void FromJson(const QJsonObject& object, FontConfig& config);
+
+[[nodiscard]] QJsonObject ToJson(const LocaleConfig& config);
+void FromJson(const QJsonObject& object, LocaleConfig& config);
 
 [[nodiscard]] QJsonObject ToJson(const TitleConfig& config);
 void FromJson(const QJsonObject& object, TitleConfig& config);

@@ -123,6 +123,7 @@ std::expected<ProjectContent, std::string> ReadProject(
     content.font = default_font;
     content.date_categories = ReadDateCategories(project);
     content.date_entries = ReadValues<DateEntry>(project, "date_entries"_L1);
+    ReadSection(project, "locale"_L1, content.locale);
     ReadSection(project, "page_setup"_L1, content.page_setup);
     ReadSection(project, "font"_L1, content.font);
     ReadSection(project, "title"_L1, content.title);
@@ -142,6 +143,7 @@ std::optional<std::string> WriteProject(const std::string& file_path,
                                         const ProjectContent& content) {
   const QJsonObject project{
       {"format_version"_L1, kFormatVersion},
+      {"locale"_L1, ToJson(content.locale)},
       {"date_categories"_L1, ToJson(content.date_categories)},
       {"date_entries"_L1, ToJson(content.date_entries)},
       {"page_setup"_L1, ToJson(content.page_setup)},

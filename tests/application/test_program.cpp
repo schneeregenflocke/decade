@@ -195,3 +195,25 @@ TEST_F(ProgramOnDisplayTest, AScriptThatDoesNotWorkOutFailsTheRun) {
   EXPECT_EQ(Play("nonsense\n").exit_code, 1);
   EXPECT_EQ(Run({"--script=" + Path("missing.txt")}).exit_code, 1);
 }
+
+TEST_F(ProgramOnDisplayTest, TheChosenLocaleTravelsWithTheProject) {
+  const QString project = Path("plan.json");
+  const QString table = Path("plan.csv");
+
+  const Outcome saving = Play(
+      "tab Locale\nchoose Locale \"English (United States)\"\n"
+      "tab Entries\nedit-cell 1 \"From Date\" 9/20/1998\n"
+      "menu File \"Save As\"\nfile-dialog " +
+          project.toStdString() + "\nmenu File Exit\n",
+      {kSampleDates});
+  ASSERT_EQ(saving.exit_code, 0) << saving.errors;
+
+  const Outcome loading = Play("menu File \"Export csv\"\nfile-dialog " +
+                                   table.toStdString() + "\nmenu File Exit\n",
+                               {project});
+  ASSERT_EQ(loading.exit_code, 0) << loading.errors;
+  std::ifstream csv(table.toStdString());
+  std::string first_row;
+  std::getline(csv, first_row);
+  EXPECT_TRUE(first_row.contains("9/20/1998")) << first_row;
+}

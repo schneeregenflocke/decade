@@ -22,6 +22,8 @@
 #include "../../domain/date_entry.hpp"
 #include "../../domain/date_period.hpp"
 #include "../../domain/font_config.hpp"
+#include "../../domain/locale_config.hpp"
+#include "../../domain/locale_format.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/png_export_config.hpp"
 #include "../../domain/shape_configuration.hpp"
@@ -229,6 +231,17 @@ void FromJson(const QJsonObject& object, FontConfig& config) {
       ReadInt(object, "slant"_L1, static_cast<int>(config.Slant()))));
   config.SetSizePoints(
       ReadPositive(object, "size_points"_L1, config.SizePoints()));
+}
+
+QJsonObject ToJson(const LocaleConfig& config) {
+  return {{"name"_L1, QString::fromStdString(config.Name())}};
+}
+
+void FromJson(const QJsonObject& object, LocaleConfig& config) {
+  const std::string name = ReadString(object, "name"_L1, config.Name());
+  json_fields::Require(name.empty() || IsAvailableLocale(name), "name"_L1,
+                       "a locale name such as de_CH, or empty");
+  config.SetName(name);
 }
 
 QJsonObject ToJson(const TitleConfig& config) {

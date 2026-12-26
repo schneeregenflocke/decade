@@ -12,6 +12,7 @@
 #include "../domain/date_entry_preview.hpp"
 #include "../domain/date_entry_store.hpp"
 #include "../domain/font_config_store.hpp"
+#include "../domain/locale_config_store.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/shape_configuration_store.hpp"
@@ -25,6 +26,7 @@
 #include "../presentation/document_panel.hpp"
 #include "../presentation/font_panel.hpp"
 #include "../presentation/gl_canvas.hpp"
+#include "../presentation/locale_panel.hpp"
 #include "../presentation/main_window.hpp"
 #include "../presentation/page_panel.hpp"
 #include "../presentation/png_export_panel.hpp"
@@ -139,6 +141,23 @@ void BindTitleConfig(QObject& scope, EventBus& bus,
           components.title_setup_panel, &TitleSetupPanel::ReceiveTitleConfig);
   Connect(scope, bus.title_config, &domain::TitleConfigTopic::Published,
           components.calendar_page, &CalendarPage::ReceiveTitleConfig);
+}
+
+void BindLocaleConfig(QObject& scope, EventBus& bus,
+                      const AppComponents& components) {
+  Connect(scope, components.locale_setup_panel,
+          &LocaleSetupPanel::LocaleConfigEdited, components.locale_config_store,
+          &LocaleConfigStore::ReceiveLocaleConfig);
+
+  Connect(scope, bus.locale_config, &domain::LocaleConfigTopic::Published,
+          components.locale_setup_panel,
+          &LocaleSetupPanel::ReceiveLocaleConfig);
+  Connect(scope, bus.locale_config, &domain::LocaleConfigTopic::Published,
+          components.main_window, &MainWindow::ReceiveLocaleConfig);
+  Connect(scope, bus.locale_config, &domain::LocaleConfigTopic::Published,
+          components.data_table_panel, &DateTablePanel::ReceiveLocaleConfig);
+  Connect(scope, bus.locale_config, &domain::LocaleConfigTopic::Published,
+          components.calendar_page, &CalendarPage::ReceiveLocaleConfig);
 }
 
 // The bracket around a burst of changes. The rendering adapter is its only
@@ -403,6 +422,7 @@ void Bind(QObject& scope, EventBus& bus, const AppComponents& components) {
   BindProjectState(scope, bus, components);
   BindFont(scope, bus, components);
   BindTitleConfig(scope, bus, components);
+  BindLocaleConfig(scope, bus, components);
   BindStateBurst(scope, bus, components);
   BindShapeConfiguration(scope, bus, components);
   BindCalendarConfig(scope, bus, components);
@@ -440,6 +460,7 @@ void SendInitialValues(EventBus& bus, const AppComponents& components) {
   components.page_setup_panel.SendDefaultValues();
   components.font_config_store.SendFontConfig();
   components.title_setup_panel.SendDefaultValues();
+  components.locale_config_store.SendLocaleConfig();
   components.calendar_configuration_store.SendCalendarConfig();
   components.png_export_config_store.SendPngExportConfig();
   components.project_document.MarkAsSaved();

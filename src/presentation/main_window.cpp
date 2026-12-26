@@ -20,6 +20,7 @@
 #include <utility>
 
 #include "../application/app_config.hpp"
+#include "../domain/locale_config.hpp"
 #include "../domain/locale_format.hpp"
 #include "../domain/png_export_config.hpp"
 #include "../domain/random_date_entries.hpp"
@@ -31,6 +32,7 @@
 #include "font_panel.hpp"
 #include "gl_canvas.hpp"
 #include "license_panel.hpp"
+#include "locale_panel.hpp"
 #include "main_menu.hpp"
 #include "make_owned.hpp"
 #include "page_panel.hpp"
@@ -54,6 +56,7 @@ MainWindow::MainWindow(QWidget* parent,
   move(config.position);
   resize(config.size);
 
+  FollowLocale();
   CreateLayout(config.maximize_on_start);
   InitMenu();
   MakeOwned<TextCopyMenu>(this);
@@ -73,6 +76,8 @@ PageSetupPanel& MainWindow::PageSetup() { return *page_setup_panel_; }
 
 TitleSetupPanel& MainWindow::TitleSetup() { return *title_setup_panel_; }
 
+LocaleSetupPanel& MainWindow::LocaleSetup() { return *locale_setup_panel_; }
+
 CalendarSetupPanel& MainWindow::CalendarSetup() {
   return *calendar_setup_panel_;
 }
@@ -85,6 +90,10 @@ PngExportPanel& MainWindow::PngExport() { return *png_export_panel_; }
 
 void MainWindow::ReceivePngExportConfig(const PngExportConfig& config) {
   menu_.ShowExportPngDpi(config.Dpi());
+}
+
+void MainWindow::ReceiveLocaleConfig(const LocaleConfig& /*locale_config*/) {
+  FollowLocale();
 }
 
 void MainWindow::ReceiveProjectFilePath(const std::string& file_path) {
@@ -190,6 +199,10 @@ void MainWindow::CreateLayout(bool maximize_on_start) {
   }
 }
 
+void MainWindow::FollowLocale() {
+  setLocale(QLocale(QString::fromStdString(locale_formatter_.LocaleName())));
+}
+
 void MainWindow::CreatePanels(QTabWidget* tabs) {
   auto* data_table_panel = MakeOwned<DateTablePanel>(tabs, locale_formatter_);
   data_table_panel_ = data_table_panel;
@@ -228,6 +241,10 @@ void MainWindow::CreatePanels(QTabWidget* tabs) {
   tabs->addTab(csv_import_panel, "CSV Import");
   tabs->addTab(random_panel, "Random");
   tabs->addTab(document_setup_panel, "Document");
+  auto* locale_setup_panel =
+      MakeOwned<LocaleSetupPanel>(tabs, locale_formatter_);
+  locale_setup_panel_ = locale_setup_panel;
+  tabs->addTab(locale_setup_panel, "Locale");
   tabs->addTab(shape_setup_panel, "Shapes");
   tabs->addTab(calendar_setup_panel, "Timeframe");
   tabs->addTab(png_export_panel, "PNG Export");

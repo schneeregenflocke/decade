@@ -1,6 +1,7 @@
 #ifndef RANDOM_PANEL_HPP
 #define RANDOM_PANEL_HPP
 
+#include <QtCore/QEvent>
 #include <QtCore/QPointer>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QDateEdit>
@@ -21,7 +22,12 @@ class RandomPanel : public QWidget {
  signals:
   void RandomEntriesRequested(const RandomEntriesRequest& request);
 
+ protected:
+  void changeEvent(QEvent* event) override;
+
  private:
+  void ShowDaysInLocale();
+
   [[nodiscard]] RandomEntriesRequest ReadRequest() const;
 
   void ShowMeanLength();

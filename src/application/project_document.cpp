@@ -20,6 +20,7 @@
 #include "../domain/date_entry_store.hpp"
 #include "../domain/font_config.hpp"
 #include "../domain/font_config_store.hpp"
+#include "../domain/locale_config_store.hpp"
 #include "../domain/locale_format.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
@@ -62,6 +63,7 @@ ProjectDocument::ProjectDocument(EventBus& bus,
       state_burst_topic_(bus.state_burst),
       unsaved_changes_topic_(bus.unsaved_changes),
       default_font_(std::move(default_font)),
+      locale_config_store_(bus.locale_config, locale_formatter),
       date_categories_store_(bus.date_categories),
       date_entry_store_(bus.date_entries),
       page_setup_store_(bus.page_setup),
@@ -160,6 +162,10 @@ bool ProjectDocument::HasFilePath() const { return !file_path_.empty(); }
 
 const std::string& ProjectDocument::FilePath() const { return file_path_; }
 
+LocaleConfigStore& ProjectDocument::LocaleConfiguration() {
+  return locale_config_store_;
+}
+
 DateCategoryStore& ProjectDocument::DateCategories() {
   return date_categories_store_;
 }
@@ -190,6 +196,7 @@ PngExportConfigStore& ProjectDocument::PngExportConfiguration() {
 
 ProjectContent ProjectDocument::Content() const {
   return {
+      .locale = locale_config_store_.Get(),
       .date_categories = date_categories_store_.Get().Items(),
       .date_entries = date_entry_store_.Get().Items(),
       .page_setup = page_setup_store_.Get(),
@@ -202,6 +209,7 @@ ProjectContent ProjectDocument::Content() const {
 }
 
 void ProjectDocument::Adopt(const ProjectContent& content) {
+  locale_config_store_.ReceiveLocaleConfig(content.locale);
   // The order counts: categories before entries, because the entry store
   // derives category-dependent state on receipt.
   date_categories_store_.ReceiveDateCategories(content.date_categories);
@@ -245,6 +253,8 @@ void ProjectDocument::FollowChanges(EventBus& bus) {
   QObject::connect(&bus.font_config, &domain::FontConfigTopic::Published,
                    &connection_scope_, follow);
   QObject::connect(&bus.title_config, &domain::TitleConfigTopic::Published,
+                   &connection_scope_, follow);
+  QObject::connect(&bus.locale_config, &domain::LocaleConfigTopic::Published,
                    &connection_scope_, follow);
   QObject::connect(&bus.shape_config_set,
                    &domain::ShapeConfigSetTopic::Published, &connection_scope_,

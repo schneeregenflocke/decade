@@ -14,6 +14,7 @@
 #include "domain/date_entry_list.hpp"
 #include "domain/date_period.hpp"
 #include "domain/font_config.hpp"
+#include "domain/locale_config.hpp"
 #include "domain/locale_format.hpp"
 #include "domain/page_setup_config.hpp"
 #include "domain/random_date_entries.hpp"
@@ -61,6 +62,9 @@ struct BurstRecorder {
     QObject::connect(
         &bus.font_config, &domain::FontConfigTopic::Published,
         [this](const FontConfig&) { events.emplace_back("store"); });
+    QObject::connect(
+        &bus.locale_config, &domain::LocaleConfigTopic::Published,
+        [this](const LocaleConfig&) { events.emplace_back("store"); });
     QObject::connect(
         &bus.title_config, &domain::TitleConfigTopic::Published,
         [this](const TitleConfig&) { events.emplace_back("store"); });
@@ -169,6 +173,43 @@ TEST(ProjectDocumentTest, AProjectWithoutAFontTakesTheDefault) {
   ASSERT_EQ(document.LoadProject(path), std::nullopt);
 
   EXPECT_EQ(document.FontConfiguration().Get(), desktop_font);
+}
+
+TEST(ProjectDocumentTest, TheProjectKeepsItsLocale) {
+  EventBus bus;
+  LocaleFormatter formatter("de_CH");
+  application::ProjectDocument document(bus, formatter);
+  SetPageSize(document);
+  LocaleConfig french;
+  french.SetName("fr_CH");
+  document.LocaleConfiguration().ReceiveLocaleConfig(french);
+  EXPECT_TRUE(document.HasUnsavedChanges());
+  const std::string path = TempFilePath("decade_document_locale.json");
+  ASSERT_FALSE(document.SaveProject(path).has_value());
+
+  document.LocaleConfiguration().ReceiveLocaleConfig(LocaleConfig());
+  ASSERT_EQ(formatter.LocaleName(), "de_CH");
+  ASSERT_EQ(document.LoadProject(path), std::nullopt);
+
+  EXPECT_EQ(document.LocaleConfiguration().Get(), french);
+  EXPECT_EQ(formatter.LocaleName(), "fr_CH");
+}
+
+// Files from before the locale joined name none.
+TEST(ProjectDocumentTest, AProjectWithoutALocaleFollowsTheDesktop) {
+  EventBus bus;
+  LocaleFormatter formatter("de_CH");
+  application::ProjectDocument document(bus, formatter);
+  LocaleConfig french;
+  french.SetName("fr_CH");
+  document.LocaleConfiguration().ReceiveLocaleConfig(french);
+  const std::string path = TempFilePath("decade_document_no_locale.json");
+  std::ofstream(path) << R"({"format_version": 1,
+                             "page_setup": {"size": [297, 210]}})";
+
+  ASSERT_EQ(document.LoadProject(path), std::nullopt);
+
+  EXPECT_EQ(formatter.LocaleName(), "de_CH");
 }
 
 TEST(ProjectDocumentTest, FreshDocumentHasNoFilePath) {

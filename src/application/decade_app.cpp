@@ -11,13 +11,14 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
-#include <memory>
+#include <optional>
 
 #include "../common/debug_log.hpp"
+#include "../domain/locale_format.hpp"
 #include "../presentation/gl_canvas.hpp"
 #include "app_composition.hpp"
+#include "desktop_locale.hpp"
 #include "graphics/graphics_log.hpp"
-#include "locale_services.hpp"
 #include "runtime_info.hpp"
 #include "runtime_options.hpp"
 
@@ -65,9 +66,9 @@ int RunDecadeApp(int& argument_count, char** arguments) {
   }
   qInstallMessageHandler(MessageHandler);
 
-  std::unique_ptr<LocaleServices> locale_services;
+  std::optional<LocaleFormatter> locale_formatter;
   try {
-    locale_services = std::make_unique<LocaleServices>();
+    locale_formatter.emplace(DesktopLocaleName());
   } catch (const std::exception& exception) {
     std::cerr << exception.what() << '\n';
     return EXIT_FAILURE;
@@ -77,8 +78,7 @@ int RunDecadeApp(int& argument_count, char** arguments) {
     PrintRuntimeInfo(std::cout);
   }
 
-  const AppComposition composition(locale_services->locale_formatter(),
-                                   runtime_options);
+  const AppComposition composition(*locale_formatter, runtime_options);
   const int exit_code = QApplication::exec();
   // An interactive start goes on after a failed startup file, so the code
   // tells about it once the window closes.

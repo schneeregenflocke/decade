@@ -24,6 +24,7 @@ struct EventBus {
   domain::UnsavedChangesTopic unsaved_changes;
   domain::FontConfigTopic font_config;
   domain::TitleConfigTopic title_config;
+  domain::LocaleConfigTopic locale_config;
   domain::ShapeConfigSetTopic shape_config_set;
   domain::CalendarConfigTopic calendar_config;
   // The sizes the last layout came out at, for the form to show.

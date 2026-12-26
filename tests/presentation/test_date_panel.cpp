@@ -538,3 +538,35 @@ TEST(DateTablePanelColumnsTest, TheColumnsFitTheirContentAfterEveryChange) {
   EXPECT_EQ(table.horizontalHeader()->length(), table.viewport()->width());
   EXPECT_TRUE(fits());
 }
+
+// Read back out of its text, 10 January would turn into 1 October.
+TEST(DateTablePanelLocaleTest, ANewLocaleSpellsTheSameDatesAnew) {
+  LocaleFormatter formatter("de_CH");
+  DateTablePanel panel(nullptr, formatter);
+  auto& table = *panel.findChild<QTableWidget*>();
+  DateEntry entry;
+  entry.SetDateInterval(
+      DatePeriod(Date::FromYmd(2030, 1, 10), Date::FromYmd(2030, 1, 12)));
+  panel.ReceiveDateCategories({DateCategory("Default")});
+  panel.ReceiveDateEntries({entry, entry});
+  table.item(1, 0)->setText("no date");
+  std::vector<DateEntry> reported;
+  QObject::connect(&panel, &DateTablePanel::DateEntriesEdited,
+                   [&reported](const std::vector<DateEntry>& entries) {
+                     reported = entries;
+                   });
+
+  formatter.UseLocale("en_US");
+  panel.ReceiveLocaleConfig({});
+
+  EXPECT_EQ(table.item(0, 0)->text(), "1/10/2030");
+  EXPECT_EQ(table.item(0, 1)->text(), "1/11/2030");
+  EXPECT_EQ(table.item(1, 0)->text(), "no date");
+  EXPECT_TRUE(table.item(1, 0)->toolTip().contains("12/31/2024"));
+  EXPECT_TRUE(reported.empty());
+
+  table.item(0, 1)->setText("1/20/2030");
+  ASSERT_EQ(reported.size(), 1U);
+  EXPECT_EQ(reported[0].GetDateInterval(),
+            DatePeriod(Date::FromYmd(2030, 1, 10), Date::FromYmd(2030, 1, 21)));
+}

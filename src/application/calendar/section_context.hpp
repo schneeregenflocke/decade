@@ -67,7 +67,6 @@ inline constexpr float kZero = 0.0F;
 inline constexpr float kHalf = 0.5F;
 inline constexpr float kFontScaleMin = 0.5F;
 inline constexpr float kFontScaleMax = 0.75F;
-inline constexpr float kPercentScale = 100.0F;
 
 // A calendar-side adapter over scene_shapes::FillRectangles: it maps a domain
 // ShapeConfiguration onto the general primitives and notes the style ID at

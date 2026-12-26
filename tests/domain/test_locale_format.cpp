@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <string>
+#include <vector>
 
 #include "domain/date.hpp"
 #include "domain/date_period.hpp"
@@ -119,4 +120,41 @@ TEST(LocaleFormatterTest, YearsBeforeTheGregorianReformKeepTheirNumber) {
   EXPECT_EQ(formatter.FormatYears(DatePeriod(Date::FromYmd(1400, 1, 1),
                                              Date::FromYmd(1401, 1, 1))),
             "1400");
+}
+
+TEST(LocaleFormatterTest, SwitchesTheLocaleAndGoesBackToTheDefault) {
+  LocaleFormatter formatter("de_CH");
+  const Date date = Date::FromYmd(2030, 6, 10);
+
+  formatter.UseLocale("en_US");
+  EXPECT_EQ(formatter.LocaleName(), "en_US");
+  EXPECT_EQ(formatter.Format(date), "6/10/2030");
+  EXPECT_EQ(formatter.Parse("6/10/2030"), date);
+  EXPECT_EQ(formatter.MonthNames().back(), "Dec");
+
+  formatter.UseLocale("");
+  EXPECT_EQ(formatter.LocaleName(), "de_CH");
+  EXPECT_EQ(formatter.Format(date), "10.06.2030");
+}
+
+TEST(LocaleFormatterTest, FormatsPercentagesWithOneDecimal) {
+  EXPECT_EQ(LocaleFormatter("de_CH").FormatPercent(0.4186), "41.9%");
+  EXPECT_EQ(LocaleFormatter("en_US").FormatPercent(1.0), "100.0%");
+  EXPECT_EQ(LocaleFormatter("de_DE").FormatPercent(0.5), "50,0\u00A0%");
+}
+
+// A locale that threw would end the program from inside a slot.
+TEST(LocaleFormatterTest, EveryAvailableLocaleWorks) {
+  const std::vector<LocaleChoice> choices = AvailableLocales();
+  ASSERT_FALSE(choices.empty());
+  LocaleFormatter formatter("de_CH");
+  const Date date = Date::FromYmd(2031, 12, 1);
+  for (const LocaleChoice& choice : choices) {
+    ASSERT_NO_THROW(formatter.UseLocale(choice.name)) << choice.name;
+    EXPECT_TRUE(IsAvailableLocale(choice.name)) << choice.name;
+    EXPECT_FALSE(choice.label.empty()) << choice.name;
+    EXPECT_GE(formatter.MonthNames().size(), 12U) << choice.name;
+    EXPECT_EQ(formatter.Parse(formatter.Format(date)), date) << choice.name;
+  }
+  EXPECT_FALSE(IsAvailableLocale("nowhere"));
 }

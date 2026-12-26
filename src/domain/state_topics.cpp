@@ -13,6 +13,7 @@
 #include "date_entry_preview.hpp"
 #include "font_config.hpp"
 #include "hovered_element.hpp"
+#include "locale_config.hpp"
 #include "page_setup_config.hpp"
 #include "png_export_config.hpp"
 #include "scene_snapshot.hpp"
@@ -41,6 +42,10 @@ void PngExportConfigTopic::Publish(const PngExportConfig& png_export_config) {
 
 void FontConfigTopic::Publish(const FontConfig& font_config) {
   emit Published(font_config);
+}
+
+void LocaleConfigTopic::Publish(const LocaleConfig& locale_config) {
+  emit Published(locale_config);
 }
 
 void TitleConfigTopic::Publish(const TitleConfig& title_config) {

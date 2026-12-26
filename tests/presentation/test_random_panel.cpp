@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <QtCore/QDate>
+#include <QtCore/QLocale>
 #include <QtCore/QObject>
 #include <QtCore/Qt>
 #include <QtTest/QTest>
@@ -53,4 +54,15 @@ TEST(RandomPanelTest, TheLastDayNeverPrecedesTheFirst) {
   days[0]->setDate(QDate(2040, 1, 1));
 
   EXPECT_EQ(days[1]->date(), QDate(2040, 1, 1));
+}
+
+TEST(RandomPanelTest, TheDaysFollowTheLocale) {
+  RandomPanel panel(nullptr);
+  auto* day = panel.findChild<QDateEdit*>();
+  day->setDate(QDate(2030, 6, 10));
+
+  panel.setLocale(QLocale("de_CH"));
+  EXPECT_EQ(day->text(), "10.06.2030");
+  panel.setLocale(QLocale("en_US"));
+  EXPECT_EQ(day->text(), "6/10/2030");
 }

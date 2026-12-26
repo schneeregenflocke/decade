@@ -6,6 +6,7 @@
 #include "../domain/calendar_config_store.hpp"
 #include "../domain/date_category_store.hpp"
 #include "../domain/date_entry_store.hpp"
+#include "../domain/locale_config_store.hpp"
 #include "../domain/page_setup_store.hpp"
 #include "../domain/png_export_config_store.hpp"
 #include "../domain/shape_configuration_store.hpp"
@@ -17,6 +18,7 @@
 #include "../presentation/document_panel.hpp"
 #include "../presentation/font_panel.hpp"
 #include "../presentation/gl_canvas.hpp"
+#include "../presentation/locale_panel.hpp"
 #include "../presentation/main_window.hpp"
 #include "../presentation/page_panel.hpp"
 #include "../presentation/png_export_panel.hpp"
@@ -41,6 +43,7 @@ struct AppComponents {
   PageSetupStore& page_setup_store;
   FontConfigStore& font_config_store;
   TitleConfigStore& title_config_store;
+  LocaleConfigStore& locale_config_store;
   ShapeConfigurationStore& shape_configuration_store;
   CalendarConfigStore& calendar_configuration_store;
   PngExportConfigStore& png_export_config_store;
@@ -51,6 +54,7 @@ struct AppComponents {
   DocumentSetupPanel& document_setup_panel;
   PageSetupPanel& page_setup_panel;
   TitleSetupPanel& title_setup_panel;
+  LocaleSetupPanel& locale_setup_panel;
   CalendarSetupPanel& calendar_setup_panel;
   CsvImportPanel& csv_import_panel;
   RandomPanel& random_panel;

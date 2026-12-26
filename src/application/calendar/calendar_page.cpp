@@ -21,6 +21,7 @@
 #include "../../domain/date_entry_preview.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/hovered_element.hpp"
+#include "../../domain/locale_config.hpp"
 #include "../../domain/locale_format.hpp"
 #include "../../domain/page_setup_config.hpp"
 #include "../../domain/shape_configuration.hpp"
@@ -102,6 +103,10 @@ void CalendarPage::ReceiveFont(const FontConfig& font_config) {
     return;
   }
   font_config_ = font_config;
+  Update();
+}
+
+void CalendarPage::ReceiveLocaleConfig(const LocaleConfig& /*locale_config*/) {
   Update();
 }
 

@@ -13,6 +13,7 @@
 #include "date_entry_preview.hpp"
 #include "font_config.hpp"
 #include "hovered_element.hpp"
+#include "locale_config.hpp"
 #include "page_setup_config.hpp"
 #include "png_export_config.hpp"
 #include "scene_snapshot.hpp"
@@ -84,6 +85,16 @@ class FontConfigTopic : public QObject {
 
  signals:
   void Published(const FontConfig& font_config);
+};
+
+class LocaleConfigTopic : public QObject {
+  Q_OBJECT
+
+ public:
+  void Publish(const LocaleConfig& locale_config);
+
+ signals:
+  void Published(const LocaleConfig& locale_config);
 };
 
 class TitleConfigTopic : public QObject {

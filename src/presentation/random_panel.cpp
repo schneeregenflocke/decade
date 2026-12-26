@@ -3,6 +3,8 @@
 #include <QtCore/qtmetamacros.h>
 
 #include <QtCore/QDate>
+#include <QtCore/QEvent>
+#include <QtCore/QLocale>
 #include <QtCore/QPointer>
 #include <QtCore/QString>
 #include <QtWidgets/QCheckBox>
@@ -29,11 +31,6 @@ QDateEdit* DayField(const QDate& day, QWidget* parent) {
   field->setDateRange(QDate(Date::kMinYear, 1, 1),
                       QDate(Date::kMaxYear, kDecember, kLastOfDecember));
   field->setCalendarPopup(true);
-  // Two digits, a short format's custom, do not tell the century.
-  QString format = field->displayFormat();
-  if (!format.contains("yyyy")) {
-    field->setDisplayFormat(format.replace("yy", "yyyy"));
-  }
   // A year typed digit by digit passes through years nobody meant.
   field->setKeyboardTracking(false);
   field->setDate(day);
@@ -55,6 +52,7 @@ RandomPanel::RandomPanel(QWidget* parent) : QWidget(parent) {
   first_day_ = DayField(QDate(year, 1, 1), this);
   last_day_ = DayField(QDate(year, kDecember, kLastOfDecember), this);
   last_day_->setMinimumDate(first_day_->date());
+  ShowDaysInLocale();
 
   probability_ = MakeOwned<QDoubleSpinBox>(this);
   probability_->setDecimals(kProbabilityDecimals);
@@ -93,6 +91,23 @@ RandomPanel::RandomPanel(QWidget* parent) : QWidget(parent) {
   connect(create_button, &QPushButton::clicked, this,
           [this] { emit RandomEntriesRequested(ReadRequest()); });
   ShowMeanLength();
+}
+
+void RandomPanel::changeEvent(QEvent* event) {
+  QWidget::changeEvent(event);
+  if (event->type() == QEvent::LocaleChange) {
+    ShowDaysInLocale();
+  }
+}
+
+void RandomPanel::ShowDaysInLocale() {
+  // Two digits, a short format's custom, do not tell the century.
+  QString format = locale().dateFormat(QLocale::ShortFormat);
+  if (!format.contains("yyyy")) {
+    format.replace("yy", "yyyy");
+  }
+  first_day_->setDisplayFormat(format);
+  last_day_->setDisplayFormat(format);
 }
 
 RandomEntriesRequest RandomPanel::ReadRequest() const {
