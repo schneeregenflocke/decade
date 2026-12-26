@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "calendar_config.hpp"
@@ -31,37 +32,38 @@ std::vector<DatePeriod> SplitAtYearBoundaries(const DatePeriod& period) {
 TimelineProjection::TimelineProjection(const CalendarConfig& config)
     : span_(config.Period()), view_(config.View()) {}
 
-std::size_t TimelineProjection::RowCount() const {
+std::optional<int> TimelineProjection::MonthsPerRow() const {
   switch (view_) {
     case CalendarView::kYearPerRow:
-      return static_cast<std::size_t>(span_.End().Year() -
-                                      span_.Begin().Year());
+      return kMonthsPerYear;
     case CalendarView::kAllYearsInOneRow:
-      return 1;
+      return std::nullopt;
   }
-  return 0;
+  return std::nullopt;
+}
+
+std::size_t TimelineProjection::RowCount() const {
+  return RowOf(span_.Last()) + 1;
 }
 
 DatePeriod TimelineProjection::RowPeriod(std::size_t row) const {
-  switch (view_) {
-    case CalendarView::kYearPerRow: {
-      const int year = span_.Begin().Year() + static_cast<int>(row);
-      return {Date::FromYmd(year, 1, 1), Date::FromYmd(year + 1, 1, 1)};
-    }
-    case CalendarView::kAllYearsInOneRow:
-      return span_;
+  const std::optional<int> months = MonthsPerRow();
+  if (!months) {
+    return span_;
   }
-  return {};
+  const Date begin = span_.Begin().AddMonths(static_cast<int>(row) * *months);
+  return {begin, begin.AddMonths(*months)};
 }
 
 std::size_t TimelineProjection::RowOf(const Date& date) const {
-  switch (view_) {
-    case CalendarView::kYearPerRow:
-      return static_cast<std::size_t>(date.Year() - span_.Begin().Year());
-    case CalendarView::kAllYearsInOneRow:
-      return 0;
+  const std::optional<int> months = MonthsPerRow();
+  if (!months) {
+    return 0;
   }
-  return 0;
+  const int months_into_span =
+      ((date.Year() - span_.Begin().Year()) * kMonthsPerYear) + date.Month() -
+      1;
+  return static_cast<std::size_t>(months_into_span / *months);
 }
 
 std::int64_t TimelineProjection::RowDays() const {
@@ -75,13 +77,7 @@ std::int64_t TimelineProjection::RowDays() const {
 }
 
 ColumnUnit TimelineProjection::Columns() const {
-  switch (view_) {
-    case CalendarView::kYearPerRow:
-      return ColumnUnit::kMonth;
-    case CalendarView::kAllYearsInOneRow:
-      return ColumnUnit::kYear;
-  }
-  return ColumnUnit::kMonth;
+  return MonthsPerRow() ? ColumnUnit::kMonth : ColumnUnit::kYear;
 }
 
 std::vector<DatePeriod> TimelineProjection::SplitAtRowBoundaries(

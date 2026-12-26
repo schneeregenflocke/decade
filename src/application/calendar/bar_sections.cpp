@@ -118,15 +118,19 @@ void BuildAnnualCoverage(const SectionContext& ctx) {
     }
     const DatePeriod year(Date::FromYmd(current_year, 1, 1),
                           Date::FromYmd(current_year + 1, 1, 1));
-    const RectF year_cell = timeline_geometry::PeriodArea(
-        ctx.layout, ctx.projection, year, BandPart::kCoverage);
     const auto covered_days = ctx.date_entry_bars.GetCoveredDays(index);
 
-    RectF coverage_cell = year_cell;
-    coverage_cell.SetRight(
-        year_cell.Left() +
-        (static_cast<float>(covered_days) * ctx.layout.DayWidth()));
-    coverage_cells.push_back(coverage_cell);
+    // The bar runs on into the next row where the covered days outlast one. A
+    // year without any keeps an empty bar for its label to stand beside.
+    std::vector<DatePeriod> pieces = ctx.projection.SplitAtRowBoundaries(
+        {year.Begin(), year.Begin().AddDays(static_cast<int>(covered_days))});
+    if (pieces.empty()) {
+      pieces.emplace_back(year.Begin(), year.Begin());
+    }
+    for (const DatePeriod& piece : pieces) {
+      coverage_cells.push_back(timeline_geometry::PeriodArea(
+          ctx.layout, ctx.projection, piece, BandPart::kCoverage));
+    }
 
     const std::string coverage_text = ctx.locale_formatter.FormatPercent(
         static_cast<double>(covered_days) /
@@ -134,7 +138,7 @@ void BuildAnnualCoverage(const SectionContext& ctx) {
     const float text_size = ctx.layout.BandPartHeight(BandPart::kCoverage);
 
     const RectF coverage_text_cell = CoverageLabelArea(
-        coverage_cell, ctx.font->TextWidth(coverage_text, text_size),
+        coverage_cells.back(), ctx.font->TextWidth(coverage_text, text_size),
         ctx.layout.CalendarArea());
 
     detail::SetCenteredText(

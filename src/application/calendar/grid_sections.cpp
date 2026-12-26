@@ -119,8 +119,10 @@ void BuildYears(const SectionContext& ctx) {
   std::vector<RectF> year_cells;
   for (const DatePeriod& year :
        SplitAtYearBoundaries(ctx.calendar_config.Period())) {
-    year_cells.push_back(timeline_geometry::PeriodArea(
-        ctx.layout, ctx.projection, year, BandPart::kDayStrip));
+    for (const DatePeriod& piece : ctx.projection.SplitAtRowBoundaries(year)) {
+      year_cells.push_back(timeline_geometry::PeriodArea(
+          ctx.layout, ctx.projection, piece, BandPart::kDayStrip));
+    }
   }
 
   detail::FillRectangles(

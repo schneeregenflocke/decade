@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "calendar_config.hpp"
@@ -44,6 +45,9 @@ class TimelineProjection {
   // of the right one.
   [[nodiscard]] std::int64_t RowDays() const;
 
+  // Empty where a single row holds the whole span.
+  [[nodiscard]] std::optional<int> MonthsPerRow() const;
+
   [[nodiscard]] ColumnUnit Columns() const;
 
   // The parts of `period` inside the span, cut where a row ends; empty when
@@ -52,6 +56,7 @@ class TimelineProjection {
       const DatePeriod& period) const;
 
  private:
+  static constexpr int kMonthsPerYear = 12;
   static constexpr std::int64_t kDaysInLeapYear = 366;
 
   DatePeriod span_;
