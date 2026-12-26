@@ -9,9 +9,11 @@
 #include <QtCore/QObject>
 #include <QtCore/QPointer>
 #include <QtCore/QString>
+#include <QtCore/QTimer>
 #include <QtCore/Qt>
 #include <QtGui/QColor>
 #include <QtWidgets/QAbstractItemView>
+#include <QtWidgets/QApplication>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QLabel>
@@ -22,6 +24,7 @@
 #include <QtWidgets/QWidget>
 #include <algorithm>
 #include <cstddef>
+#include <map>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -38,6 +41,44 @@
 #include "../domain/detail/reentry_guard.hpp"
 #include "make_owned.hpp"
 #include "table_panel_base.hpp"
+
+namespace {
+
+// The entry a row holds, as its index among the entries.
+std::optional<std::size_t> EntryInRow(const std::vector<int>& valid_rows,
+                                      int row) {
+  const auto found = std::ranges::lower_bound(valid_rows, row);
+  if (found == valid_rows.end() || *found != row) {
+    return std::nullopt;
+  }
+  return static_cast<std::size_t>(found - valid_rows.begin());
+}
+
+// Where each of the periods stands among the entries, nothing for one that is
+// gone. An entry carries no identity, but the store sorts stably, so of equal
+// periods the n-th stays the n-th.
+std::vector<std::optional<std::size_t>> FindAgain(
+    const std::vector<DatePeriod>& periods,
+    const std::vector<DateEntry>& entries) {
+  std::multimap<DatePeriod, std::size_t> unclaimed;
+  for (std::size_t index = 0; index < entries.size(); ++index) {
+    unclaimed.emplace(entries[index].GetDateInterval(), index);
+  }
+  std::vector<std::optional<std::size_t>> found_again;
+  found_again.reserve(periods.size());
+  for (const DatePeriod& period : periods) {
+    const auto first = unclaimed.lower_bound(period);
+    if (first == unclaimed.end() || first->first != period) {
+      found_again.emplace_back();
+      continue;
+    }
+    found_again.emplace_back(first->second);
+    unclaimed.erase(first);
+  }
+  return found_again;
+}
+
+}  // namespace
 
 DateTablePanel::DateTablePanel(QWidget* parent,
                                LocaleDateFormatter& date_format)
@@ -91,6 +132,7 @@ void DateTablePanel::ReceiveDateEntries(
   const domain::detail::ScopedReentryFlag guard(filling_);
 
   auto valid_rows_list = BuildValidRowsList();
+  const FollowedEntries followed = Follow(valid_rows_list, date_entries);
 
   const auto change_row_number = static_cast<int>(date_entries.size()) -
                                  static_cast<int>(valid_rows_list.size());
@@ -116,8 +158,84 @@ void DateTablePanel::ReceiveDateEntries(
     ShowCategory(row, entry.GetCategory());
   }
   ShowDurationsToNext(valid_rows_list, date_entries);
-  // The entries moved under the rows, so the calendar learns the new ones.
+  SelectAgain(followed, valid_rows_list);
+  // The entries carry new indices, so the calendar learns them.
   SendSelectedEntries();
+}
+
+DateTablePanel::FollowedEntries DateTablePanel::Follow(
+    const std::vector<int>& valid_rows,
+    const std::vector<DateEntry>& date_entries) {
+  std::vector<DatePeriod> periods;
+  periods.reserve(valid_rows.size());
+  for (const int row : valid_rows) {
+    periods.push_back(PeriodInRow(row));
+  }
+  const auto found_again = FindAgain(periods, date_entries);
+
+  FollowedEntries followed;
+  for (const int row : SelectedRows()) {
+    const auto entry = EntryInRow(valid_rows, row);
+    if (!entry) {
+      continue;
+    }
+    if (const auto& again = found_again[*entry]) {
+      followed.selected.push_back(*again);
+    }
+  }
+  const int current_row = next_current_row_.value_or(table()->currentRow());
+  if (const auto entry = EntryInRow(valid_rows, current_row)) {
+    followed.current = found_again[*entry];
+  }
+  return followed;
+}
+
+void DateTablePanel::SelectAgain(const FollowedEntries& followed,
+                                 const std::vector<int>& valid_rows) {
+  // A half-typed row is no entry and stayed where it was.
+  std::vector<int> rows = SelectedRows();
+  std::erase_if(rows, [&valid_rows](int row) {
+    return EntryInRow(valid_rows, row).has_value();
+  });
+  for (const std::size_t entry : followed.selected) {
+    rows.push_back(valid_rows[entry]);
+  }
+  SelectRows(rows);
+  if (followed.current) {
+    MoveCurrentCell(valid_rows[*followed.current]);
+  }
+}
+
+void DateTablePanel::MoveCurrentCell(int row) {
+  const int previous_row = table()->currentRow();
+  if (next_current_row_) {
+    next_current_row_ = row;
+    return;
+  }
+  if (row == previous_row) {
+    return;
+  }
+  next_current_row_ = row;
+  QTimer::singleShot(0, this, [this, previous_row] {
+    const int next_row =
+        std::exchange(next_current_row_, std::nullopt).value_or(previous_row);
+    const QModelIndex current = table()->currentIndex();
+    const QModelIndex next = current.siblingAtRow(next_row);
+    if (current.row() != previous_row || !next.isValid()) {
+      return;
+    }
+    // Tab went on to the next cell and edits it, still in the previous row.
+    const bool is_editing =
+        table()->viewport()->isAncestorOf(QApplication::focusWidget());
+    if (!is_editing) {
+      table()->selectionModel()->setCurrentIndex(next,
+                                                 QItemSelectionModel::NoUpdate);
+      return;
+    }
+    table()->selectionModel()->setCurrentIndex(
+        next, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    table()->edit(next);
+  });
 }
 
 void DateTablePanel::ReceiveDateEntryPreview(const DateEntryPreview& preview) {
@@ -197,6 +315,9 @@ void DateTablePanel::ReceiveSelectedEntries(
   {
     const domain::detail::ScopedReentryFlag guard(filling_);
     SelectRows(rows);
+  }
+  if (!rows.empty()) {
+    table()->scrollTo(table()->model()->index(rows.front(), 0));
   }
   UpdateDeleteButton();
 }
@@ -301,9 +422,8 @@ void DateTablePanel::SendSelectedEntries() {
   const std::vector<int> valid_rows = ValidRows();
   std::vector<std::size_t> entries;
   for (const int row : SelectedRows()) {
-    if (const auto found = std::ranges::lower_bound(valid_rows, row);
-        found != valid_rows.end() && *found == row) {
-      entries.push_back(static_cast<std::size_t>(found - valid_rows.begin()));
+    if (const auto entry = EntryInRow(valid_rows, row)) {
+      entries.push_back(*entry);
     }
   }
   const domain::detail::ScopedReentryFlag guard(sending_selection_);
@@ -319,9 +439,6 @@ void DateTablePanel::SelectRows(const std::vector<int>& rows) {
   }
   table()->selectionModel()->select(selection,
                                     QItemSelectionModel::ClearAndSelect);
-  if (!rows.empty()) {
-    table()->scrollTo(table()->model()->index(rows.front(), 0));
-  }
 }
 
 void DateTablePanel::InsertRow(int row) {

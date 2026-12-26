@@ -6,8 +6,10 @@
 #include <QtCore/QString>
 #include <QtCore/Qt>
 #include <QtTest/QTest>
+#include <QtWidgets/QApplication>
 #include <QtWidgets/QCheckBox>
 #include <QtWidgets/QHeaderView>
+#include <QtWidgets/QLineEdit>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QTableWidget>
 #include <algorithm>
@@ -88,6 +90,8 @@ class ShownEntries {
     return Table().item(row, column)->text();
   }
 
+  [[nodiscard]] int CurrentRow() { return Table().currentRow(); }
+
   std::optional<Entries> reported;
 
  private:
@@ -162,6 +166,27 @@ class EntriesInCategories {
 
   DateTablePanel& Panel() { return panel_; }
 
+  QTableWidget& Table() { return *panel_.findChild<QTableWidget*>(); }
+
+  // Types into a cell the way a person does and ends the edit with `key`.
+  void EnterFromDate(int row, const QString& text, Qt::Key key) {
+    panel_.show();
+    ASSERT_TRUE(QTest::qWaitForWindowActive(&panel_));
+    Table().selectRow(row);
+    Table().setCurrentCell(row, kFromColumn);
+    Table().edit(Table().currentIndex());
+    TypeIntoOpenCell(text, key);
+  }
+
+  static void TypeIntoOpenCell(const QString& text, Qt::Key key) {
+    auto* editor = qobject_cast<QLineEdit*>(QApplication::focusWidget());
+    ASSERT_NE(editor, nullptr);
+    editor->selectAll();
+    QTest::keyClicks(editor, text);
+    QTest::keyClick(editor, key);
+    QCoreApplication::processEvents();
+  }
+
   void ReplaceEntries(const std::vector<DateEntry>& entries) {
     entry_store_.ReceiveDateEntries(entries);
   }
@@ -195,8 +220,6 @@ class EntriesInCategories {
   static constexpr int kFromColumn = 0;
   static constexpr int kToColumn = 1;
   static constexpr int kCategoryColumn = 3;
-
-  QTableWidget& Table() { return *panel_.findChild<QTableWidget*>(); }
 
   domain::DateEntriesTopic entries_topic_;
   domain::DateCategoriesTopic categories_topic_;
@@ -236,8 +259,6 @@ TEST(DateTablePanelSelectionTest, ReceivedEntriesSelectTheirRowsQuietly) {
   EXPECT_FALSE(shown.reported.has_value());
 }
 
-// The bus hands the panel's own selection straight back, translated by a
-// scene that may not know a new entry yet; the panel must not take it.
 TEST(DateTablePanelPreviewTest, ADraggedEntryShowsWhereItStands) {
   ShownEntries shown;
   bool edited = false;
@@ -271,6 +292,8 @@ TEST(DateTablePanelPreviewTest, ADragPastAnotherEntryCountsItsFreeDays) {
   EXPECT_EQ(shown.Cell(2, 5), "");
 }
 
+// The bus hands the panel's own selection straight back, translated by a
+// scene that may not know a new entry yet; the panel must not take it.
 TEST(DateTablePanelSelectionTest, ThePanelIgnoresTheEchoOfItsOwnSelection) {
   ShownEntries shown;
   QObject::connect(
@@ -279,6 +302,59 @@ TEST(DateTablePanelSelectionTest, ThePanelIgnoresTheEchoOfItsOwnSelection) {
   shown.ClickRow(1);
 
   EXPECT_EQ(shown.SelectedRows(), std::vector<int>{1});
+}
+
+// Regression: the selection stayed on the row, so "Delete Row" hit whichever
+// entry had moved there.
+TEST(DateTablePanelSelectionTest, TheSelectionFollowsItsEntry) {
+  ShownEntries shown;
+  shown.ClickRow(1);
+
+  shown.Panel().ReceiveDateEntries(
+      {EntryInJanuary(1999, 0), EntryInJanuary(2000, 1),
+       EntryInJanuary(2001, 2), EntryInJanuary(2002, 3),
+       EntryInJanuary(2003, 4)});
+  QCoreApplication::processEvents();
+
+  EXPECT_EQ(shown.SelectedRows(), std::vector<int>{3});
+  EXPECT_EQ(shown.reported, Entries{3});
+  EXPECT_EQ(shown.CurrentRow(), 3);
+}
+
+TEST(DateTablePanelSelectionTest, OfEqualPeriodsTheSameOneStaysSelected) {
+  ShownEntries shown;
+  shown.Panel().ReceiveDateEntries(
+      {EntryInJanuary(2001, 0), EntryInJanuary(2001, 1)});
+  shown.ClickRow(1);
+
+  shown.Panel().ReceiveDateEntries(
+      {EntryInJanuary(2000, 0), EntryInJanuary(2001, 1),
+       EntryInJanuary(2001, 2), EntryInJanuary(2001, 3)});
+
+  EXPECT_EQ(shown.SelectedRows(), std::vector<int>{2});
+}
+
+TEST(DateTablePanelSelectionTest, AnEntryThatIsGoneLeavesTheSelection) {
+  ShownEntries shown;
+  shown.ClickRow(0);
+  shown.ClickRow(1, Qt::ControlModifier);
+
+  shown.Panel().ReceiveDateEntries(
+      {EntryInJanuary(2002, 0), EntryInJanuary(2003, 1)});
+
+  EXPECT_EQ(shown.SelectedRows(), std::vector<int>{0});
+}
+
+TEST(DateTablePanelSelectionTest, AHalfTypedRowStaysSelected) {
+  ShownEntries shown;
+  shown.Click("Add Row");
+  ASSERT_EQ(shown.SelectedRows(), std::vector<int>{3});
+
+  shown.Panel().ReceiveDateEntries(
+      {EntryInJanuary(2000, 0), EntryInJanuary(2001, 1),
+       EntryInJanuary(2002, 2), EntryInJanuary(2003, 3)});
+
+  EXPECT_EQ(shown.SelectedRows(), std::vector<int>{3});
 }
 
 TEST(DateTablePanelSelectionTest, AnUntickedSyncBoxNeitherReportsNorFollows) {
@@ -358,6 +434,34 @@ TEST(DateTablePanelDateTest, ABlankToDateBecomesTheFromDate) {
 
   EXPECT_EQ(shown.ShownToDate(1), "01.01.2002");
   EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
+}
+
+// The edit moves the entry of 2001 behind the one of 2003.
+TEST(DateTablePanelDateTest, AnEditedEntryKeepsTheSelectionAndTheCurrentCell) {
+  EntriesInCategories shown;
+  shown.TypeToDate(0, "10.01.2005");
+
+  shown.EnterFromDate(0, "01.01.2004", Qt::Key_Return);
+
+  EXPECT_EQ(shown.ShownYears(), (std::vector<int>{2002, 2003, 2004}));
+  // Qt commits a Return through the event loop, and the cell follows after it.
+  EXPECT_TRUE(QTest::qWaitFor([&] { return shown.Table().currentRow() == 2; }));
+  EXPECT_TRUE(shown.Table().item(2, 0)->isSelected());
+  EXPECT_FALSE(shown.Table().item(0, 0)->isSelected());
+}
+
+// Regression: Tab went on in the row the entry had left, so the to-date typed
+// next belonged to another entry.
+TEST(DateTablePanelDateTest, TabGoesOnInTheRowTheEntryMovedTo) {
+  EntriesInCategories shown;
+  shown.TypeToDate(0, "10.01.2005");
+
+  shown.EnterFromDate(0, "01.01.2004", Qt::Key_Tab);
+  shown.TypeIntoOpenCell("05.01.2004", Qt::Key_Return);
+
+  EXPECT_EQ(shown.ShownYears(), (std::vector<int>{2002, 2003, 2004}));
+  EXPECT_EQ(shown.ShownToDate(2), "05.01.2004");
+  EXPECT_EQ(shown.ShownToDate(0), "09.01.2002");
 }
 
 TEST(DateTablePanelMarkTest, TheCellAtFaultSaysWhy) {

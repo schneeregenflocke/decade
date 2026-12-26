@@ -128,10 +128,12 @@ ProjectDocument::ImportCsv(const std::string& file_path) {
 void ProjectDocument::CreateRandomEntries(const RandomEntriesRequest& request) {
   std::random_device seed;
   std::mt19937 engine(seed());
-  std::vector<DateEntry> entries = DrawDateEntries(request, engine);
+  std::vector<DateEntry> entries;
   if (!request.replaces_entries) {
-    entries.append_range(date_entry_store_.Get().Items());
+    entries = date_entry_store_.Get().Items();
   }
+  // Behind the present ones, so those keep their order among equal dates.
+  entries.append_range(DrawDateEntries(request, engine));
   date_entry_store_.ReceiveDateEntries(entries);
 }
 

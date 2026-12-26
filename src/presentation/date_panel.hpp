@@ -13,6 +13,7 @@
 #include <QtWidgets/QWidget>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "../domain/date.hpp"
@@ -37,6 +38,8 @@ class DateTablePanel : public TablePanelBase {
   // shares one locale configuration.
   DateTablePanel(QWidget* parent, LocaleDateFormatter& date_format);
 
+  // The selection and the current cell stay with their entries, wherever those
+  // now stand; an entry that is gone drops out.
   void ReceiveDateEntries(const std::vector<DateEntry>& date_entries);
 
   // Shows a dragged entry where it stands for now. The rows keep their order
@@ -106,6 +109,24 @@ class DateTablePanel : public TablePanelBase {
   // loses its derived columns.
   std::vector<int> BuildValidRowsList();
 
+  // The entries to select and to work on once new ones fill the rows, as
+  // indices among the new ones.
+  struct FollowedEntries {
+    std::vector<std::size_t> selected;
+    std::optional<std::size_t> current;
+  };
+
+  [[nodiscard]] FollowedEntries Follow(
+      const std::vector<int>& valid_rows,
+      const std::vector<DateEntry>& date_entries);
+
+  void SelectAgain(const FollowedEntries& followed,
+                   const std::vector<int>& valid_rows);
+
+  // Not at once: a cell whose edit reorders the rows is still being committed,
+  // and leaving its row would close the editor under Qt's hands.
+  void MoveCurrentCell(int row);
+
   [[nodiscard]] std::vector<int> SelectedRows() const;
 
   [[nodiscard]] bool SyncsSelection() const;
@@ -152,6 +173,7 @@ class DateTablePanel : public TablePanelBase {
   LocaleDateFormatter& date_format_;
   DateCategories date_categories_;
 
+  std::optional<int> next_current_row_;
   bool filling_{false};
   // The selection this panel sends comes straight back over the bus; it is
   // its own, and by then the scene may not yet know the entries it names.
