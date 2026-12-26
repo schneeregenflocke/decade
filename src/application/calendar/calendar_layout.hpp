@@ -20,9 +20,10 @@
 // label/legend areas. Consumers (the section builders) read the results
 // through the accessors; nobody recomputes geometry.
 //
-// The calendar's height falls into bands: one per year, one for the column
-// labels, one for the legend. While the height fits, the rows share the years'
-// bands; a fixed height makes each row one band.
+// The calendar's height falls into bands: one per year or per row, whichever
+// are more, one for the column labels, one for the legend. While the height
+// fits, rows longer than a year share the years' bands; a fixed height makes
+// each row one band.
 //
 // Each axis either fits the page or takes the millimetres of the config's
 // sizing. A fixed axis anchors the calendar at the top left below the title and
@@ -55,8 +56,9 @@ class CalendarLayout {
   // rows of content, not a gap.
   [[nodiscard]] RectF GetPartArea(std::size_t row, BandPart part) const;
 
-  // The height a part takes within one year's band. Texts inside a row and the
-  // legend's samples take it, so they keep their size in every view.
+  // The height a part takes within one band. Texts inside a row and the
+  // legend's samples take it, so they keep their size in every view whose rows
+  // hold a year or more.
   [[nodiscard]] float BandPartHeight(BandPart part) const;
 
   [[nodiscard]] const BandHeights& BandPartHeights() const;
@@ -79,7 +81,8 @@ class CalendarLayout {
   };
 
   [[nodiscard]] static Heights ComputeHeights(const RectF& available,
-                                              const CalendarConfig& config);
+                                              const CalendarConfig& config,
+                                              std::size_t cell_bands);
 
   [[nodiscard]] static Widths ComputeWidths(const RectF& available,
                                             const CalendarConfig& config,

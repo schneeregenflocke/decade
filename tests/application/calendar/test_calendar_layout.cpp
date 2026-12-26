@@ -107,6 +107,23 @@ TEST(CalendarLayoutTest, OneRowForAllYearsKeepsTheBandsOfAYearPerRow) {
   EXPECT_NEAR(one_row.DayWidth(), one_row.CellsArea().Width() / 1095.0F, kTol);
 }
 
+// Rows shorter than a year get a band each, so their texts fit them.
+TEST(CalendarLayoutTest, AQuarterPerRowGetsABandEach) {
+  CalendarConfig config;
+  config.SetYears({.first_year = 2001, .last_year = 2003});
+  config.SetBandProportions(kEqualParts);
+  config.SetView(CalendarView::kQuarterPerRow);
+  const CalendarLayout layout(
+      RectF::FromDimension(RectF::Dimension{.width = 200.0F, .height = 300.0F}),
+      RectF(10.0F, 20.0F, 30.0F, 40.0F), /*title_area_height=*/15.0F, config);
+
+  // (2 header bands + 12 quarters) divide the height.
+  EXPECT_NEAR(layout.GetRowArea(0).Height(), 215.0F / 14.0F, kTol);
+  EXPECT_NEAR(layout.XLabelsArea().Height(), 215.0F / 14.0F, kTol);
+  EXPECT_NEAR(layout.BandPartHeight(BandPart::kDayStrip),
+              layout.GetPartArea(0, BandPart::kDayStrip).Height(), kTol);
+}
+
 TEST(CalendarLayoutTest, FittedLegendSharesItsAreaOutAmongTheEntries) {
   const CalendarLayout layout = MakeLayout();
 

@@ -34,15 +34,16 @@ class TimelineProjection {
 
   [[nodiscard]] std::size_t RowCount() const;
 
-  // Rows ascend from the first day of the span.
+  // Rows ascend from the first day of the span. The last one ends with it, so
+  // under two years per row an odd year stands alone.
   [[nodiscard]] DatePeriod RowPeriod(std::size_t row) const;
 
   // Precondition: the date lies within the span.
   [[nodiscard]] std::size_t RowOf(const Date& date) const;
 
-  // The days a row's width stands for. A year per row takes the longest year,
-  // so every year starts at the left edge and a common year ends one day short
-  // of the right one.
+  // The days a row's width stands for: those of the longest row the view can
+  // have. So every row starts at the left edge and a shorter one, like a common
+  // year, ends short of the right one.
   [[nodiscard]] std::int64_t RowDays() const;
 
   // Empty where a single row holds the whole span.
@@ -57,7 +58,12 @@ class TimelineProjection {
 
  private:
   static constexpr int kMonthsPerYear = 12;
+  static constexpr int kMonthsPerQuarter = 3;
+  static constexpr int kMonthsPerHalfYear = 6;
+  static constexpr std::int64_t kDaysInCommonYear = 365;
   static constexpr std::int64_t kDaysInLeapYear = 366;
+  static constexpr std::int64_t kDaysInLongestQuarter = 92;
+  static constexpr std::int64_t kDaysInLongestHalfYear = 184;
 
   DatePeriod span_;
   CalendarView view_;

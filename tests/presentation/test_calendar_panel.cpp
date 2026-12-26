@@ -123,8 +123,8 @@ TEST(CalendarSetupPanelTest, ChoosingAViewReportsIt) {
 
   QTest::keyClick(view, Qt::Key_Down);
 
-  EXPECT_EQ(view->currentText(), "All Years in One Row");
-  EXPECT_EQ(reported, std::vector{CalendarView::kAllYearsInOneRow});
+  EXPECT_EQ(view->currentText(), "Two Years per Row");
+  EXPECT_EQ(reported, std::vector{CalendarView::kTwoYearsPerRow});
 }
 
 // A fitted width shows its millimetres grey; fixing it takes them over, so the

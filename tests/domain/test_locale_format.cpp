@@ -106,6 +106,17 @@ TEST(LocaleFormatterTest, FormatsYearsInTheLocale) {
   EXPECT_EQ(japanese.FormatYears(one), "2024年");
 }
 
+TEST(LocaleFormatterTest, FormatsAQuarterInTheLocale) {
+  const Date may = Date::FromYmd(2030, 5, 1);
+  EXPECT_EQ(LocaleFormatter("de_CH").FormatQuarter(may), "Q2 2030");
+  EXPECT_EQ(LocaleFormatter("fr_CH").FormatQuarter(may), "T2 2030");
+}
+
+TEST(LocaleFormatterTest, FormatsMonthsFromTheFirstToTheLast) {
+  const DatePeriod half(Date::FromYmd(2030, 1, 1), Date::FromYmd(2030, 7, 1));
+  EXPECT_EQ(LocaleFormatter("de_CH").FormatMonths(half), "Jan.–Juni 2030");
+}
+
 // The page lays out Gregorian months and years, whatever calendar the locale
 // prefers: Thai counts Buddhist years, Persian months begin in March.
 TEST(LocaleFormatterTest, MonthsAndYearsStayGregorian) {

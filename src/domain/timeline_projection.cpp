@@ -38,6 +38,12 @@ std::optional<int> TimelineProjection::MonthsPerRow() const {
       return kMonthsPerYear;
     case CalendarView::kAllYearsInOneRow:
       return std::nullopt;
+    case CalendarView::kQuarterPerRow:
+      return kMonthsPerQuarter;
+    case CalendarView::kHalfYearPerRow:
+      return kMonthsPerHalfYear;
+    case CalendarView::kTwoYearsPerRow:
+      return 2 * kMonthsPerYear;
   }
   return std::nullopt;
 }
@@ -52,7 +58,9 @@ DatePeriod TimelineProjection::RowPeriod(std::size_t row) const {
     return span_;
   }
   const Date begin = span_.Begin().AddMonths(static_cast<int>(row) * *months);
-  return {begin, begin.AddMonths(*months)};
+  // The date after the last supported year is no valid one, so the last row
+  // gets its end from the span rather than from a step beyond it.
+  return {begin, row + 1 < RowCount() ? begin.AddMonths(*months) : span_.End()};
 }
 
 std::size_t TimelineProjection::RowOf(const Date& date) const {
@@ -72,6 +80,12 @@ std::int64_t TimelineProjection::RowDays() const {
       return kDaysInLeapYear;
     case CalendarView::kAllYearsInOneRow:
       return span_.LengthDays();
+    case CalendarView::kQuarterPerRow:
+      return kDaysInLongestQuarter;
+    case CalendarView::kHalfYearPerRow:
+      return kDaysInLongestHalfYear;
+    case CalendarView::kTwoYearsPerRow:
+      return kDaysInLeapYear + kDaysInCommonYear;
   }
   return 0;
 }

@@ -1,5 +1,6 @@
 #include "calendar_layout.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -66,7 +67,8 @@ std::size_t CalendarLayout::ContentIndex(BandPart part) {
 }
 
 CalendarLayout::Heights CalendarLayout::ComputeHeights(
-    const RectF& available, const CalendarConfig& config) {
+    const RectF& available, const CalendarConfig& config,
+    std::size_t cell_bands) {
   const CalendarSizing& sizing = config.Sizing();
   if (sizing.FixesHeight()) {
     const CalendarSizing::Heights& fixed = sizing.FixedHeights();
@@ -76,7 +78,7 @@ CalendarLayout::Heights CalendarLayout::ComputeHeights(
         .legend = fixed.legend,
     };
   }
-  const std::size_t band_count = kLabelAndLegendBands + config.YearCount();
+  const std::size_t band_count = kLabelAndLegendBands + cell_bands;
   const float band = available.Height() / static_cast<float>(band_count);
   return {.band = band, .column_labels = band, .legend = band};
 }
@@ -122,14 +124,15 @@ CalendarLayout::Fields CalendarLayout::Compute(
   below_title.SetTop(fields.title_area.Bottom());
 
   const TimelineProjection projection(calendar_config);
-  const Heights heights = ComputeHeights(below_title, calendar_config);
+  // A fitted height gives every year its band, even where one row shows
+  // several; a fixed one makes each row a band high.
+  const std::size_t bands =
+      calendar_config.Sizing().FixesHeight()
+          ? projection.RowCount()
+          : std::max(projection.RowCount(), calendar_config.YearCount());
+  const Heights heights = ComputeHeights(below_title, calendar_config, bands);
   const Widths widths =
       ComputeWidths(below_title, calendar_config, projection.RowDays());
-  // A fitted height gives every year its band, even where one row shows them
-  // all; a fixed one makes each row a band high.
-  const std::size_t bands = calendar_config.Sizing().FixesHeight()
-                                ? projection.RowCount()
-                                : calendar_config.YearCount();
   const float cells_height = heights.band * static_cast<float>(bands);
 
   fields.calendar_area = RectF(

@@ -86,8 +86,7 @@ TEST_P(TimelineGeometryTest, BesideTheDayStripIsNoDay) {
 }
 
 INSTANTIATE_TEST_SUITE_P(Views, TimelineGeometryTest,
-                         testing::Values(CalendarView::kYearPerRow,
-                                         CalendarView::kAllYearsInOneRow));
+                         testing::ValuesIn(kCalendarViews));
 
 TEST(DayAtTest, ACommonYearEndsADayShortOfItsRow) {
   const Calendar calendar(CalendarView::kYearPerRow);

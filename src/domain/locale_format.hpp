@@ -59,12 +59,22 @@ class LocaleFormatter {
   // range. Precondition: `period` is not null.
   [[nodiscard]] std::string FormatYears(const DatePeriod& period) const;
 
+  // The quarter `date` lies in and its year: "Q1 2030".
+  [[nodiscard]] std::string FormatQuarter(const Date& date) const;
+
+  // The months a period touches, from the first to the last: "Jan – Jun 2030".
+  // Precondition: `period` is not null.
+  [[nodiscard]] std::string FormatMonths(const DatePeriod& period) const;
+
   // With one decimal: 0.419 as "41.9%".
   [[nodiscard]] std::string FormatPercent(double ratio) const;
 
  private:
   [[nodiscard]] std::string FormatWith(const icu::DateFormat& formatter,
                                        const Date& date) const;
+
+  [[nodiscard]] static std::string FormatPeriodWith(
+      const icu::DateIntervalFormat& formatter, const DatePeriod& period);
 
   // "dd.MM.yy" -> "dd.MM.yyyy"; patterns already carrying a 1- or 4-letter
   // year field ("y" formats the full year) pass through unchanged.
@@ -76,8 +86,10 @@ class LocaleFormatter {
   std::unique_ptr<icu::SimpleDateFormat> parse_formatter_;
   std::unique_ptr<icu::SimpleDateFormat> format_formatter_;
   std::unique_ptr<icu::DateFormat> month_name_formatter_;
+  std::unique_ptr<icu::DateFormat> quarter_formatter_;
   std::unique_ptr<icu::GregorianCalendar> calendar_;
   std::unique_ptr<icu::DateIntervalFormat> years_formatter_;
+  std::unique_ptr<icu::DateIntervalFormat> months_formatter_;
   std::unique_ptr<icu::NumberFormat> percent_formatter_;
   std::vector<std::string> month_names_;
 };

@@ -1,5 +1,6 @@
 #include "grid_sections.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -9,6 +10,7 @@
 #include "../../domain/calendar_config.hpp"
 #include "../../domain/calendar_metrics.hpp"
 #include "../../domain/calendar_sizing.hpp"
+#include "../../domain/calendar_view.hpp"
 #include "../../domain/date.hpp"
 #include "../../domain/date_period.hpp"
 #include "../../domain/locale_format.hpp"
@@ -25,20 +27,49 @@ namespace calendar_sections {
 namespace {
 
 constexpr int kDaysPerWeek = 7;
+constexpr float kLabelShareMax = 0.9F;
 
-// One per column of the first row; every row shares them.
-std::vector<std::string> ColumnLabels(const SectionContext& ctx) {
-  switch (ctx.projection.Columns()) {
-    case ColumnUnit::kMonth:
-      return ctx.locale_formatter.MonthNames();
-    case ColumnUnit::kYear: {
-      std::vector<std::string> years;
-      for (const DatePeriod& year :
-           SplitAtYearBoundaries(ctx.projection.RowPeriod(0))) {
-        years.push_back(ctx.locale_formatter.FormatYears(year));
-      }
-      return years;
+// The month names one column stands for: under a quarter per row the first one
+// holds "Jan / Apr / Jul / Oct", under two years per row January comes twice.
+std::vector<std::string> MonthColumnLabels(
+    const std::vector<std::string>& month_names, std::size_t column_count) {
+  std::vector<std::string> labels(column_count);
+  for (std::size_t index = 0;
+       index < std::max(column_count, month_names.size()); ++index) {
+    std::string& label = labels.at(index % column_count);
+    if (!label.empty()) {
+      label += " / ";
     }
+    label += month_names.at(index % month_names.size());
+  }
+  return labels;
+}
+
+// One per column; every row shares them.
+std::vector<std::string> ColumnLabels(const SectionContext& ctx) {
+  if (const auto months = ctx.projection.MonthsPerRow()) {
+    return MonthColumnLabels(ctx.locale_formatter.MonthNames(),
+                             static_cast<std::size_t>(*months));
+  }
+  std::vector<std::string> years;
+  for (const DatePeriod& year :
+       SplitAtYearBoundaries(ctx.projection.RowPeriod(0))) {
+    years.push_back(ctx.locale_formatter.FormatYears(year));
+  }
+  return years;
+}
+
+std::string RowLabel(const SectionContext& ctx, std::size_t row) {
+  const DatePeriod period = ctx.projection.RowPeriod(row);
+  switch (ctx.calendar_config.View()) {
+    case CalendarView::kQuarterPerRow:
+      return ctx.locale_formatter.FormatQuarter(period.Begin());
+    case CalendarView::kHalfYearPerRow:
+      return ctx.locale_formatter.FormatMonths(period);
+    case CalendarView::kYearPerRow:
+    case CalendarView::kTwoYearsPerRow:
+    case CalendarView::kAllYearsInOneRow:
+      return ctx.locale_formatter.FormatYears(period);
   }
   return {};
 }
@@ -55,18 +86,23 @@ std::vector<RectF> EqualColumns(const RectF& area, std::size_t count) {
 }
 
 // Labels carry the application-wide size while their frames follow the page:
-// they label the page, not a cell. A fixed axis sizes the frames across it, so
-// there the labels fit their frame instead, all at the size the widest fits.
+// they label the page, not a cell. They shrink alone where the widest would run
+// out of its frame, as the months of a half-year do. A fixed axis sizes the
+// frames across it, so there the labels fit their frame instead. All of them
+// share one size.
 float LabelSize(const SectionContext& ctx, bool fitted_to_frame,
                 const RectF& frame, const std::vector<std::string>& labels) {
-  if (!fitted_to_frame || labels.empty()) {
-    return ctx.font_config.SizeMillimetres();
+  const float chosen_size = ctx.font_config.SizeMillimetres();
+  if (labels.empty()) {
+    return chosen_size;
   }
-  return detail::CommonTextSize(ctx, frame, labels,
-                                Font::TextScale{
-                                    .height_ratio = detail::kFontScaleMax,
-                                    .width_ratio = detail::kFontScaleMax,
-                                });
+  const auto size_filling = [&](float share) {
+    return detail::CommonTextSize(
+        ctx, frame, labels,
+        Font::TextScale{.height_ratio = share, .width_ratio = share});
+  };
+  return fitted_to_frame ? size_filling(detail::kFontScaleMax)
+                         : std::min(chosen_size, size_filling(kLabelShareMax));
 }
 
 }  // namespace
@@ -94,8 +130,7 @@ CalendarMetrics::TextSizes BuildCalendarLabels(const SectionContext& ctx) {
   std::vector<std::string> row_labels(row_count);
   std::vector<RectF> y_label_frames(row_count);
   for (std::size_t row = 0; row < row_count; ++row) {
-    row_labels.at(row) =
-        ctx.locale_formatter.FormatYears(ctx.projection.RowPeriod(row));
+    row_labels.at(row) = RowLabel(ctx, row);
     RectF& frame = y_label_frames.at(row);
     frame = ctx.layout.GetRowArea(row);
     frame.SetLeft(ctx.layout.YLabelsArea().Left());

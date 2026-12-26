@@ -192,9 +192,25 @@ TEST(ValueSerializationTest, CalendarConfigRoundTrip) {
   EXPECT_FLOAT_EQ(loaded.Sizing().FixedHeights().legend, 7.0F);
 }
 
+TEST(ValueSerializationTest, EveryViewSurvivesTheRoundTrip) {
+  for (const CalendarView view : kCalendarViews) {
+    CalendarConfig config;
+    config.SetView(view);
+    EXPECT_EQ(RoundTrip(config).View(), view) << CalendarViewName(view);
+  }
+}
+
+// Project files carry the numbers.
+TEST(ValueSerializationTest, TheViewsKeepTheirNumbers) {
+  using persistence::serialization_detail::CalendarViewFromNumber;
+  EXPECT_EQ(CalendarViewFromNumber(0), CalendarView::kYearPerRow);
+  EXPECT_EQ(CalendarViewFromNumber(1), CalendarView::kAllYearsInOneRow);
+  EXPECT_EQ(CalendarViewFromNumber(2), CalendarView::kQuarterPerRow);
+  EXPECT_EQ(CalendarViewFromNumber(3), CalendarView::kHalfYearPerRow);
+  EXPECT_EQ(CalendarViewFromNumber(4), CalendarView::kTwoYearsPerRow);
+}
+
 TEST(ValueSerializationTest, UnknownViewNumberFallsBackToAYearPerRow) {
-  EXPECT_EQ(persistence::serialization_detail::CalendarViewFromNumber(1),
-            CalendarView::kAllYearsInOneRow);
   EXPECT_EQ(persistence::serialization_detail::CalendarViewFromNumber(-1),
             CalendarView::kYearPerRow);
   EXPECT_EQ(persistence::serialization_detail::CalendarViewFromNumber(99),

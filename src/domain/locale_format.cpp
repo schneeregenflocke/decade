@@ -109,15 +109,22 @@ void LocaleFormatter::UseLocale(const std::string& locale_name) {
   month_names_ = AbbreviatedMonthNames(gregorian_locale, status);
   years_formatter_.reset(icu::DateIntervalFormat::createInstance(
       icu::UnicodeString("y"), gregorian_locale, status));
+  months_formatter_.reset(icu::DateIntervalFormat::createInstance(
+      icu::UnicodeString("yMMM"), gregorian_locale, status));
   month_name_formatter_.reset(icu::DateFormat::createInstanceForSkeleton(
       icu::UnicodeString("yMMMd"), gregorian_locale, status));
+  quarter_formatter_.reset(icu::DateFormat::createInstanceForSkeleton(
+      icu::UnicodeString("yQQQ"), gregorian_locale, status));
   percent_formatter_.reset(
       icu::NumberFormat::createPercentInstance(locale, status));
   if (U_FAILURE(status) != 0) {
     throw std::runtime_error("ICU locale formatter setup failed");
   }
-  month_name_formatter_->setTimeZone(*icu::TimeZone::getGMT());
-  month_name_formatter_->adoptCalendar(ProlepticCalendar(status).release());
+  for (auto* formatter :
+       {month_name_formatter_.get(), quarter_formatter_.get()}) {
+    formatter->setTimeZone(*icu::TimeZone::getGMT());
+    formatter->adoptCalendar(ProlepticCalendar(status).release());
+  }
   percent_formatter_->setMinimumFractionDigits(1);
   percent_formatter_->setMaximumFractionDigits(1);
   locale_name_ = locale.getBaseName();
@@ -181,7 +188,20 @@ const std::vector<std::string>& LocaleFormatter::MonthNames() const {
   return month_names_;
 }
 
+std::string LocaleFormatter::FormatQuarter(const Date& date) const {
+  return FormatWith(*quarter_formatter_, date);
+}
+
 std::string LocaleFormatter::FormatYears(const DatePeriod& period) const {
+  return FormatPeriodWith(*years_formatter_, period);
+}
+
+std::string LocaleFormatter::FormatMonths(const DatePeriod& period) const {
+  return FormatPeriodWith(*months_formatter_, period);
+}
+
+std::string LocaleFormatter::FormatPeriodWith(
+    const icu::DateIntervalFormat& formatter, const DatePeriod& period) {
   UErrorCode status = U_ZERO_ERROR;
   const auto calendar_at = [&status](const Date& date) {
     auto calendar = ProlepticCalendar(status);
@@ -193,7 +213,7 @@ std::string LocaleFormatter::FormatYears(const DatePeriod& period) const {
   const auto last = calendar_at(period.Last());
   icu::UnicodeString target;
   icu::FieldPosition ignore(icu::FieldPosition::DONT_CARE);
-  years_formatter_->format(*first, *last, target, ignore, status);
+  formatter.format(*first, *last, target, ignore, status);
   if (U_FAILURE(status) != 0) {
     return "invalid period";
   }

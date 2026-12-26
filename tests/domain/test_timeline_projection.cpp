@@ -14,6 +14,14 @@ DatePeriod HalfOpen(int y0, int m0, int d0, int y1, int m1, int d1) {
   return {Date::FromYmd(y0, m0, d0), Date::FromYmd(y1, m1, d1)};
 }
 
+TimelineProjection ProjectionOver(CalendarSpan::YearSpan years,
+                                  CalendarView view) {
+  CalendarConfig config;
+  config.SetYears(years);
+  config.SetView(view);
+  return TimelineProjection(config);
+}
+
 }  // namespace
 
 TEST(SplitAtYearBoundariesTest, WithinSingleYearReturnsUnchanged) {
@@ -160,4 +168,57 @@ TEST(TimelineProjectionTest, AYearPerRowLabelsMonthsAcrossALeapYearsWidth) {
 
   EXPECT_EQ(projection.RowDays(), 366);
   EXPECT_EQ(projection.Columns(), ColumnUnit::kMonth);
+}
+
+TEST(TimelineProjectionTest, AQuarterPerRowHoldsFourRowsAYear) {
+  const auto projection = ProjectionOver(
+      {.first_year = 2023, .last_year = 2024}, CalendarView::kQuarterPerRow);
+
+  EXPECT_EQ(projection.RowCount(), 8U);
+  EXPECT_EQ(projection.RowPeriod(0), HalfOpen(2023, 1, 1, 2023, 4, 1));
+  EXPECT_EQ(projection.RowPeriod(7), HalfOpen(2024, 10, 1, 2025, 1, 1));
+  EXPECT_EQ(projection.Columns(), ColumnUnit::kMonth);
+}
+
+TEST(TimelineProjectionTest, AHalfYearPerRowHoldsTwoRowsAYear) {
+  const auto projection = ProjectionOver(
+      {.first_year = 2023, .last_year = 2024}, CalendarView::kHalfYearPerRow);
+
+  EXPECT_EQ(projection.RowCount(), 4U);
+  EXPECT_EQ(projection.RowPeriod(1), HalfOpen(2023, 7, 1, 2024, 1, 1));
+  EXPECT_EQ(projection.Columns(), ColumnUnit::kMonth);
+}
+
+TEST(TimelineProjectionTest, TwoYearsPerRowLeaveAnOddYearAlone) {
+  const auto projection = ProjectionOver(
+      {.first_year = 2023, .last_year = 2025}, CalendarView::kTwoYearsPerRow);
+
+  EXPECT_EQ(projection.RowCount(), 2U);
+  EXPECT_EQ(projection.RowPeriod(0), HalfOpen(2023, 1, 1, 2025, 1, 1));
+  EXPECT_EQ(projection.RowPeriod(1), HalfOpen(2025, 1, 1, 2026, 1, 1));
+  EXPECT_EQ(projection.Columns(), ColumnUnit::kMonth);
+}
+
+// The rows cover the span without a gap, RowOf finds every one of them, and
+// none outgrows the width; the last supported year included.
+TEST(TimelineProjectionTest, TheRowsOfEveryViewCoverTheSpan) {
+  for (const CalendarView view : kCalendarViews) {
+    for (const CalendarSpan::YearSpan years :
+         {CalendarSpan::YearSpan{.first_year = 2023, .last_year = 2027},
+          CalendarSpan::YearSpan{.first_year = Date::kMaxYear - 2,
+                                 .last_year = Date::kMaxYear}}) {
+      const auto projection = ProjectionOver(years, view);
+      Date next = Date::FromYmd(years.first_year, 1, 1);
+      for (std::size_t row = 0; row < projection.RowCount(); ++row) {
+        const DatePeriod period = projection.RowPeriod(row);
+        EXPECT_EQ(period.Begin(), next) << CalendarViewName(view);
+        EXPECT_EQ(projection.RowOf(period.Begin()), row);
+        EXPECT_EQ(projection.RowOf(period.Last()), row);
+        EXPECT_LE(period.LengthDays(), projection.RowDays());
+        next = period.End();
+      }
+      EXPECT_EQ(next, Date::FromYmd(years.last_year + 1, 1, 1))
+          << CalendarViewName(view);
+    }
+  }
 }
