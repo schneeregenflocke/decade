@@ -2,12 +2,12 @@
 #define LOCALE_PANEL_HPP
 
 #include <QtCore/QPointer>
-#include <QtWidgets/QComboBox>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QWidget>
 
 #include "../domain/locale_config.hpp"
 #include "../domain/locale_format.hpp"
+#include "locale_choice_box.hpp"
 
 // The locale of the project, and a sample of how it writes dates and numbers.
 class LocaleSetupPanel : public QWidget {
@@ -25,8 +25,7 @@ class LocaleSetupPanel : public QWidget {
   void ShowSamples();
 
   const LocaleFormatter& locale_formatter_;
-  // Each entry carries the locale's name as its data.
-  QPointer<QComboBox> locale_;
+  QPointer<LocaleChoiceBox> locale_;
   QPointer<QLabel> date_;
   QPointer<QLabel> months_;
   QPointer<QLabel> years_;

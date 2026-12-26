@@ -87,11 +87,11 @@ class MainWindow : public QMainWindow {
   void ReceiveProjectFilePath(const std::string& file_path);
   void ReceiveUnsavedChanges(bool unsaved_changes);
 
-  // Preselects the tab with this caption (case-insensitively). It reports
-  // whether the tab exists.
   // Hands the locale on to the number and date fields of every panel.
   void ReceiveLocaleConfig(const LocaleConfig& locale_config);
 
+  // Preselects the tab with this caption (case-insensitively). It reports
+  // whether the tab exists.
   [[nodiscard]] bool SelectTab(const std::string& label);
 
   // Brings the entries table to the front and scrolls to the row of the date

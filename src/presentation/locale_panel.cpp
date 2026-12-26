@@ -14,28 +14,17 @@
 #include "../domain/date_period.hpp"
 #include "../domain/locale_config.hpp"
 #include "../domain/locale_format.hpp"
+#include "locale_choice_box.hpp"
 #include "make_owned.hpp"
 
 LocaleSetupPanel::LocaleSetupPanel(QWidget* parent,
                                    const LocaleFormatter& locale_formatter)
     : QWidget(parent), locale_formatter_(locale_formatter) {
-  constexpr int kShortestContents = 20;
-
-  locale_ = MakeOwned<QComboBox>(this);
+  locale_ = MakeOwned<LocaleChoiceBox>(
+      this, "System: " + LocaleLabel(locale_formatter.DefaultLocaleName()));
   locale_->setToolTip(
       "How the calendar, the tables and the CSV files write dates and "
       "numbers. The project keeps it.");
-  // The longest of the names would otherwise set the width of all tabs.
-  locale_->setSizeAdjustPolicy(
-      QComboBox::AdjustToMinimumContentsLengthWithIcon);
-  locale_->setMinimumContentsLength(kShortestContents);
-  locale_->addItem("System: " + QString::fromStdString(LocaleLabel(
-                                    locale_formatter.DefaultLocaleName())),
-                   QString());
-  for (const LocaleChoice& choice : AvailableLocales()) {
-    locale_->addItem(QString::fromStdString(choice.label),
-                     QString::fromStdString(choice.name));
-  }
 
   date_ = MakeOwned<QLabel>(this);
   months_ = MakeOwned<QLabel>(this);
@@ -54,14 +43,13 @@ LocaleSetupPanel::LocaleSetupPanel(QWidget* parent,
 
   connect(locale_.data(), &QComboBox::activated, this, [this] {
     LocaleConfig config;
-    config.SetName(locale_->currentData().toString().toStdString());
+    config.SetName(locale_->ChosenLocale());
     emit LocaleConfigEdited(config);
   });
 }
 
 void LocaleSetupPanel::ReceiveLocaleConfig(const LocaleConfig& locale_config) {
-  locale_->setCurrentIndex(
-      locale_->findData(QString::fromStdString(locale_config.Name())));
+  locale_->ShowLocale(locale_config.Name());
   ShowSamples();
 }
 
