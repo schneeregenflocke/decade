@@ -337,12 +337,12 @@ TEST(DateTablePanelDateTest, AnUnreadableToDateStaysAsTyped) {
   EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 2}));
 }
 
-TEST(DateTablePanelDateTest, ABlankToDateIsASingleDay) {
+TEST(DateTablePanelDateTest, ABlankToDateBecomesTheFromDate) {
   EntriesInCategories shown;
 
   shown.TypeToDate(1, " ");
 
-  EXPECT_EQ(shown.ShownToDate(1), "");
+  EXPECT_EQ(shown.ShownToDate(1), "01.01.2002");
   EXPECT_EQ(shown.Categories(), (std::vector<int>{0, 1, 2}));
 }
 

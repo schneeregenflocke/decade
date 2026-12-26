@@ -27,7 +27,8 @@
 // column shows and accepts the *inclusive* end date, while every DateEntry
 // sent or received carries the internal half-open period [begin, end). The
 // conversion happens exactly here (PeriodFromInclusiveDates on input, Last()
-// on display) and nowhere else.
+// on display) and nowhere else. A to-date left blank means a single day, and
+// the cell then shows that day.
 class DateTablePanel : public TablePanelBase {
   Q_OBJECT
 

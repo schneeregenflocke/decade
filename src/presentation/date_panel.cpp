@@ -218,11 +218,8 @@ void DateTablePanel::SendDateEntries() {
 void DateTablePanel::ShowPeriod(int row, const DatePeriod& period) {
   SetCellText(row, ColumnIndex(Columns::first_date),
               date_format_.Format(period.Begin()));
-  // The to-column shows the inclusive last day; a single-day period
-  // (length 1) shows an empty to-date.
-  SetCellText(
-      row, ColumnIndex(Columns::second_date),
-      period.LengthDays() > 1 ? date_format_.Format(period.Last()) : "");
+  SetCellText(row, ColumnIndex(Columns::second_date),
+              date_format_.Format(period.Last()));
   SetCellText(row, ColumnIndex(Columns::duration),
               std::to_string(period.LengthDays()));
 }
