@@ -83,14 +83,14 @@ CalendarMetrics FittedMetrics() {
 
 }  // namespace
 
-TEST(CalendarSetupPanelTest, ClickingAnnualCoverageHidesItAndItsBandPart) {
+TEST(CalendarSetupPanelTest, ClickingCoverageHidesItAndItsBandPart) {
   constexpr int kWidth = 500;
   constexpr int kHeight = 1400;
   CalendarSetupPanel panel(nullptr);
   std::vector<bool> reported;
   QObject::connect(&panel, &CalendarSetupPanel::CalendarConfigEdited,
                    [&reported](const CalendarConfig& config) {
-                     reported.push_back(config.ShowsAnnualCoverage());
+                     reported.push_back(config.ShowsCoverage());
                    });
   panel.resize(kWidth, kHeight);
   panel.show();

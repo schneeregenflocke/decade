@@ -74,9 +74,9 @@ class WiredCategoriesPanel {
     return table == nullptr ? -1 : table->rowCount();
   }
 
-  [[nodiscard]] glm::vec4 AnnualCoverageFillColor() const {
+  [[nodiscard]] glm::vec4 CoverageFillColor() const {
     return shape_store_.Get()
-        .GetShapeConfiguration(ShapeConfigSet::kAnnualCoverageKey)
+        .GetShapeConfiguration(ShapeConfigSet::kCoverageKey)
         .FillColorDisabled();
   }
 
@@ -133,13 +133,13 @@ TEST(DateCategoriesPanelTest, AddRowClickAddsOneCategoryPerClick) {
   EXPECT_EQ(wired.TableRowCount(), 4);
 }
 
-TEST(DateCategoriesPanelTest, AddRowClicksLeaveTheAnnualCoverageColorAlone) {
+TEST(DateCategoriesPanelTest, AddRowClicksLeaveTheCoverageColorAlone) {
   WiredCategoriesPanel wired;
-  const glm::vec4 before = wired.AnnualCoverageFillColor();
+  const glm::vec4 before = wired.CoverageFillColor();
 
   for (int click = 0; click < 3; ++click) {
     wired.ClickAddRow();
-    ExpectSameColor(wired.AnnualCoverageFillColor(), before);
+    ExpectSameColor(wired.CoverageFillColor(), before);
   }
 }
 

@@ -127,14 +127,14 @@ class WiredShapePanel {
 TEST(ShapeSetupPanelTest, TheListNamesEveryConfigurationByItsKey) {
   const WiredShapePanel wired;
 
-  EXPECT_GE(wired.RowKeyed(ToQString(ShapeConfigSet::kAnnualCoverageKey)), 0);
+  EXPECT_GE(wired.RowKeyed(ToQString(ShapeConfigSet::kCoverageKey)), 0);
   EXPECT_GE(wired.RowKeyed(ToQString(ShapeConfigSet::kPageMarginKey)), 0);
   EXPECT_EQ(wired.RowKeyed(ToQString("Does Not Exist")), -1);
 }
 
 TEST(ShapeSetupPanelTest, ClickingARowEditsTheConfigurationUnderThatKey) {
   WiredShapePanel wired;
-  const int row = wired.RowKeyed(ToQString(ShapeConfigSet::kAnnualCoverageKey));
+  const int row = wired.RowKeyed(ToQString(ShapeConfigSet::kCoverageKey));
   ASSERT_GE(row, 0);
 
   wired.ClickRow(row);
@@ -142,11 +142,11 @@ TEST(ShapeSetupPanelTest, ClickingARowEditsTheConfigurationUnderThatKey) {
 
   ASSERT_TRUE(wired.Edited().has_value());
   const ShapeConfiguration edited =
-      wired.Edited()->GetShapeConfiguration(ShapeConfigSet::kAnnualCoverageKey);
-  EXPECT_EQ(edited.Key(), ShapeConfigSet::kAnnualCoverageKey);
+      wired.Edited()->GetShapeConfiguration(ShapeConfigSet::kCoverageKey);
+  EXPECT_EQ(edited.Key(), ShapeConfigSet::kCoverageKey);
   EXPECT_GT(edited.LineWidthDisabled(),
             ShapeConfigSet{}
-                .GetShapeConfiguration(ShapeConfigSet::kAnnualCoverageKey)
+                .GetShapeConfiguration(ShapeConfigSet::kCoverageKey)
                 .LineWidthDisabled());
 }
 
@@ -174,11 +174,11 @@ TEST(ShapeSetupPanelTest, ACategoryRowReadsAsItsCategoryName) {
 // opacities, while the two per-part buttons only show the colour.
 TEST(ShapeSetupPanelTest, TheColorButtonColoursOutlineAndFillAndKeepsOpacity) {
   WiredShapePanel wired;
-  const int row = wired.RowKeyed(ToQString(ShapeConfigSet::kAnnualCoverageKey));
+  const int row = wired.RowKeyed(ToQString(ShapeConfigSet::kCoverageKey));
   ASSERT_GE(row, 0);
   wired.ClickRow(row);
-  const ShapeConfiguration before = ShapeConfigSet{}.GetShapeConfiguration(
-      ShapeConfigSet::kAnnualCoverageKey);
+  const ShapeConfiguration before =
+      ShapeConfigSet{}.GetShapeConfiguration(ShapeConfigSet::kCoverageKey);
 
   const std::vector<ColorButton*> buttons = wired.ColorButtons();
   ASSERT_EQ(buttons.size(), 3U);
@@ -201,7 +201,7 @@ TEST(ShapeSetupPanelTest, TheColorButtonColoursOutlineAndFillAndKeepsOpacity) {
 
   ASSERT_TRUE(wired.Edited().has_value());
   const ShapeConfiguration after =
-      wired.Edited()->GetShapeConfiguration(ShapeConfigSet::kAnnualCoverageKey);
+      wired.Edited()->GetShapeConfiguration(ShapeConfigSet::kCoverageKey);
   EXPECT_NEAR(after.OutlineColorDisabled()[1], 128.0F / 255.0F, 1e-3F);
   EXPECT_NEAR(after.FillColorDisabled()[1], 128.0F / 255.0F, 1e-3F);
   EXPECT_NEAR(after.OutlineColorDisabled()[3], before.OutlineColorDisabled()[3],

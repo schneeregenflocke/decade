@@ -202,7 +202,7 @@ TEST(CalendarLayoutTest, FixedHeightGivesTheOneRowOneBand) {
   EXPECT_NEAR(layout.CellsArea().Height(), 5.0F, kTol);
 }
 
-// A hidden annual coverage takes its millimetres out of a fixed band; the
+// A hidden coverage takes its millimetres out of a fixed band; the
 // other parts keep theirs.
 TEST(CalendarLayoutTest, HiddenCoverageShrinksAFixedBand) {
   CalendarSizing sizing;
@@ -214,7 +214,7 @@ TEST(CalendarLayoutTest, HiddenCoverageShrinksAFixedBand) {
   CalendarConfig config;
   config.SetYears({.first_year = 2001, .last_year = 2003});
   config.SetSizing(sizing);
-  config.SetShowsAnnualCoverage(false);
+  config.SetShowsCoverage(false);
   const CalendarLayout layout(page, RectF(10.0F, 20.0F, 30.0F, 40.0F),
                               /*title_area_height=*/15.0F, config);
 

@@ -57,14 +57,14 @@ TEST(CalendarSpanTest, PeriodRunsFromFirstJanuaryToTheNextAfterLastYear) {
   EXPECT_EQ(span.Period().End(), Date::FromYmd(2033, 1, 1));
 }
 
-TEST(CalendarConfigTest, HiddenAnnualCoverageLaysOutNoCoveragePart) {
+TEST(CalendarConfigTest, HiddenCoverageLaysOutNoCoveragePart) {
   constexpr auto kCoverage = std::to_underlying(BandPart::kCoverage);
   CalendarConfig config;
   const BandProportions stored = config.GetBandProportions();
   ASSERT_GT(stored.at(kCoverage), 0.0F);
   EXPECT_EQ(config.LaidOutBandParts(), stored);
 
-  config.SetShowsAnnualCoverage(false);
+  config.SetShowsCoverage(false);
 
   BandProportions expected = stored;
   expected.at(kCoverage) = 0.0F;

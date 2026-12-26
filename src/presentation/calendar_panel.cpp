@@ -65,7 +65,7 @@ CalendarSetupForm::CalendarSetupForm(QWidget* parent) : QWidget(parent) {
   first_year_->setRange(Date::kMinYear, Date::kMaxYear);
   last_year_ = MakeOwned<QSpinBox>(this);
   last_year_->setRange(Date::kMinYear, Date::kMaxYear);
-  shows_annual_coverage_ = MakeOwned<QCheckBox>(this);
+  shows_coverage_ = MakeOwned<QCheckBox>(this);
 
   auto* view_layout = MakeOwned<QFormLayout>();
   view_layout->addRow("Calendar view", view_.data());
@@ -76,7 +76,7 @@ CalendarSetupForm::CalendarSetupForm(QWidget* parent) : QWidget(parent) {
   span_layout->addRow("Last year", last_year_.data());
 
   auto* elements_layout = MakeOwned<QFormLayout>();
-  elements_layout->addRow("Annual coverage", shows_annual_coverage_.data());
+  elements_layout->addRow("Annual coverage", shows_coverage_.data());
 
   auto* vertical_layout = MakeOwned<QVBoxLayout>();
   vertical_layout->addWidget(SectionLabel("View"));
@@ -99,11 +99,10 @@ CalendarSetupForm::CalendarSetupForm(QWidget* parent) : QWidget(parent) {
             RefreshSpanLimitsState();
             ReportChange();
           });
-  connect(shows_annual_coverage_.data(), &QCheckBox::toggled, this,
-          [this](bool) {
-            RefreshEditability();
-            ReportChange();
-          });
+  connect(shows_coverage_.data(), &QCheckBox::toggled, this, [this](bool) {
+    RefreshEditability();
+    ReportChange();
+  });
   connect(first_year_.data(), &QSpinBox::valueChanged, this,
           [this](int) { ReportChange(); });
   connect(last_year_.data(), &QSpinBox::valueChanged, this,
@@ -290,7 +289,7 @@ void CalendarSetupForm::LoadConfig(const CalendarConfig& config) {
   fit_years_to_entries_->setChecked(config.IsFitYearsToEntries());
   first_year_->setValue(config.FirstYear());
   last_year_->setValue(config.LastYear());
-  shows_annual_coverage_->setChecked(config.ShowsAnnualCoverage());
+  shows_coverage_->setChecked(config.ShowsCoverage());
 
   const CalendarSizing& sizing = config.Sizing();
   width_mode_->SetFixed(sizing.FixesWidth());
@@ -333,7 +332,7 @@ CalendarConfig CalendarSetupForm::ReadConfig() const {
       .first_year = first_year_->value(),
       .last_year = last_year_->value(),
   });
-  config.SetShowsAnnualCoverage(shows_annual_coverage_->isChecked());
+  config.SetShowsCoverage(shows_coverage_->isChecked());
   config.SetSizing(ReadSizing());
 
   return config;
@@ -372,7 +371,7 @@ BandHeights CalendarSetupForm::LaidOutHeights() const {
     heights.at(index) =
         static_cast<float>(band_rows_.at(index).height->value());
   }
-  if (!shows_annual_coverage_->isChecked()) {
+  if (!shows_coverage_->isChecked()) {
     heights.at(std::to_underlying(BandPart::kCoverage)) = 0.0F;
   }
   return heights;
@@ -449,7 +448,7 @@ void CalendarSetupForm::TakeOverMetricHeights() {
     // A hidden coverage was laid out at nothing; its height stays for when it
     // shows again.
     const bool hidden = index == std::to_underlying(BandPart::kCoverage) &&
-                        !shows_annual_coverage_->isChecked();
+                        !shows_coverage_->isChecked();
     if (!hidden) {
       ShowValue(*band_rows_.at(index).height,
                 static_cast<double>(heights.parts.at(index)));
@@ -476,7 +475,7 @@ void CalendarSetupForm::RefreshEditability() {
   }
 
   const bool fixes_height = height_mode_->IsFixed();
-  const bool shows_coverage = shows_annual_coverage_->isChecked();
+  const bool shows_coverage = shows_coverage_->isChecked();
   for (std::size_t index = 0; index < kBandPartCount; ++index) {
     const bool laid_out =
         shows_coverage || index != std::to_underlying(BandPart::kCoverage);

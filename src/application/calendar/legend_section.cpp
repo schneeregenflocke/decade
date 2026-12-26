@@ -97,14 +97,14 @@ LegendResult BuildLegend(const SectionContext& ctx) {
         .style = ctx.shape_config.GetDynamicConfiguration(index),
     });
   }
-  if (ctx.calendar_config.ShowsAnnualCoverage()) {
+  if (ctx.calendar_config.ShowsCoverage()) {
     entries.push_back({
         .id = "annual coverage",
         .label = std::string(ShapeConfigSet::FixedConfigurationLabel(
-            ShapeConfigSet::kAnnualCoverageKey)),
+            ShapeConfigSet::kCoverageKey)),
         .bar_height = ctx.layout.BandPartHeight(BandPart::kCoverage),
         .style = ctx.shape_config.GetShapeConfiguration(
-            ShapeConfigSet::kAnnualCoverageKey),
+            ShapeConfigSet::kCoverageKey),
     });
   }
   RectF drawn = ctx.layout.LegendArea();

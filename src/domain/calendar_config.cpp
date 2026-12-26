@@ -52,13 +52,9 @@ void CalendarConfig::SetFitYearsToEntries(bool fit) {
   fit_years_to_entries_ = fit;
 }
 
-bool CalendarConfig::ShowsAnnualCoverage() const {
-  return shows_annual_coverage_;
-}
+bool CalendarConfig::ShowsCoverage() const { return shows_coverage_; }
 
-void CalendarConfig::SetShowsAnnualCoverage(bool shows) {
-  shows_annual_coverage_ = shows;
-}
+void CalendarConfig::SetShowsCoverage(bool shows) { shows_coverage_ = shows; }
 
 const BandProportions& CalendarConfig::GetBandProportions() const {
   return band_proportions_;
@@ -71,7 +67,7 @@ void CalendarConfig::SetBandProportions(const BandProportions& proportions) {
 std::array<float, kBandPartCount> CalendarConfig::LaidOutBandParts() const {
   std::array<float, kBandPartCount> parts =
       sizing_.FixesHeight() ? sizing_.FixedHeights().parts : band_proportions_;
-  if (!shows_annual_coverage_) {
+  if (!shows_coverage_) {
     parts.at(std::to_underlying(BandPart::kCoverage)) = 0.0F;
   }
   return parts;

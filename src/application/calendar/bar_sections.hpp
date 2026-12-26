@@ -16,7 +16,7 @@ namespace calendar_sections {
 [[nodiscard]] RectF CoverageLabelArea(const RectF& bar, float text_width,
                                       const RectF& calendar_area);
 
-void BuildAnnualCoverage(const SectionContext& ctx);
+void BuildCoverage(const SectionContext& ctx);
 
 }  // namespace calendar_sections
 

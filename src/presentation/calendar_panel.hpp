@@ -21,7 +21,7 @@
 #include "sizing_mode_switch.hpp"
 
 // The form that edits a CalendarConfig: the view, the calendar's year span,
-// whether the annual coverage shows, and the calendar's size, one group per
+// whether the coverage shows, and the calendar's size, one group per
 // axis. It is a pure view — LoadConfig() pushes a config into the widgets,
 // ReadConfig() reads the widgets back into a config — so the owning panel never
 // reaches into the individual fields.
@@ -109,7 +109,7 @@ class CalendarSetupForm : public QWidget {
   QPointer<QCheckBox> fit_years_to_entries_;
   QPointer<QSpinBox> first_year_;
   QPointer<QSpinBox> last_year_;
-  QPointer<QCheckBox> shows_annual_coverage_;
+  QPointer<QCheckBox> shows_coverage_;
 
   QPointer<SizingModeSwitch> width_mode_;
   QPointer<QDoubleSpinBox> day_width_;

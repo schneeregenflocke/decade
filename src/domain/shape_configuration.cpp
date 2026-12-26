@@ -100,7 +100,7 @@ std::string_view ShapeConfigSet::FixedConfigurationLabel(std::string_view key) {
               {kSundayShapesKey, "Sunday Shapes"},
               {kMonthsShapesKey, "Months Shapes"},
               {kYearsShapesKey, "Years Shapes"},
-              {kAnnualCoverageKey, "Annual Coverage"},
+              {kCoverageKey, "Annual Coverage"},
           },
   };
   const auto* found = std::ranges::find(
@@ -221,9 +221,9 @@ std::vector<ShapeConfiguration> ShapeConfigSet::BuildDefaults() {
   const glm::vec4 mid_gray_transparent{kHalf, kHalf, kHalf, kZero};
   const glm::vec4 dark_quarter{kQuarter, kQuarter, kQuarter, kOne};
   const glm::vec4 dark_quarter_transparent{kQuarter, kQuarter, kQuarter, kZero};
-  // The annual coverage is no category: a neutral grey tells the aggregate
+  // The coverage is no category: a neutral grey tells the aggregate
   // apart from the categories it sums up.
-  const glm::vec3 annual_coverage_gray{kMid, kMid, kMid};
+  const glm::vec3 coverage_gray{kMid, kMid, kMid};
 
   return {
       ShapeConfiguration{std::string(kPageMarginKey), false, false,
@@ -253,7 +253,6 @@ std::vector<ShapeConfiguration> ShapeConfigSet::BuildDefaults() {
           std::string(kYearsShapesKey), false, false, kLineWidthThin,
           ShapeConfiguration::OutlineColorValue{dark_quarter},
           ShapeConfiguration::FillColorValue{dark_quarter_transparent}},
-      MakeBarStyledConfiguration(std::string(kAnnualCoverageKey),
-                                 annual_coverage_gray),
+      MakeBarStyledConfiguration(std::string(kCoverageKey), coverage_gray),
   };
 }

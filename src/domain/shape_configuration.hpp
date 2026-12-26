@@ -103,7 +103,7 @@ class ShapeConfigSet {
   // grey, because it aggregates the categories instead of being one. Coverage
   // rather than sum, because the bar measures the marked days of a year and the
   // figure beside it their share of that year — a sum leaves open of what.
-  static constexpr std::string_view kAnnualCoverageKey = "annual_coverage";
+  static constexpr std::string_view kCoverageKey = "annual_coverage";
 
   // What the shapes list and the legend show for a fixed key; an unknown key
   // comes back as it is. A category configuration reads as its category's
@@ -197,7 +197,7 @@ class ShapeConfigSet {
   // Builds a bar-styled shape configuration around the given colour: a stronger
   // outline than fill, so the box has a visible border while the fill stays
   // pastel. The single source of that alpha recipe, for the bar categories and
-  // for the annual coverage alike.
+  // for the coverage alike.
   static ShapeConfiguration MakeBarStyledConfiguration(std::string key,
                                                        const glm::vec3& color);
 

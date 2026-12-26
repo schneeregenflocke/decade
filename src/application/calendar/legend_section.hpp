@@ -5,7 +5,7 @@
 #include "section_context.hpp"
 
 // The legend below the calendar: one label plus one sample bar per date
-// category, and the annual coverage after them while it is shown.
+// category, and the coverage after them while it is shown.
 
 namespace calendar_sections {
 

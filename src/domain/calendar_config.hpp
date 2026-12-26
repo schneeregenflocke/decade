@@ -53,14 +53,14 @@ class CalendarConfig : public CalendarSpan {
   [[nodiscard]] bool IsFitYearsToEntries() const;
   void SetFitYearsToEntries(bool fit);
 
-  [[nodiscard]] bool ShowsAnnualCoverage() const;
-  void SetShowsAnnualCoverage(bool shows);
+  [[nodiscard]] bool ShowsCoverage() const;
+  void SetShowsCoverage(bool shows);
 
   [[nodiscard]] const BandProportions& GetBandProportions() const;
   void SetBandProportions(const BandProportions& proportions);
 
   // What the layout divides a band by: the fixed millimetres while the height
-  // is fixed, the proportions otherwise. A hidden annual coverage gives its
+  // is fixed, the proportions otherwise. A hidden coverage gives its
   // part back, while the stored values keep it for later.
   [[nodiscard]] std::array<float, kBandPartCount> LaidOutBandParts() const;
 
@@ -77,7 +77,7 @@ class CalendarConfig : public CalendarSpan {
 
   CalendarView view_{CalendarView::kYearPerRow};
   bool fit_years_to_entries_{true};
-  bool shows_annual_coverage_{true};
+  bool shows_coverage_{true};
   BandProportions band_proportions_{
       kProportionSmall,  kProportionLarge, kProportionMedium, kProportionLarge,
       kProportionMedium, kProportionLarge, kProportionSmall,

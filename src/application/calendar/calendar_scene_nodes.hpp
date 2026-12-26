@@ -84,12 +84,12 @@ struct CalendarSceneNodes {
   static constexpr std::string_view kDateBarsName = "Date Bars";
   std::shared_ptr<SceneNode> date_bars;
 
-  static constexpr std::string_view kAnnualCoverageName = "Annual Coverage";
-  ShapeNode<BoxesShape> annual_coverage;
+  static constexpr std::string_view kCoverageName = "Annual Coverage";
+  ShapeNode<BoxesShape> coverage;
 
-  static constexpr std::string_view kAnnualCoverageLabelsName =
+  static constexpr std::string_view kCoverageLabelsName =
       "Annual Coverage Labels";
-  std::shared_ptr<SceneNode> annual_coverage_labels;
+  std::shared_ptr<SceneNode> coverage_labels;
 
   static constexpr std::string_view kLegendFrameName = "Legend Frame";
   // The legend frame is a leaf with no later updates, so it has no handle here;

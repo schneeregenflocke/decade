@@ -100,14 +100,12 @@ RectF CoverageLabelArea(const RectF& bar, float text_width,
   return label;
 }
 
-void BuildAnnualCoverage(const SectionContext& ctx) {
-  const auto& node_cells = ctx.nodes.annual_coverage;
-  auto coverage_labels =
-      detail::TextPool(ctx, ctx.nodes.annual_coverage_labels);
+void BuildCoverage(const SectionContext& ctx) {
+  const auto& node_cells = ctx.nodes.coverage;
+  auto coverage_labels = detail::TextPool(ctx, ctx.nodes.coverage_labels);
 
-  const std::size_t drawn_years = ctx.calendar_config.ShowsAnnualCoverage()
-                                      ? ctx.date_entry_bars.GetSpan()
-                                      : 0;
+  const std::size_t drawn_years =
+      ctx.calendar_config.ShowsCoverage() ? ctx.date_entry_bars.GetSpan() : 0;
   std::vector<RectF> coverage_cells;
 
   for (std::size_t index = 0; index < drawn_years; ++index) {
@@ -147,9 +145,9 @@ void BuildAnnualCoverage(const SectionContext& ctx) {
         coverage_text, coverage_text_cell.Center(), text_size);
   }
 
-  detail::FillRectangles(node_cells, coverage_cells,
-                         ctx.shape_config.GetShapeConfiguration(
-                             ShapeConfigSet::kAnnualCoverageKey));
+  detail::FillRectangles(
+      node_cells, coverage_cells,
+      ctx.shape_config.GetShapeConfiguration(ShapeConfigSet::kCoverageKey));
 }
 
 }  // namespace calendar_sections

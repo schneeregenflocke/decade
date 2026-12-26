@@ -34,9 +34,7 @@ TEST(ProjectContentTest, EveryPartCounts) {
       [](ProjectContent& content) {
         content.calendar.SetYears({.first_year = 1998, .last_year = 1999});
       },
-      [](ProjectContent& content) {
-        content.calendar.SetShowsAnnualCoverage(false);
-      },
+      [](ProjectContent& content) { content.calendar.SetShowsCoverage(false); },
       [](ProjectContent& content) {
         CalendarSizing sizing = content.calendar.Sizing();
         sizing.SetFixesWidth(true);

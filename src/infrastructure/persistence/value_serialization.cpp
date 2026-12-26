@@ -370,7 +370,7 @@ QJsonObject ToJson(const CalendarConfig& config) {
       {"last_year"_L1, config.LastYear()},
       {"fit_years_to_entries"_L1, config.IsFitYearsToEntries()},
       {"view"_L1, static_cast<int>(config.View())},
-      {"shows_annual_coverage"_L1, config.ShowsAnnualCoverage()},
+      {"shows_annual_coverage"_L1, config.ShowsCoverage()},
       {"band_proportions"_L1, FloatsToJson(config.GetBandProportions())},
       {"sizing"_L1, ToJson(config.Sizing())},
   };
@@ -389,8 +389,8 @@ void FromJson(const QJsonObject& object, CalendarConfig& config) {
                                        config.IsFitYearsToEntries()));
   config.SetView(serialization_detail::CalendarViewFromNumber(
       ReadInt(object, "view"_L1, static_cast<int>(config.View()))));
-  config.SetShowsAnnualCoverage(ReadBool(object, "shows_annual_coverage"_L1,
-                                         config.ShowsAnnualCoverage()));
+  config.SetShowsCoverage(
+      ReadBool(object, "shows_annual_coverage"_L1, config.ShowsCoverage()));
   config.SetBandProportions(ReadNotNegatives(object, "band_proportions"_L1,
                                              config.GetBandProportions()));
   CalendarSizing sizing = config.Sizing();

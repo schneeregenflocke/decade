@@ -160,7 +160,7 @@ TEST(ValueSerializationTest, CalendarConfigRoundTrip) {
   CalendarConfig config;
   config.SetYears({.first_year = 1998, .last_year = 2003});
   config.SetFitYearsToEntries(false);
-  config.SetShowsAnnualCoverage(false);
+  config.SetShowsCoverage(false);
   config.SetView(CalendarView::kAllYearsInOneRow);
   config.SetBandProportions({1.0F, 2.0F, 3.0F, 4.0F, 5.0F, 6.0F, 7.0F});
   CalendarSizing sizing;
@@ -178,7 +178,7 @@ TEST(ValueSerializationTest, CalendarConfigRoundTrip) {
   EXPECT_EQ(loaded.FirstYear(), 1998);
   EXPECT_EQ(loaded.LastYear(), 2003);
   EXPECT_FALSE(loaded.IsFitYearsToEntries());
-  EXPECT_FALSE(loaded.ShowsAnnualCoverage());
+  EXPECT_FALSE(loaded.ShowsCoverage());
   EXPECT_EQ(loaded.View(), CalendarView::kAllYearsInOneRow);
   EXPECT_EQ(loaded.GetBandProportions(), config.GetBandProportions());
   EXPECT_TRUE(loaded.Sizing().FixesWidth());

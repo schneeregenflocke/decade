@@ -91,23 +91,22 @@ TEST(ShapeConfigSetTest,
   EXPECT_FLOAT_EQ(kept.OutlineColorDisabled()[0], 0.1F);
 }
 
-// The annual coverage aggregates the categories instead of being one, so
+// The coverage aggregates the categories instead of being one, so
 // neither adding nor removing a category may recolour it — least of all over a
 // colour the user picked.
-TEST(ShapeConfigSetTest,
-     SyncToDateCategoriesKeepsTheAnnualCoverageConfiguration) {
+TEST(ShapeConfigSetTest, SyncToDateCategoriesKeepsTheCoverageConfiguration) {
   ShapeConfigSet set;
   const ShapeConfiguration initial =
-      set.GetShapeConfiguration(ShapeConfigSet::kAnnualCoverageKey);
-  ASSERT_EQ(initial.Key(), ShapeConfigSet::kAnnualCoverageKey);
+      set.GetShapeConfiguration(ShapeConfigSet::kCoverageKey);
+  ASSERT_EQ(initial.Key(), ShapeConfigSet::kCoverageKey);
 
   set.SyncToDateCategories(3);
-  EXPECT_FLOAT_EQ(set.GetShapeConfiguration(ShapeConfigSet::kAnnualCoverageKey)
+  EXPECT_FLOAT_EQ(set.GetShapeConfiguration(ShapeConfigSet::kCoverageKey)
                       .FillColorDisabled()[0],
                   initial.FillColorDisabled()[0]);
 
   ShapeConfiguration customised =
-      set.GetShapeConfiguration(ShapeConfigSet::kAnnualCoverageKey);
+      set.GetShapeConfiguration(ShapeConfigSet::kCoverageKey);
   customised.FillColor(glm::vec4{0.9F, 0.1F, 0.2F, 1.0F});
   ASSERT_TRUE(set.UpdateConfiguration(customised));
 
@@ -115,7 +114,7 @@ TEST(ShapeConfigSetTest,
   set.SyncToDateCategories(2);
 
   const ShapeConfiguration kept =
-      set.GetShapeConfiguration(ShapeConfigSet::kAnnualCoverageKey);
+      set.GetShapeConfiguration(ShapeConfigSet::kCoverageKey);
   EXPECT_FLOAT_EQ(kept.FillColorDisabled()[0], 0.9F);
   EXPECT_FLOAT_EQ(kept.FillColorDisabled()[1], 0.1F);
 }
