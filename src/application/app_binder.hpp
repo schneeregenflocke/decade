@@ -13,7 +13,7 @@
 #include "../domain/title_config_store.hpp"
 #include "../presentation/calendar_panel.hpp"
 #include "../presentation/categories_panel.hpp"
-#include "../presentation/csv_import_panel.hpp"
+#include "../presentation/csv_panel.hpp"
 #include "../presentation/date_panel.hpp"
 #include "../presentation/document_panel.hpp"
 #include "../presentation/font_panel.hpp"
@@ -30,6 +30,7 @@
 #include "calendar/date_entry_editor.hpp"
 #include "calendar/interaction_controller.hpp"
 #include "calendar/title_text_editor.hpp"
+#include "csv_exchange.hpp"
 #include "event_bus.hpp"
 #include "project_document.hpp"
 
@@ -48,6 +49,7 @@ struct AppComponents {
   CalendarConfigStore& calendar_configuration_store;
   PngExportConfigStore& png_export_config_store;
   application::ProjectDocument& project_document;
+  application::CsvExchange& csv_exchange;
 
   DateTablePanel& data_table_panel;
   DateCategoriesTablePanel& date_categories_table_panel;
@@ -56,7 +58,7 @@ struct AppComponents {
   TitleSetupPanel& title_setup_panel;
   LocaleSetupPanel& locale_setup_panel;
   CalendarSetupPanel& calendar_setup_panel;
-  CsvImportPanel& csv_import_panel;
+  CsvPanel& csv_panel;
   RandomPanel& random_panel;
   PngExportPanel& png_export_panel;
   FontPanel& font_panel;

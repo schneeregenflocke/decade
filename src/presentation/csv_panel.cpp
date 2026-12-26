@@ -1,4 +1,4 @@
-#include "csv_import_panel.hpp"
+#include "csv_panel.hpp"
 
 #include <QtCore/qtmetamacros.h>
 
@@ -8,11 +8,11 @@
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWidget>
 
-#include "../domain/csv_import_options.hpp"
+#include "../domain/csv_options.hpp"
 #include "make_owned.hpp"
 
-CsvImportPanel::CsvImportPanel(QWidget* parent) : QWidget(parent) {
-  const CsvImportOptions defaults;
+CsvPanel::CsvPanel(QWidget* parent) : QWidget(parent) {
+  const CsvOptions defaults;
   title_from_file_name_ = MakeOwned<QCheckBox>(this);
   title_from_file_name_->setChecked(defaults.TitleFromFileName());
   title_from_file_name_->setToolTip(
@@ -28,11 +28,11 @@ CsvImportPanel::CsvImportPanel(QWidget* parent) : QWidget(parent) {
   setLayout(vertical_layout);
 
   connect(title_from_file_name_.data(), &QCheckBox::toggled, this,
-          [this](bool) { emit CsvImportOptionsEdited(ReadOptions()); });
+          [this](bool) { emit CsvOptionsEdited(ReadOptions()); });
 }
 
-CsvImportOptions CsvImportPanel::ReadOptions() const {
-  CsvImportOptions options;
+CsvOptions CsvPanel::ReadOptions() const {
+  CsvOptions options;
   options.SetTitleFromFileName(title_from_file_name_->isChecked());
   return options;
 }

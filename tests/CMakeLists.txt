@@ -37,6 +37,8 @@ add_executable(decade_tests
 	application/calendar/test_title_text_editor.cpp
 	application/calendar/test_scene_snapshot_builder.cpp
 	application/calendar/test_interaction_controller.cpp
+	application/burst_recorder.cpp
+	application/test_csv_exchange.cpp
 	application/test_delivery_order.cpp
 	application/test_png_write_job.cpp
 	application/test_program.cpp
@@ -49,7 +51,7 @@ add_executable(decade_tests
 	presentation/test_scene_tree_panel.cpp
 	presentation/test_shape_panel.cpp
 	presentation/test_calendar_panel.cpp
-	presentation/test_csv_import_panel.cpp
+	presentation/test_csv_panel.cpp
 	presentation/test_random_panel.cpp
 	presentation/test_font_panel.cpp
 	presentation/test_input_limits.cpp

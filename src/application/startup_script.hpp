@@ -6,6 +6,7 @@
 #include "../presentation/main_window.hpp"
 #include "calendar/calendar_page.hpp"
 #include "calendar/title_text_editor.hpp"
+#include "csv_exchange.hpp"
 #include "project_document.hpp"
 #include "runtime_options.hpp"
 
@@ -19,7 +20,8 @@ namespace application {
 // a context runs at once, the rest afterwards.
 class StartupScript {
  public:
-  StartupScript(const RuntimeOptions& options, ProjectDocument& document);
+  StartupScript(const RuntimeOptions& options, ProjectDocument& document,
+                CsvExchange& csv_exchange);
 
   void RunBeforeGraphics(MainWindow& window);
 
@@ -50,6 +52,7 @@ class StartupScript {
 
   const RuntimeOptions& options_;
   ProjectDocument& document_;
+  CsvExchange& csv_exchange_;
   bool failed_;
 };
 

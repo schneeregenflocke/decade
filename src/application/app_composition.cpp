@@ -63,16 +63,17 @@ AppComposition::AppComposition(LocaleFormatter& locale_formatter,
       runtime_options_(std::move(options)),
       document_(bus_, locale_formatter, ApplicationFont(font_lookup_),
                 CurrentYearCalendar()),
+      csv_exchange_(bus_, document_, locale_formatter),
       interaction_controller_(bus_.hovered, bus_.selected_nodes,
                               bus_.edit_requested),
       title_text_editor_(document_.TitleConfiguration(), bus_.text_edit),
       date_entry_editor_(document_.DateEntries(), bus_.date_entry_preview),
-      startup_script_(runtime_options_, document_),
+      startup_script_(runtime_options_, document_, csv_exchange_),
       // A top-level window has no Qt parent to own it, so the composition
       // root does — the same hand that owns everything else here.
       window_(std::make_unique<MainWindow>(nullptr, DefaultMainWindowConfig(),
                                            locale_formatter)) {
-  file_commands_.emplace(*window_, document_,
+  file_commands_.emplace(*window_, document_, csv_exchange_,
                          [this](const PngExportConfig& config) {
                            return RenderPageAlone(config);
                          });
@@ -167,6 +168,7 @@ AppComponents AppComposition::Components(CalendarPage& calendar_page) {
       .calendar_configuration_store = document_.CalendarConfiguration(),
       .png_export_config_store = document_.PngExportConfiguration(),
       .project_document = document_,
+      .csv_exchange = csv_exchange_,
       .data_table_panel = window_->DataTable(),
       .date_categories_table_panel = window_->DateCategoriesTable(),
       .document_setup_panel = window_->DocumentSetup(),
@@ -174,7 +176,7 @@ AppComponents AppComposition::Components(CalendarPage& calendar_page) {
       .title_setup_panel = window_->TitleSetup(),
       .locale_setup_panel = window_->LocaleSetup(),
       .calendar_setup_panel = window_->CalendarSetup(),
-      .csv_import_panel = window_->CsvImport(),
+      .csv_panel = window_->Csv(),
       .random_panel = window_->Random(),
       .png_export_panel = window_->PngExport(),
       .font_panel = window_->Font(),

@@ -26,6 +26,7 @@
 #include "../presentation/scene_tree_panel.hpp"
 #include "calendar/calendar_page.hpp"
 #include "calendar/title_text_editor.hpp"
+#include "csv_exchange.hpp"
 #include "graphics/pick_id.hpp"
 #include "graphics/render_to_png.hpp"
 #include "project_document.hpp"
@@ -42,9 +43,11 @@ bool IsProjectFile(const QFileInfo& file) {
 }  // namespace
 
 StartupScript::StartupScript(const RuntimeOptions& options,
-                             ProjectDocument& document)
+                             ProjectDocument& document,
+                             CsvExchange& csv_exchange)
     : options_(options),
       document_(document),
+      csv_exchange_(csv_exchange),
       failed_(options.has_ignored_value) {}
 
 void StartupScript::RunBeforeGraphics(MainWindow& window) {
@@ -105,7 +108,7 @@ void StartupScript::LoadStartupFile() {
     }
     return;
   }
-  const auto imported = document_.ImportCsv(path);
+  const auto imported = csv_exchange_.Import(path);
   if (!imported) {
     Fail("LoadStartupFile: " + imported.error());
   } else if (*imported) {

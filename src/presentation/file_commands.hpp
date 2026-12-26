@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 
+#include "../application/csv_exchange.hpp"
 #include "../application/png_write_job.hpp"
 #include "../application/project_document.hpp"
 #include "../application/unsaved_changes.hpp"
@@ -29,6 +30,7 @@ class FileCommands {
       const PngExportConfig& config)>;
 
   FileCommands(MainWindow& window, application::ProjectDocument& document,
+               application::CsvExchange& csv_exchange,
                PageRenderer render_page);
 
   void Execute(FileCommand command);
@@ -112,6 +114,7 @@ class FileCommands {
 
   MainWindow& window_;
   application::ProjectDocument& document_;
+  application::CsvExchange& csv_exchange_;
   PageRenderer render_page_;
   std::unique_ptr<PngWriteJob> png_write_job_;
 };

@@ -1,10 +1,6 @@
 #include "project_document.hpp"
 
 #include <QtCore/QObject>
-#include <algorithm>
-#include <cstddef>
-#include <expected>
-#include <filesystem>
 #include <optional>
 #include <random>
 #include <string>
@@ -13,7 +9,6 @@
 
 #include "../domain/calendar_config.hpp"
 #include "../domain/calendar_config_store.hpp"
-#include "../domain/csv_import_options.hpp"
 #include "../domain/date_category.hpp"
 #include "../domain/date_category_store.hpp"
 #include "../domain/date_entry.hpp"
@@ -28,38 +23,18 @@
 #include "../domain/random_date_entries.hpp"
 #include "../domain/shape_configuration_store.hpp"
 #include "../domain/state_topics.hpp"
-#include "../domain/title_config.hpp"
 #include "../domain/title_config_store.hpp"
-#include "../infrastructure/persistence/csv_io.hpp"
 #include "../infrastructure/persistence/project_io.hpp"
 #include "event_bus.hpp"
 #include "state_burst.hpp"
 
 namespace application {
 
-namespace {
-
-std::string RejectedRowsNotice(const std::vector<int>& rows) {
-  constexpr std::size_t kListedRows = 10;
-  std::string notice = "Rows without a valid period were left out: ";
-  for (std::size_t index = 0; index < std::min(rows.size(), kListedRows);
-       ++index) {
-    notice += (index == 0 ? "" : ", ") + std::to_string(rows[index]);
-  }
-  if (rows.size() > kListedRows) {
-    notice += " and " + std::to_string(rows.size() - kListedRows) + " more";
-  }
-  return notice;
-}
-
-}  // namespace
-
 ProjectDocument::ProjectDocument(EventBus& bus,
                                  LocaleFormatter& locale_formatter,
                                  FontConfig default_font,
                                  const CalendarConfig& new_calendar)
-    : locale_formatter_(locale_formatter),
-      file_path_topic_(bus.project_file_path),
+    : file_path_topic_(bus.project_file_path),
       state_burst_topic_(bus.state_burst),
       unsaved_changes_topic_(bus.unsaved_changes),
       default_font_(std::move(default_font)),
@@ -102,31 +77,6 @@ std::optional<std::string> ProjectDocument::SaveProject(std::string file_path) {
   return std::nullopt;
 }
 
-std::expected<std::optional<std::string>, std::string>
-ProjectDocument::ImportCsv(const std::string& file_path) {
-  const auto read =
-      persistence::ReadDateEntriesFromCsv(file_path, locale_formatter_);
-  if (!read) {
-    return std::unexpected(read.error());
-  }
-  if (read->entries.empty()) {
-    return std::unexpected("No row holds a valid period: " + file_path);
-  }
-
-  const StateBurst burst(state_burst_topic_);
-  date_entry_store_.ReceiveDateEntries(read->entries);
-
-  if (csv_import_options_.TitleFromFileName()) {
-    TitleConfig title_config = title_config_store_.Get();
-    title_config.SetTitleText(std::filesystem::path(file_path).stem().string());
-    title_config_store_.ReceiveTitleConfig(title_config);
-  }
-  if (read->rejected_rows.empty()) {
-    return std::nullopt;
-  }
-  return RejectedRowsNotice(read->rejected_rows);
-}
-
 void ProjectDocument::CreateRandomEntries(const RandomEntriesRequest& request) {
   std::random_device seed;
   std::mt19937 engine(seed());
@@ -137,16 +87,6 @@ void ProjectDocument::CreateRandomEntries(const RandomEntriesRequest& request) {
   // Behind the present ones, so those keep their order among equal dates.
   entries.append_range(DrawDateEntries(request, engine));
   date_entry_store_.ReceiveDateEntries(entries);
-}
-
-void ProjectDocument::ReceiveCsvImportOptions(const CsvImportOptions& options) {
-  csv_import_options_ = options;
-}
-
-std::optional<std::string> ProjectDocument::ExportCsv(
-    const std::string& file_path) const {
-  return persistence::WriteDateEntriesToCsv(
-      file_path, date_entry_store_.Get().Items(), locale_formatter_);
 }
 
 bool ProjectDocument::HasUnsavedChanges() const {

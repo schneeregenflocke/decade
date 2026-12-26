@@ -8,7 +8,7 @@
 
 #include "application/event_bus.hpp"
 #include "application/project_document.hpp"
-#include "domain/csv_import_options.hpp"
+#include "burst_recorder.hpp"
 #include "domain/date.hpp"
 #include "domain/date_entry.hpp"
 #include "domain/date_entry_list.hpp"
@@ -37,68 +37,12 @@ std::string TempFilePath(const std::string& name) {
   return testing::TempDir() + name;
 }
 
-// Records the burst bracket together with the store publishes it encloses, in
-// the order they arrive. That order is the whole point: a consumer may only
-// see the stores inside one open bracket.
-struct BurstRecorder {
-  std::vector<std::string> events;
-
-  explicit BurstRecorder(EventBus& bus) {
-    QObject::connect(
-        &bus.state_burst, &domain::StateBurstTopic::Published,
-        [this](bool open) { events.emplace_back(open ? "open" : "close"); });
-    QObject::connect(&bus.date_categories,
-                     &domain::DateCategoriesTopic::Published,
-                     [this](const std::vector<DateCategory>&) {
-                       events.emplace_back("store");
-                     });
-    QObject::connect(&bus.date_entries, &domain::DateEntriesTopic::Published,
-                     [this](const std::vector<DateEntry>&) {
-                       events.emplace_back("store");
-                     });
-    QObject::connect(
-        &bus.page_setup, &domain::PageSetupTopic::Published,
-        [this](const PageSetupConfig&) { events.emplace_back("store"); });
-    QObject::connect(
-        &bus.font_config, &domain::FontConfigTopic::Published,
-        [this](const FontConfig&) { events.emplace_back("store"); });
-    QObject::connect(
-        &bus.locale_config, &domain::LocaleConfigTopic::Published,
-        [this](const LocaleConfig&) { events.emplace_back("store"); });
-    QObject::connect(
-        &bus.title_config, &domain::TitleConfigTopic::Published,
-        [this](const TitleConfig&) { events.emplace_back("store"); });
-    QObject::connect(
-        &bus.shape_config_set, &domain::ShapeConfigSetTopic::Published,
-        [this](const ShapeConfigSet&) { events.emplace_back("store"); });
-    QObject::connect(
-        &bus.calendar_config, &domain::CalendarConfigTopic::Published,
-        [this](const CalendarConfig&) { events.emplace_back("store"); });
-    QObject::connect(
-        &bus.png_export_config, &domain::PngExportConfigTopic::Published,
-        [this](const PngExportConfig&) { events.emplace_back("store"); });
-  }
-
-  [[nodiscard]] bool EveryStoreInsideOneBracket() const {
-    int depth = 0;
-    int stores = 0;
-    for (const std::string& event : events) {
-      if (event == "open") {
-        ++depth;
-      } else if (event == "close") {
-        --depth;
-      } else if (depth != 1) {
-        return false;
-      } else {
-        ++stores;
-      }
-      if (depth < 0) {
-        return false;
-      }
-    }
-    return depth == 0 && stores > 0;
-  }
-};
+DateEntry OneEntry() {
+  DateEntry entry;
+  entry.SetDateInterval(
+      DatePeriod(Date::FromYmd(1998, 9, 23), Date::FromYmd(1998, 11, 25)));
+  return entry;
+}
 
 // A page without a size is the one default no project file may hold.
 void SetPageSize(application::ProjectDocument& document) {
@@ -238,27 +182,6 @@ TEST(ProjectDocumentTest, LoadBracketsEveryStorePublishInOneBurst) {
   EXPECT_TRUE(recorder.EveryStoreInsideOneBracket()) << recorder.events.size();
 }
 
-// The same for the CSV import, which publishes the entries and the title. The
-// file gets written here rather than taken from examples/, so the test does not
-// hang on the working directory.
-TEST(ProjectDocumentTest, CsvImportBracketsItsPublishes) {
-  const std::string csv_path = TempFilePath("decade_document_burst.csv");
-  {
-    std::ofstream csv(csv_path);
-    ASSERT_TRUE(csv.is_open());
-    csv << "23.09.1998,24.11.1998\n23.12.1998,16.01.1999\n";
-  }
-
-  EventBus bus;
-  LocaleFormatter formatter("de_CH");
-  application::ProjectDocument document(bus, formatter);
-
-  const BurstRecorder recorder(bus);
-  ASSERT_TRUE(document.ImportCsv(csv_path).has_value());
-
-  EXPECT_TRUE(recorder.EveryStoreInsideOneBracket()) << recorder.events.size();
-}
-
 // A failed load closes its bracket too — otherwise a consumer would hold its
 // rebuild for the rest of the session.
 TEST(ProjectDocumentTest, AFailedLoadStillClosesTheBurst) {
@@ -275,28 +198,15 @@ TEST(ProjectDocumentTest, AFailedLoadStillClosesTheBurst) {
   EXPECT_EQ(brackets, (std::vector<bool>{true, false}));
 }
 
-namespace {
-
-std::string WriteCsv(const std::string& name, const std::string& content) {
-  const std::string csv_path = TempFilePath(name);
-  std::ofstream csv(csv_path);
-  csv << content;
-  return csv_path;
-}
-
-std::string WriteOneEntryCsv(const std::string& name) {
-  return WriteCsv(name, "23.09.1998,24.11.1998\n");
-}
-
-}  // namespace
-
 // The file gets read in full before a store hears of it.
 TEST(ProjectDocumentTest, AFailedLoadLeavesTheDocumentAlone) {
   EventBus bus;
   LocaleFormatter formatter("de_CH");
   application::ProjectDocument document(bus, formatter);
-  ASSERT_TRUE(
-      document.ImportCsv(WriteOneEntryCsv("decade_untouched.csv")).has_value());
+  document.DateEntries().ReceiveDateEntries({OneEntry()});
+  TitleConfig title;
+  title.SetTitleText("Untouched");
+  document.TitleConfiguration().ReceiveTitleConfig(title);
   const std::string path = TempFilePath("decade_document_broken.json");
   std::ofstream(path) << R"({"format_version": 1, "page_setup":
                              {"size": [297, 210]}, "title": 7})";
@@ -304,8 +214,7 @@ TEST(ProjectDocumentTest, AFailedLoadLeavesTheDocumentAlone) {
   ASSERT_TRUE(document.LoadProject(path).has_value());
 
   EXPECT_EQ(document.DateEntries().Get().Items().size(), 1U);
-  EXPECT_EQ(document.TitleConfiguration().Get().TitleText(),
-            "decade_untouched");
+  EXPECT_EQ(document.TitleConfiguration().Get().TitleText(), "Untouched");
 }
 
 TEST(ProjectDocumentTest, AProjectWithoutCategoriesLoadsWithTheDefaultOne) {
@@ -320,82 +229,6 @@ TEST(ProjectDocumentTest, AProjectWithoutCategoriesLoadsWithTheDefaultOne) {
 
   ASSERT_EQ(document.DateCategories().Get().Items().size(), 1U);
   EXPECT_EQ(document.DateCategories().Get().Items()[0].GetName(), "Default");
-}
-
-TEST(ProjectDocumentTest, CsvImportTitlesTheCalendarAfterTheFile) {
-  const std::string csv_path = WriteOneEntryCsv("decade_trips_2024.csv");
-  EventBus bus;
-  LocaleFormatter formatter("de_CH");
-  application::ProjectDocument document(bus, formatter);
-
-  ASSERT_TRUE(document.ImportCsv(csv_path).has_value());
-
-  EXPECT_EQ(document.TitleConfiguration().Get().TitleText(),
-            "decade_trips_2024");
-}
-
-TEST(ProjectDocumentTest, CsvImportKeepsTheTitleWhenTheOptionIsOff) {
-  const std::string csv_path = WriteOneEntryCsv("decade_trips_2025.csv");
-  EventBus bus;
-  LocaleFormatter formatter("de_CH");
-  application::ProjectDocument document(bus, formatter);
-  const std::string title_before =
-      document.TitleConfiguration().Get().TitleText();
-  CsvImportOptions options;
-  options.SetTitleFromFileName(false);
-  document.ReceiveCsvImportOptions(options);
-
-  ASSERT_TRUE(document.ImportCsv(csv_path).has_value());
-
-  EXPECT_EQ(document.TitleConfiguration().Get().TitleText(), title_before);
-}
-
-// The import used to clear the entries for whatever it could not read, and to
-// rename the calendar after it.
-TEST(ProjectDocumentTest, FailedCsvImportLeavesTheDocumentAlone) {
-  EventBus bus;
-  LocaleFormatter formatter("de_CH");
-  application::ProjectDocument document(bus, formatter);
-  ASSERT_TRUE(
-      document.ImportCsv(WriteOneEntryCsv("decade_kept.csv")).has_value());
-  const BurstRecorder recorder(bus);
-
-  for (const std::string& path :
-       {TempFilePath("decade_no_such_file.csv"),
-        WriteCsv("decade_nothing.csv", ""),
-        WriteCsv("decade_no_dates.csv", "one,two\nthree,four\n")}) {
-    EXPECT_FALSE(document.ImportCsv(path).has_value()) << path;
-    EXPECT_EQ(document.DateEntries().Get().Items().size(), 1U) << path;
-    EXPECT_EQ(document.TitleConfiguration().Get().TitleText(), "decade_kept")
-        << path;
-  }
-  EXPECT_TRUE(recorder.events.empty());
-}
-
-TEST(ProjectDocumentTest, CsvImportNamesTheRowsItLeftOut) {
-  EventBus bus;
-  LocaleFormatter formatter("de_CH");
-  application::ProjectDocument document(bus, formatter);
-
-  const auto clean = document.ImportCsv(WriteOneEntryCsv("decade_clean.csv"));
-  ASSERT_TRUE(clean.has_value());
-  EXPECT_FALSE(clean->has_value());
-
-  const auto partial = document.ImportCsv(
-      WriteCsv("decade_partial.csv", "from,to\n23.09.1998,24.11.1998\nx\n"));
-  ASSERT_TRUE(partial.has_value());
-  EXPECT_EQ(*partial, "Rows without a valid period were left out: 1, 3");
-  EXPECT_EQ(document.DateEntries().Get().Items().size(), 1U);
-
-  std::string rows = "23.09.1998,24.11.1998\n";
-  for (int row = 0; row < 12; ++row) {
-    rows += "x\n";
-  }
-  const auto many = document.ImportCsv(WriteCsv("decade_many.csv", rows));
-  ASSERT_TRUE(many.has_value());
-  EXPECT_EQ(*many,
-            "Rows without a valid period were left out: "
-            "2, 3, 4, 5, 6, 7, 8, 9, 10, 11 and 2 more");
 }
 
 namespace {
@@ -481,9 +314,7 @@ TEST_F(UnsavedChangesTest, AFailedSaveKeepsThem) {
 
 TEST_F(UnsavedChangesTest, LoadingEndsThem) {
   const std::string path = TempFilePath("decade_unsaved_load.json");
-  ASSERT_TRUE(document()
-                  .ImportCsv(WriteOneEntryCsv("decade_unsaved_load.csv"))
-                  .has_value());
+  document().DateEntries().ReceiveDateEntries({OneEntry()});
   ASSERT_EQ(document().SaveProject(path), std::nullopt);
   SetTitle("Edited");
 
@@ -511,13 +342,6 @@ TEST_F(UnsavedChangesTest, AFailedLoadKeepsThem) {
   ASSERT_TRUE(document()
                   .LoadProject(TempFilePath("decade_no_such_file.json"))
                   .has_value());
-
-  EXPECT_TRUE(document().HasUnsavedChanges());
-}
-
-TEST_F(UnsavedChangesTest, AnImportedCsvFileIsOne) {
-  ASSERT_TRUE(
-      document().ImportCsv(WriteOneEntryCsv("decade_unsaved.csv")).has_value());
 
   EXPECT_TRUE(document().HasUnsavedChanges());
 }

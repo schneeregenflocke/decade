@@ -21,7 +21,7 @@
 #include "../domain/title_config_store.hpp"
 #include "../presentation/calendar_panel.hpp"
 #include "../presentation/categories_panel.hpp"
-#include "../presentation/csv_import_panel.hpp"
+#include "../presentation/csv_panel.hpp"
 #include "../presentation/date_panel.hpp"
 #include "../presentation/document_panel.hpp"
 #include "../presentation/font_panel.hpp"
@@ -39,6 +39,7 @@
 #include "calendar/interaction_controller.hpp"
 #include "calendar/text_input_event.hpp"
 #include "calendar/title_text_editor.hpp"
+#include "csv_exchange.hpp"
 #include "event_bus.hpp"
 #include "interaction_topics.hpp"
 #include "project_document.hpp"
@@ -211,10 +212,9 @@ void BindCalendarConfig(QObject& scope, EventBus& bus,
 
 // The options steer the next import alone, so they go straight to the document
 // and nothing else observes them.
-void BindCsvImport(QObject& scope, const AppComponents& components) {
-  Connect(scope, components.csv_import_panel,
-          &CsvImportPanel::CsvImportOptionsEdited, components.project_document,
-          &application::ProjectDocument::ReceiveCsvImportOptions);
+void BindCsv(QObject& scope, const AppComponents& components) {
+  Connect(scope, components.csv_panel, &CsvPanel::CsvOptionsEdited,
+          components.csv_exchange, &application::CsvExchange::ReceiveOptions);
 }
 
 void BindRandomEntries(QObject& scope, const AppComponents& components) {
@@ -426,7 +426,7 @@ void Bind(QObject& scope, EventBus& bus, const AppComponents& components) {
   BindStateBurst(scope, bus, components);
   BindShapeConfiguration(scope, bus, components);
   BindCalendarConfig(scope, bus, components);
-  BindCsvImport(scope, components);
+  BindCsv(scope, components);
   BindRandomEntries(scope, components);
   BindPngExport(scope, bus, components);
   BindSceneSnapshot(scope, bus, components);

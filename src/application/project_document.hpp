@@ -2,13 +2,11 @@
 #define PROJECT_DOCUMENT_HPP
 
 #include <QtCore/QObject>
-#include <expected>
 #include <optional>
 #include <string>
 
 #include "../domain/calendar_config.hpp"
 #include "../domain/calendar_config_store.hpp"
-#include "../domain/csv_import_options.hpp"
 #include "../domain/date_category_store.hpp"
 #include "../domain/date_entry_store.hpp"
 #include "../domain/font_config.hpp"
@@ -50,22 +48,9 @@ class ProjectDocument {
 
   [[nodiscard]] std::optional<std::string> SaveProject(std::string file_path);
 
-  // Replaces the entries. The error: why the file was not imported, and the
-  // document stays as it was — also for a file without a single entry, because
-  // clearing the calendar is nothing an import gets asked for. The value: a
-  // notice about rows that were left out, if there were any. Both are
-  // display-ready.
-  [[nodiscard]] std::expected<std::optional<std::string>, std::string>
-  ImportCsv(const std::string& file_path);
-
   // Draws entries at random and puts them beside the present ones or in their
   // place.
   void CreateRandomEntries(const RandomEntriesRequest& request);
-
-  void ReceiveCsvImportOptions(const CsvImportOptions& options);
-
-  [[nodiscard]] std::optional<std::string> ExportCsv(
-      const std::string& file_path) const;
 
   // Whether anything would get lost with the document: it compares with the
   // state of the last load or save, so a value typed back is no change. An
@@ -108,7 +93,6 @@ class ProjectDocument {
   // the bus like any other state.
   void SetFilePath(std::string file_path);
 
-  LocaleFormatter& locale_formatter_;
   domain::FilePathTopic& file_path_topic_;
   domain::StateBurstTopic& state_burst_topic_;
   domain::UnsavedChangesTopic& unsaved_changes_topic_;
@@ -116,7 +100,6 @@ class ProjectDocument {
   ProjectContent saved_content_;
   bool published_unsaved_changes_{false};
   bool in_burst_{false};
-  CsvImportOptions csv_import_options_;
   FontConfig default_font_;
 
   LocaleConfigStore locale_config_store_;

@@ -6,14 +6,14 @@
 #include <QtWidgets/QCheckBox>
 #include <vector>
 
-#include "domain/csv_import_options.hpp"
-#include "presentation/csv_import_panel.hpp"
+#include "domain/csv_options.hpp"
+#include "presentation/csv_panel.hpp"
 
-TEST(CsvImportPanelTest, ClickingTheTitleOptionReportsTheNewOptions) {
-  CsvImportPanel panel(nullptr);
+TEST(CsvPanelTest, ClickingTheTitleOptionReportsTheNewOptions) {
+  CsvPanel panel(nullptr);
   std::vector<bool> reported;
-  QObject::connect(&panel, &CsvImportPanel::CsvImportOptionsEdited,
-                   [&reported](const CsvImportOptions& options) {
+  QObject::connect(&panel, &CsvPanel::CsvOptionsEdited,
+                   [&reported](const CsvOptions& options) {
                      reported.push_back(options.TitleFromFileName());
                    });
   panel.show();

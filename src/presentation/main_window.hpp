@@ -20,7 +20,7 @@
 #include "../domain/png_export_config.hpp"
 #include "calendar_panel.hpp"
 #include "categories_panel.hpp"
-#include "csv_import_panel.hpp"
+#include "csv_panel.hpp"
 #include "date_panel.hpp"
 #include "document_panel.hpp"
 #include "font_panel.hpp"
@@ -72,7 +72,7 @@ class MainWindow : public QMainWindow {
   [[nodiscard]] TitleSetupPanel& TitleSetup();
   [[nodiscard]] LocaleSetupPanel& LocaleSetup();
   [[nodiscard]] CalendarSetupPanel& CalendarSetup();
-  [[nodiscard]] CsvImportPanel& CsvImport();
+  [[nodiscard]] CsvPanel& Csv();
   [[nodiscard]] RandomPanel& Random();
   [[nodiscard]] PngExportPanel& PngExport();
   [[nodiscard]] FontPanel& Font();
@@ -153,7 +153,7 @@ class MainWindow : public QMainWindow {
   QPointer<TitleSetupPanel> title_setup_panel_;
   QPointer<LocaleSetupPanel> locale_setup_panel_;
   QPointer<CalendarSetupPanel> calendar_setup_panel_;
-  QPointer<CsvImportPanel> csv_import_panel_;
+  QPointer<CsvPanel> csv_panel_;
   QPointer<RandomPanel> random_panel_;
   QPointer<PngExportPanel> png_export_panel_;
   QPointer<GLCanvas> gl_canvas_;

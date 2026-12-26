@@ -26,7 +26,7 @@
 #include "../domain/random_date_entries.hpp"
 #include "calendar_panel.hpp"
 #include "categories_panel.hpp"
-#include "csv_import_panel.hpp"
+#include "csv_panel.hpp"
 #include "date_panel.hpp"
 #include "document_panel.hpp"
 #include "font_panel.hpp"
@@ -82,7 +82,7 @@ CalendarSetupPanel& MainWindow::CalendarSetup() {
   return *calendar_setup_panel_;
 }
 
-CsvImportPanel& MainWindow::CsvImport() { return *csv_import_panel_; }
+CsvPanel& MainWindow::Csv() { return *csv_panel_; }
 
 RandomPanel& MainWindow::Random() { return *random_panel_; }
 
@@ -210,8 +210,8 @@ void MainWindow::CreatePanels(QTabWidget* tabs) {
   date_categories_table_panel_ = date_categories_table_panel;
   auto* calendar_setup_panel = MakeOwned<CalendarSetupPanel>(tabs);
   calendar_setup_panel_ = calendar_setup_panel;
-  auto* csv_import_panel = MakeOwned<CsvImportPanel>(tabs);
-  csv_import_panel_ = csv_import_panel;
+  auto* csv_panel = MakeOwned<CsvPanel>(tabs);
+  csv_panel_ = csv_panel;
   auto* random_panel = MakeOwned<RandomPanel>(tabs);
   random_panel_ = random_panel;
   connect(random_panel, &RandomPanel::RandomEntriesRequested, data_table_panel,
@@ -238,7 +238,7 @@ void MainWindow::CreatePanels(QTabWidget* tabs) {
 
   tabs->addTab(date_categories_table_panel, "Categories");
   tabs->addTab(data_table_panel, "Entries");
-  tabs->addTab(csv_import_panel, "CSV Import");
+  tabs->addTab(csv_panel, "CSV Import");
   tabs->addTab(random_panel, "Random");
   tabs->addTab(document_setup_panel, "Document");
   auto* locale_setup_panel =

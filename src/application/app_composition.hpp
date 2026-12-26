@@ -17,6 +17,7 @@
 #include "calendar/date_entry_editor.hpp"
 #include "calendar/interaction_controller.hpp"
 #include "calendar/title_text_editor.hpp"
+#include "csv_exchange.hpp"
 #include "event_bus.hpp"
 #include "graphics/render_to_png.hpp"
 #include "project_document.hpp"
@@ -92,6 +93,7 @@ class AppComposition {
   RuntimeOptions runtime_options_;
   FontLookup font_lookup_;
   ProjectDocument document_;
+  CsvExchange csv_exchange_;
   InteractionController interaction_controller_;
   TitleTextEditor title_text_editor_;
   DateEntryEditor date_entry_editor_;

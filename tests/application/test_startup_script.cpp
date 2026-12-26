@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 
+#include "application/csv_exchange.hpp"
 #include "application/event_bus.hpp"
 #include "application/project_document.hpp"
 #include "application/runtime_options.hpp"
@@ -39,7 +40,7 @@ class StartupScriptTest : public testing::Test {
   // Whether loading the file at start worked out.
   bool Load(const std::string& path) {
     options_.startup_file = path;
-    StartupScript script(options_, document_);
+    StartupScript script(options_, document_, csv_exchange_);
     script.LoadStartupFile();
     return !script.Failed();
   }
@@ -52,11 +53,13 @@ class StartupScriptTest : public testing::Test {
   }
 
   ProjectDocument& document() { return document_; }
+  application::CsvExchange& csv_exchange() { return csv_exchange_; }
 
  private:
   LocaleFormatter locale_formatter_{"de_CH"};
   EventBus bus_;
   ProjectDocument document_{bus_, locale_formatter_};
+  application::CsvExchange csv_exchange_{bus_, document_, locale_formatter_};
   RuntimeOptions options_;
 };
 
@@ -84,7 +87,7 @@ TEST_F(StartupScriptTest, LoadsAProjectWithAnUpperCaseSuffix) {
 
 TEST_F(StartupScriptTest, WithoutAFileNothingFails) {
   const RuntimeOptions options;
-  StartupScript script(options, document());
+  StartupScript script(options, document(), csv_exchange());
 
   script.LoadStartupFile();
 
@@ -107,5 +110,5 @@ TEST_F(StartupScriptTest, AnIgnoredOptionValueFailsTheStart) {
   RuntimeOptions options;
   options.has_ignored_value = true;
 
-  EXPECT_TRUE(StartupScript(options, document()).Failed());
+  EXPECT_TRUE(StartupScript(options, document(), csv_exchange()).Failed());
 }

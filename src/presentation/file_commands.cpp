@@ -14,6 +14,7 @@
 #include <string>
 #include <utility>
 
+#include "../application/csv_exchange.hpp"
 #include "../application/png_write_job.hpp"
 #include "../application/project_document.hpp"
 #include "../application/unsaved_changes.hpp"
@@ -34,9 +35,11 @@ QStringList PatternsOf(const QString& filter) {
 
 FileCommands::FileCommands(MainWindow& window,
                            application::ProjectDocument& document,
+                           application::CsvExchange& csv_exchange,
                            PageRenderer render_page)
     : window_(window),
       document_(document),
+      csv_exchange_(csv_exchange),
       render_page_(std::move(render_page)) {}
 
 void FileCommands::Execute(FileCommand command) {
@@ -137,7 +140,7 @@ void FileCommands::ImportCsv() {
   if (file_path.empty()) {
     return;
   }
-  const auto imported = document_.ImportCsv(file_path);
+  const auto imported = csv_exchange_.Import(file_path);
   if (!imported) {
     Report(title, imported.error());
     return;
@@ -153,7 +156,7 @@ void FileCommands::ExportCsv() {
   if (file_path.empty()) {
     return;
   }
-  Report("Export file", document_.ExportCsv(file_path));
+  Report("Export file", csv_exchange_.Export(file_path));
 }
 
 void FileCommands::ExportPng() {
