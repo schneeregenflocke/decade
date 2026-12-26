@@ -59,7 +59,8 @@ CalendarConfig CurrentYearCalendar() {
 
 AppComposition::AppComposition(LocaleDateFormatter& locale_date_formatter,
                                RuntimeOptions options)
-    : runtime_options_(std::move(options)),
+    : locale_date_formatter_(locale_date_formatter),
+      runtime_options_(std::move(options)),
       document_(bus_, locale_date_formatter, ApplicationFont(font_lookup_),
                 CurrentYearCalendar()),
       interaction_controller_(bus_.hovered, bus_.selected_nodes,
@@ -113,8 +114,8 @@ void AppComposition::OnGraphicsReady() {
   try {
     CalendarPage& calendar_page = calendar_page_.emplace(
         window_->Canvas().Engine(), window_->Canvas(), font_lookup_,
-        document_.FontConfiguration().Get(), bus_.scene_snapshot,
-        bus_.calendar_metrics);
+        document_.FontConfiguration().Get(), locale_date_formatter_,
+        bus_.scene_snapshot, bus_.calendar_metrics);
     wiring_.emplace(bus_, Components(calendar_page));
     startup_script_.RunAfterGraphics(*window_, calendar_page,
                                      title_text_editor_);

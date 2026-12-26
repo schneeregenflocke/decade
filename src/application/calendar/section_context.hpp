@@ -11,6 +11,7 @@
 #include "../../domain/calendar_config.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry_bars.hpp"
+#include "../../domain/date_format.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/text_edit_view.hpp"
@@ -47,6 +48,7 @@ struct SectionContext {
   const std::shared_ptr<Font>& font;
   // The application-wide chosen font including its point size.
   const FontConfig& font_config;
+  const LocaleDateFormatter& date_formatter;
   Shader& rectangles_shader;
   Shader& font_shader;
 };
@@ -66,7 +68,6 @@ inline constexpr float kHalf = 0.5F;
 inline constexpr float kFontScaleMin = 0.5F;
 inline constexpr float kFontScaleMax = 0.75F;
 inline constexpr float kPercentScale = 100.0F;
-inline constexpr std::size_t kMonthNameBufferSize = 100;
 
 // A calendar-side adapter over scene_shapes::FillRectangles: it maps a domain
 // ShapeConfiguration onto the general primitives and notes the style ID at

@@ -1,6 +1,8 @@
 #include "date_format.hpp"
 
 #include <unicode/datefmt.h>
+#include <unicode/dtfmtsym.h>
+#include <unicode/dtitvfmt.h>
 #include <unicode/fieldpos.h>
 #include <unicode/gregocal.h>
 #include <unicode/locid.h>
@@ -13,13 +15,43 @@
 #include <unicode/unistr.h>
 #include <unicode/utypes.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "date.hpp"
+#include "date_period.hpp"
+
+namespace {
+
+std::unique_ptr<icu::GregorianCalendar> ProlepticCalendar(UErrorCode& status) {
+  auto calendar = std::make_unique<icu::GregorianCalendar>(
+      *icu::TimeZone::getGMT(), status);
+  calendar->setGregorianChange(std::numeric_limits<UDate>::lowest(), status);
+  return calendar;
+}
+
+std::vector<std::string> AbbreviatedMonthNames(const icu::Locale& locale,
+                                               UErrorCode& status) {
+  const icu::DateFormatSymbols symbols(locale, status);
+  int32_t count = 0;
+  const icu::UnicodeString* months =
+      symbols.getMonths(count, icu::DateFormatSymbols::STANDALONE,
+                        icu::DateFormatSymbols::ABBREVIATED);
+  std::vector<std::string> names;
+  for (const icu::UnicodeString& month :
+       std::span(months, static_cast<std::size_t>(count))) {
+    month.toUTF8String(names.emplace_back());
+  }
+  return names;
+}
+
+}  // namespace
 
 LocaleDateFormatter::LocaleDateFormatter()
     : LocaleDateFormatter(std::string()) {}
@@ -44,26 +76,29 @@ LocaleDateFormatter::LocaleDateFormatter(const std::string& locale_name) {
       std::make_unique<icu::SimpleDateFormat>(pattern, locale, status);
   format_formatter_ = std::make_unique<icu::SimpleDateFormat>(
       WidenYearPattern(pattern), locale, status);
-  calendar_ = std::make_unique<icu::GregorianCalendar>(*icu::TimeZone::getGMT(),
-                                                       status);
+  // Same conventions as detail/icu_date_backend.hpp: fixed GMT (exact day
+  // arithmetic) and proleptic Gregorian for the whole supported year range.
+  calendar_ = ProlepticCalendar(status);
   if (U_FAILURE(status) != 0) {
     throw std::runtime_error("ICU date formatter construction failed");
   }
 
-  // Same conventions as detail/icu_date_backend.hpp: fixed GMT (exact day
-  // arithmetic) and proleptic Gregorian for the whole supported year range.
-  calendar_->setGregorianChange(std::numeric_limits<UDate>::lowest(), status);
   // A lenient calendar rolls a day that does not exist over: 31.02. turns into
   // 02.03., and an ISO date in a day-first locale into a date decades away.
   calendar_->setLenient(static_cast<UBool>(false));
   for (auto* formatter : {parse_formatter_.get(), format_formatter_.get()}) {
     formatter->setTimeZone(*icu::TimeZone::getGMT());
     formatter->setLenient(static_cast<UBool>(true));
-    auto proleptic = std::make_unique<icu::GregorianCalendar>(
-        *icu::TimeZone::getGMT(), status);
-    proleptic->setGregorianChange(std::numeric_limits<UDate>::lowest(), status);
-    formatter->adoptCalendar(proleptic.release());
+    formatter->adoptCalendar(ProlepticCalendar(status).release());
   }
+
+  // Some locales count in a calendar of their own, Thai in the Buddhist one,
+  // while the page lays out Gregorian months and years.
+  icu::Locale gregorian_locale(locale);
+  gregorian_locale.setKeywordValue("calendar", "gregorian", status);
+  month_names_ = AbbreviatedMonthNames(gregorian_locale, status);
+  years_formatter_.reset(icu::DateIntervalFormat::createInstance(
+      icu::UnicodeString("y"), gregorian_locale, status));
   if (U_FAILURE(status) != 0) {
     throw std::runtime_error("ICU date formatter setup failed");
   }
@@ -106,6 +141,31 @@ Date LocaleDateFormatter::Parse(const std::string& text) {
     return {};
   }
   return Date::FromYmd(year, month, day);
+}
+
+const std::vector<std::string>& LocaleDateFormatter::MonthNames() const {
+  return month_names_;
+}
+
+std::string LocaleDateFormatter::FormatYears(const DatePeriod& period) const {
+  UErrorCode status = U_ZERO_ERROR;
+  const auto calendar_at = [&status](const Date& date) {
+    auto calendar = ProlepticCalendar(status);
+    calendar->clear();
+    calendar->set(date.Year(), date.Month() - 1, date.Day());
+    return calendar;
+  };
+  const auto first = calendar_at(period.Begin());
+  const auto last = calendar_at(period.Last());
+  icu::UnicodeString target;
+  icu::FieldPosition ignore(icu::FieldPosition::DONT_CARE);
+  years_formatter_->format(*first, *last, target, ignore, status);
+  if (U_FAILURE(status) != 0) {
+    return "invalid period";
+  }
+  std::string result;
+  target.toUTF8String(result);
+  return result;
 }
 
 icu::UnicodeString LocaleDateFormatter::WidenYearPattern(

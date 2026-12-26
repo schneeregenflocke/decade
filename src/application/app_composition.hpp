@@ -89,6 +89,7 @@ class AppComposition {
   // and something can still fire while clearing away.
   EventBus bus_;
 
+  LocaleDateFormatter& locale_date_formatter_;
   RuntimeOptions runtime_options_;
   FontLookup font_lookup_;
   ProjectDocument document_;

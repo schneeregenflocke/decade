@@ -1,9 +1,7 @@
 #include "grid_sections.hpp"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
-#include <ctime>
 #include <string>
 #include <vector>
 
@@ -12,6 +10,7 @@
 #include "../../domain/calendar_metrics.hpp"
 #include "../../domain/calendar_sizing.hpp"
 #include "../../domain/date.hpp"
+#include "../../domain/date_format.hpp"
 #include "../../domain/date_period.hpp"
 #include "../../domain/shape_configuration.hpp"
 #include "../../domain/timeline_projection.hpp"
@@ -27,45 +26,21 @@ namespace {
 
 constexpr int kDaysPerWeek = 7;
 
-std::vector<std::string> MonthNames() {
-  constexpr std::size_t kMonthCount = 12;
-  std::array<char, detail::kMonthNameBufferSize> buf{};
-  std::vector<std::string> names(kMonthCount);
-  for (std::size_t index = 0; index < kMonthCount; ++index) {
-    std::tm month_tm = {};
-    month_tm.tm_mon = static_cast<int>(index);
-    if (std::strftime(buf.data(), std::size(buf), "%b", &month_tm) != 0) {
-      names[index] = buf.data();
-    }
-  }
-  return names;
-}
-
 // One per column of the first row; every row shares them.
 std::vector<std::string> ColumnLabels(const SectionContext& ctx) {
   switch (ctx.projection.Columns()) {
     case ColumnUnit::kMonth:
-      return MonthNames();
+      return ctx.date_formatter.MonthNames();
     case ColumnUnit::kYear: {
       std::vector<std::string> years;
       for (const DatePeriod& year :
            SplitAtYearBoundaries(ctx.projection.RowPeriod(0))) {
-        years.push_back(std::to_string(year.Begin().Year()));
+        years.push_back(ctx.date_formatter.FormatYears(year));
       }
       return years;
     }
   }
   return {};
-}
-
-// The bounds of a row's period as years: one year alone, or first and last.
-std::string RowLabel(const DatePeriod& period) {
-  const int first_year = period.Begin().Year();
-  const int last_year = period.Last().Year();
-  if (first_year == last_year) {
-    return std::to_string(first_year);
-  }
-  return std::to_string(first_year) + "\u2013" + std::to_string(last_year);
 }
 
 std::vector<RectF> EqualColumns(const RectF& area, std::size_t count) {
@@ -119,7 +94,8 @@ CalendarMetrics::TextSizes BuildCalendarLabels(const SectionContext& ctx) {
   std::vector<std::string> row_labels(row_count);
   std::vector<RectF> y_label_frames(row_count);
   for (std::size_t row = 0; row < row_count; ++row) {
-    row_labels.at(row) = RowLabel(ctx.projection.RowPeriod(row));
+    row_labels.at(row) =
+        ctx.date_formatter.FormatYears(ctx.projection.RowPeriod(row));
     RectF& frame = y_label_frames.at(row);
     frame = ctx.layout.GetRowArea(row);
     frame.SetLeft(ctx.layout.YLabelsArea().Left());

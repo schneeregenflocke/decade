@@ -13,6 +13,7 @@
 #include "../../domain/date.hpp"
 #include "../../domain/date_category.hpp"
 #include "../../domain/date_entry_bars.hpp"
+#include "../../domain/date_format.hpp"
 #include "../../domain/font_config.hpp"
 #include "../../domain/hovered_element.hpp"
 #include "../../domain/scene_snapshot.hpp"
@@ -48,7 +49,8 @@ class CalendarSceneComposer {
                         const CalendarConfig& calendar_config_in,
                         const ShapeConfigSet& shape_config_in,
                         const DateCategories& date_categories_in,
-                        const DateEntryBars& date_entry_bars_in);
+                        const DateEntryBars& date_entry_bars_in,
+                        const LocaleDateFormatter& date_formatter_in);
 
   void Build();
 
@@ -157,6 +159,7 @@ class CalendarSceneComposer {
   const ShapeConfigSet& shape_config_;
   const DateCategories& date_categories_;
   const DateEntryBars& date_entry_bars_;
+  const LocaleDateFormatter& date_formatter_;
 
   // Transient render state, recomputed on every Build(). The page geometry now
   // lives in CalendarLayout; the builder only keeps what the sections produce.

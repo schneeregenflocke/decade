@@ -4,6 +4,7 @@
 
 #include "domain/date.hpp"
 #include "domain/date_format.hpp"
+#include "domain/date_period.hpp"
 
 // All tests pin an explicit locale so they are independent of the machine the
 // suite runs on.
@@ -78,4 +79,44 @@ TEST(LocaleDateFormatterTest, RoundTripsDistantYears) {
     EXPECT_EQ(formatter.Parse(formatter.Format(date)), date)
         << "year: " << year;
   }
+}
+
+TEST(LocaleDateFormatterTest, NamesTheMonthsInTheLocale) {
+  const LocaleDateFormatter german("de_CH");
+  ASSERT_EQ(german.MonthNames().size(), 12U);
+  EXPECT_EQ(german.MonthNames().front(), "Jan");
+  EXPECT_EQ(german.MonthNames().at(2), "Mär");
+  EXPECT_EQ(german.MonthNames().back(), "Dez");
+
+  EXPECT_EQ(LocaleDateFormatter("fr_CH").MonthNames().at(1), "févr.");
+  EXPECT_EQ(LocaleDateFormatter("ja_JP").MonthNames().front(), "1月");
+}
+
+TEST(LocaleDateFormatterTest, FormatsYearsInTheLocale) {
+  const DatePeriod one(Date::FromYmd(2024, 1, 1), Date::FromYmd(2025, 1, 1));
+  const DatePeriod several(Date::FromYmd(2020, 1, 1),
+                           Date::FromYmd(2025, 1, 1));
+
+  const LocaleDateFormatter german("de_CH");
+  EXPECT_EQ(german.FormatYears(one), "2024");
+  EXPECT_EQ(german.FormatYears(several), "2020–2024");
+
+  const LocaleDateFormatter japanese("ja_JP");
+  EXPECT_EQ(japanese.FormatYears(one), "2024年");
+}
+
+// The page lays out Gregorian months and years, whatever calendar the locale
+// prefers: Thai counts Buddhist years, Persian months begin in March.
+TEST(LocaleDateFormatterTest, MonthsAndYearsStayGregorian) {
+  const DatePeriod year(Date::FromYmd(2024, 1, 1), Date::FromYmd(2025, 1, 1));
+
+  EXPECT_EQ(LocaleDateFormatter("th_TH").FormatYears(year), "2024");
+  EXPECT_EQ(LocaleDateFormatter("fa_IR").MonthNames().front(), "ژانویه");
+}
+
+TEST(LocaleDateFormatterTest, YearsBeforeTheGregorianReformKeepTheirNumber) {
+  const LocaleDateFormatter formatter("de_CH");
+  EXPECT_EQ(formatter.FormatYears(DatePeriod(Date::FromYmd(1400, 1, 1),
+                                             Date::FromYmd(1401, 1, 1))),
+            "1400");
 }
