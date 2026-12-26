@@ -90,4 +90,17 @@ target_compile_definitions(decade_tests PRIVATE
 )
 
 include(GoogleTest)
-gtest_discover_tests(decade_tests)
+
+# One process per test tells the tests apart. Where a start costs seconds, as it
+# does under Valgrind, a number of shards spreads them over so many processes.
+set(DECADE_TEST_SHARDS 0 CACHE STRING "Processes to spread the tests over; 0: one per test")
+if(DECADE_TEST_SHARDS EQUAL 0)
+	gtest_discover_tests(decade_tests)
+else()
+	math(EXPR last_shard "${DECADE_TEST_SHARDS} - 1")
+	foreach(shard RANGE ${last_shard})
+		add_test(NAME shard_${shard} COMMAND decade_tests)
+		set_tests_properties(shard_${shard} PROPERTIES
+			ENVIRONMENT "GTEST_TOTAL_SHARDS=${DECADE_TEST_SHARDS};GTEST_SHARD_INDEX=${shard}")
+	endforeach()
+endif()

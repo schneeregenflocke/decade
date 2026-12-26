@@ -216,22 +216,27 @@ for f in src/domain/*.cpp; do clangd --check="$f" 2>&1 | grep -E "Line [0-9]+:" 
 
 Whichever compiler `build/` holds is the one clangd sees. Under GCC it meets `-mno-direct-extern-access`, and `.clangd` cuts that with `CompileFlags.Remove` and adds `-Wno-c23-extensions` for `#embed`; the file reaches clangd alone, and under clang it changes nothing. Unknown GCC *warning* options need no counterpart, because clangd drops those diagnostics silently.
 
-#### Sanitizers
+#### Sanitizers and Valgrind
 
-The second gate beside clang-tidy: the code runs instrumented instead of merely being read. Both targets configure a build folder of their own under `build/`, rebuild everything in it and run `ctest` there — a run finds errors, a build alone does not. Flags: [GCC, instrumentation options](https://gcc.gnu.org/onlinedocs/gcc-9.2.0/gcc/Instrumentation-Options.html).
+The second gate beside clang-tidy: the code runs instrumented, or under Valgrind, instead of merely being read. Each target configures a build folder of its own under `build/`, rebuilds everything in it and runs `ctest` there — a run finds errors, a build alone does not. Flags: [GCC, instrumentation options](https://gcc.gnu.org/onlinedocs/gcc-9.2.0/gcc/Instrumentation-Options.html).
 
 ```bash
 cmake --build build --target sanitize-address   # the gate run, see below
 cmake --build build --target sanitize-memory    # diagnosis, needs a clang build/
+cmake --build build --target valgrind           # diagnosis, needs valgrind installed
 ```
 
-`sanitize-address` exists under both compilers and instruments with whichever one configured `build/`; CI runs GCC's. `sanitize-memory` exists under clang alone — no other compiler knows MemorySanitizer.
+`sanitize-address` exists under both compilers and instruments with whichever one configured `build/`; CI runs GCC's. `sanitize-memory` exists under clang alone — no other compiler knows MemorySanitizer. `valgrind` exists under both, once CMake finds the program.
 
 - **`sanitize-address`** is the gate. It combines AddressSanitizer (buffer overruns, use-after-free), LeakSanitizer and UndefinedBehaviorSanitizer. `-fno-sanitize-recover=all` is needed, because UBSan would otherwise merely report and carry on — the gate would stay green. `=undefined` is not enough: it leaves out the two float checks below. LeakSanitizer already sits inside AddressSanitizer on Linux; it is named anyway, so the intent stands in the target.
 - `ASAN_OPTIONS` carries the runtime checks the [OpenSSF hardening guide](https://best.openssf.org/Compiler-Hardening-Guides/Compiler-Options-Hardening-Guide-for-C-and-C++) names: strict string arguments, use after return, and the initialisation order of globals across units.
 - `_GLIBCXX_ASSERTIONS` rides along. It is no sanitizer, but it closes a hole they leave: reading past a container's size while it still has capacity stays inside the allocation, so AddressSanitizer sees nothing — `v.front()` on an empty vector after `reserve()` hands back garbage and runs on.
 - `float-cast-overflow` and `float-divide-by-zero` stand **beside** `undefined`, because GCC folds neither into it (checked against GCC 16 on 2026-08-06 — a cast of 7.87e30 to `size_t` passes unremarked under plain `-fsanitize=undefined`). Whoever extends the flag list checks the same way: write the smallest program that triggers the class, compile it with the gate's flags and see whether it fires. A flag nobody has seen fire buys nothing.
 - **`sanitize-memory`** is a diagnostic tool, not a gate. MemorySanitizer (uninitialised reads) excludes AddressSanitizer — the compiler rejects the combination — and clang alone knows it, hence a second target. It demands that **every** dependency be instrumented; with the system libstdc++ and gtest it reports false alarms out of foreign code and breaks off during test discovery already. Building the whole project under clang changes nothing about that: the blocker is the dependencies, not the compiler of our own units. It would become usable only with a self-built, instrumented libc++ plus a rebuilt gtest, ICU and Qt.
+- **`valgrind`** is a diagnostic tool too, and the one that answers for uninitialised reads today: [Memcheck](https://valgrind.org/docs/manual/mc-manual.html) runs the finished program on a simulated processor and follows every access, foreign libraries included, so nothing needs instrumenting. It and AddressSanitizer exclude each other. It sees what the tests run and nothing else: GoogleTest prints a value only when a comparison fails, so a green run never reaches that code.
+  - A start under Valgrind costs seconds, so the tests share one process per core (`DECADE_TEST_SHARDS`) instead of getting one each.
+  - Two shortcuts in Qt read past their data on purpose and would drown a finding. `QT_ENABLE_REGEXP_JIT=0` switches off the JIT of the regular expressions, `QT_NO_CPU_FEATURE=aes` the AES hash.
+  - The program tests stay out: they start `decade` as a process of its own, which Valgrind does not follow, and Qt's process start reports a `waitid` of its own.
 - `embed-resource` runs during the build and is exempt through `-fno-sanitize=all`: a finding in the tool would break the build instead of checking the program.
 - The GUI binary in the sanitizer folder (`build/san-address/decade`) starts under Xvfb as usual; the GL drivers hold memory on exit, so a leak report out of that says little.
 

@@ -183,6 +183,6 @@ The obligations follow the linker, not the repository layout — a system librar
 
 One build directory, one compiler in it: `build/` holds GCC or clang, chosen when you configure, and the choice decides which targets exist — `clang-tidy` and `sanitize-memory` appear under clang alone, because they parse with its frontend — and a GCC `compile_commands.json` carries `-mno-direct-extern-access` out of `Qt6::Platform`, which clang rejects as an unknown argument before any check runs. `CMakeLists.txt` guards each compiler's own flags and targets; whatever holds for both stands unguarded. CI runs one job per compiler, and both build and test, because each sees warnings the other does not. Whoever adds a gate says which compiler it belongs to.
 
-Beside clang-tidy stands the sanitizer gate `sanitize-address` (address, leak, undefined): it rebuilds the tree instrumented and runs the test suite underneath. It gets held at **zero findings**; a sanitizer hit gets fixed, not suppressed.
+Beside clang-tidy stands the sanitizer gate `sanitize-address` (address, leak, undefined): it rebuilds the tree instrumented and runs the test suite underneath. It gets held at **zero findings**; a sanitizer hit gets fixed, not suppressed. `valgrind` and `sanitize-memory` look for uninitialised reads, which that gate does not see; both are diagnosis on demand, and no hook or workflow runs them.
 
 The gate commands (enforcement targets, the full run, auto-fix, clang-format, CI) stand in [operations.md](operations.md), section Build checks.

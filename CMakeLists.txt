@@ -160,6 +160,26 @@ add_custom_target(sanitize-address
 	COMMENT "Sanitizer gate: address, leak, undefined, float checks, container assertions"
 	VERBATIM USES_TERMINAL)
 
+# -O1, because Memcheck reports uninitialised values that are none at -O2. Qt
+# goes without two shortcuts that read past their data on purpose, the
+# JIT of its regular expressions and the AES hash. The program tests start decade
+# as a process of its own, which Valgrind does not follow.
+find_program(DECADE_VALGRIND valgrind)
+if(DECADE_VALGRIND)
+	cmake_host_system_information(RESULT decade_cores QUERY NUMBER_OF_LOGICAL_CORES)
+	add_custom_target(valgrind
+		COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR}/valgrind -G ${CMAKE_GENERATOR}
+			-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER} -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+			-DCMAKE_BUILD_TYPE=
+			"-DCMAKE_CXX_FLAGS=-O1 -g -fno-omit-frame-pointer"
+			"-DCMAKE_TEST_LAUNCHER=${DECADE_VALGRIND}$<SEMICOLON>--quiet$<SEMICOLON>--error-exitcode=1$<SEMICOLON>--track-origins=yes$<SEMICOLON>--num-callers=30"
+			-DDECADE_TEST_SHARDS=${decade_cores}
+		COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR}/valgrind
+		COMMAND ${CMAKE_COMMAND} -E env QT_ENABLE_REGEXP_JIT=0 QT_NO_CPU_FEATURE=aes GTEST_FILTER=-Program*
+			${CMAKE_CTEST_COMMAND} --test-dir ${CMAKE_BINARY_DIR}/valgrind -j --output-on-failure
+		COMMENT "Valgrind: uninitialised and invalid memory accesses"
+		VERBATIM USES_TERMINAL)
+endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 
