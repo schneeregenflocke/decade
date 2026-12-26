@@ -25,12 +25,14 @@
 
 namespace {
 
-// The field a form row labels, found the way a user finds it: by its label.
+// The field a form row labels, found the way a user finds it: by its label and
+// its kind, because the coverage has a check box and a height under one name.
 template <typename Field>
 Field* FieldLabelled(const QWidget& form, const QString& text) {
   for (const auto* label : form.findChildren<QLabel*>()) {
-    if (label->text() == text) {
-      return qobject_cast<Field*>(label->buddy());
+    auto* field = qobject_cast<Field*>(label->buddy());
+    if (label->text() == text && field != nullptr) {
+      return field;
     }
   }
   return nullptr;
@@ -94,7 +96,7 @@ TEST(CalendarSetupPanelTest, ClickingCoverageHidesItAndItsBandPart) {
                    });
   panel.resize(kWidth, kHeight);
   panel.show();
-  auto* coverage = FieldLabelled<QCheckBox>(panel, "Annual coverage");
+  auto* coverage = FieldLabelled<QCheckBox>(panel, "Coverage");
   auto* coverage_share = FieldNamed<QDoubleSpinBox>(panel, "Coverage share");
   ASSERT_NE(coverage, nullptr);
   ASSERT_NE(coverage_share, nullptr);

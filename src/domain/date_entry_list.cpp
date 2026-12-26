@@ -63,14 +63,6 @@ const std::vector<DateEntry>& DateEntryList::Items() const {
 
 bool DateEntryList::IsEmpty() const { return date_entries_.empty(); }
 
-std::size_t DateEntryList::YearSpan() const {
-  if (date_entries_.empty()) {
-    return 0;
-  }
-  const int year_span = LastYear() - FirstYear() + 1;
-  return static_cast<std::size_t>(year_span);
-}
-
 int DateEntryList::FirstYear() const {
   if (date_entries_.empty()) {
     return 0;

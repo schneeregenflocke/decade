@@ -36,10 +36,6 @@ int CalendarSpan::LastYear() const { return span_.Last().Year(); }
 
 const DatePeriod& CalendarSpan::Period() const { return span_; }
 
-bool CalendarSpan::ShowsYear(const int year) const {
-  return year >= span_.Begin().Year() && year <= span_.Last().Year();
-}
-
 CalendarView CalendarConfig::View() const { return view_; }
 
 void CalendarConfig::SetView(CalendarView view) { view_ = view; }

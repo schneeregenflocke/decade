@@ -99,7 +99,7 @@ LegendResult BuildLegend(const SectionContext& ctx) {
   }
   if (ctx.calendar_config.ShowsCoverage()) {
     entries.push_back({
-        .id = "annual coverage",
+        .id = "coverage",
         .label = std::string(ShapeConfigSet::FixedConfigurationLabel(
             ShapeConfigSet::kCoverageKey)),
         .bar_height = ctx.layout.BandPartHeight(BandPart::kCoverage),

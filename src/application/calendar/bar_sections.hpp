@@ -4,8 +4,8 @@
 #include "graphics/rect.hpp"
 #include "section_context.hpp"
 
-// The date bars with their labels and pick boxes, plus the per-year coverage
-// beside them — both read the same bar data, hence one file.
+// The date bars with their labels and pick boxes, plus the coverage of
+// each row beside them — both read the same bar data, hence one file.
 
 namespace calendar_sections {
 

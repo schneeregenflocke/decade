@@ -32,8 +32,6 @@ class CalendarSpan {
 
   [[nodiscard]] const DatePeriod& Period() const;
 
-  [[nodiscard]] bool ShowsYear(int year) const;
-
   friend bool operator==(const CalendarSpan&, const CalendarSpan&) = default;
 
  private:

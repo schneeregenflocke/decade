@@ -76,7 +76,7 @@ CalendarSetupForm::CalendarSetupForm(QWidget* parent) : QWidget(parent) {
   span_layout->addRow("Last year", last_year_.data());
 
   auto* elements_layout = MakeOwned<QFormLayout>();
-  elements_layout->addRow("Annual coverage", shows_coverage_.data());
+  elements_layout->addRow("Coverage", shows_coverage_.data());
 
   auto* vertical_layout = MakeOwned<QVBoxLayout>();
   vertical_layout->addWidget(SectionLabel("View"));

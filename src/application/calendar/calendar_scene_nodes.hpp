@@ -84,11 +84,10 @@ struct CalendarSceneNodes {
   static constexpr std::string_view kDateBarsName = "Date Bars";
   std::shared_ptr<SceneNode> date_bars;
 
-  static constexpr std::string_view kCoverageName = "Annual Coverage";
+  static constexpr std::string_view kCoverageName = "Coverage";
   ShapeNode<BoxesShape> coverage;
 
-  static constexpr std::string_view kCoverageLabelsName =
-      "Annual Coverage Labels";
+  static constexpr std::string_view kCoverageLabelsName = "Coverage Labels";
   std::shared_ptr<SceneNode> coverage_labels;
 
   static constexpr std::string_view kLegendFrameName = "Legend Frame";

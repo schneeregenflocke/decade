@@ -12,7 +12,6 @@
 #include "date_entry.hpp"
 #include "date_entry_preview.hpp"
 #include "date_period.hpp"
-#include "timeline_projection.hpp"
 
 void DateEntryBars::ReceiveDateEntries(
     const std::vector<DateEntry>& incoming_date_entries) {
@@ -34,24 +33,26 @@ void DateEntryBars::ReceiveDateEntryPreview(const DateEntryPreview& preview) {
 
 bool DateEntryBars::is_empty() const { return date_entries_.IsEmpty(); }
 
-std::size_t DateEntryBars::GetSpan() const { return date_entries_.YearSpan(); }
-
-int DateEntryBars::GetFirstYear() const { return date_entries_.FirstYear(); }
-
-int DateEntryBars::GetLastYear() const { return date_entries_.LastYear(); }
-
 size_t DateEntryBars::GetNumberBars() const { return bars_.size(); }
 
 const Bar& DateEntryBars::GetBar(size_t index) const { return bars_[index]; }
 
-std::int64_t DateEntryBars::GetCoveredDays(size_t year_index) const {
-  return covered_days_[year_index];
+std::int64_t DateEntryBars::CoveredDaysIn(const DatePeriod& period) const {
+  std::int64_t days = 0;
+  for (const DatePeriod& covered : covered_periods_) {
+    const DatePeriod shared(std::max(covered.Begin(), period.Begin()),
+                            std::min(covered.End(), period.End()));
+    if (!shared.IsNull()) {
+      days += shared.LengthDays();
+    }
+  }
+  return days;
 }
 
 void DateEntryBars::Process() {
   date_entries_.Assign(received_date_entries_);
   ProcessBars();
-  ProcessCoveredDays();
+  ProcessCoveredPeriods();
 }
 
 void DateEntryBars::ProcessBars() {
@@ -65,9 +66,8 @@ void DateEntryBars::ProcessBars() {
   }
 }
 
-void DateEntryBars::ProcessCoveredDays() {
-  covered_days_.clear();
-  covered_days_.resize(GetSpan());
+void DateEntryBars::ProcessCoveredPeriods() {
+  covered_periods_.clear();
 
   // The entries come sorted by begin, so what earlier ones covered ends at one
   // date, and only the days from there on are new.
@@ -79,10 +79,6 @@ void DateEntryBars::ProcessCoveredDays() {
       continue;
     }
     covered_until = uncovered.End();
-    for (const auto& year_part : SplitAtYearBoundaries(uncovered)) {
-      const auto covered_days_index =
-          static_cast<size_t>(year_part.Begin().Year() - GetFirstYear());
-      covered_days_[covered_days_index] += year_part.LengthDays();
-    }
+    covered_periods_.push_back(uncovered);
   }
 }

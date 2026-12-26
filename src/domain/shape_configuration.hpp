@@ -78,7 +78,7 @@ class ShapeConfiguration {
 };
 
 // Pure value object: the shape configurations, split into the fixed ones (page
-// margin, labels, the per-year coverage bar, …) and the per-date-category ones.
+// margin, labels, the coverage bar, …) and the per-date-category ones.
 // The two live in separate containers, so a category configuration is
 // identified structurally (its position in the category list), not by parsing
 // its key. No signal -> Rule of Zero, copyable.
@@ -99,10 +99,11 @@ class ShapeConfigSet {
   static constexpr std::string_view kSundayShapesKey = "sunday_shapes";
   static constexpr std::string_view kMonthsShapesKey = "months_shapes";
   static constexpr std::string_view kYearsShapesKey = "years_shapes";
-  // The per-year bar: styled like a bar category so it sits beside them, but
+  // The bar per row: styled like a bar category so it sits beside them, but
   // grey, because it aggregates the categories instead of being one. Coverage
-  // rather than sum, because the bar measures the marked days of a year and the
-  // figure beside it their share of that year — a sum leaves open of what.
+  // rather than sum, because the bar measures the marked days of a row and the
+  // figure beside it their share of that row — a sum leaves open of what. The
+  // key still says annual, because projects carry it.
   static constexpr std::string_view kCoverageKey = "annual_coverage";
 
   // What the shapes list and the legend show for a fixed key; an unknown key

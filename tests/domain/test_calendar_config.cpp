@@ -41,15 +41,6 @@ TEST(CalendarSpanTest, SetYearsStaysValidAtMaxYear) {
   EXPECT_EQ(span.LastYear(), Date::kMaxYear);
 }
 
-TEST(CalendarSpanTest, ShowsYearRespectsBounds) {
-  CalendarSpan span;
-  span.SetYears({.first_year = 2020, .last_year = 2025});
-  EXPECT_TRUE(span.ShowsYear(2020));
-  EXPECT_TRUE(span.ShowsYear(2025));
-  EXPECT_FALSE(span.ShowsYear(2019));
-  EXPECT_FALSE(span.ShowsYear(2026));
-}
-
 TEST(CalendarSpanTest, PeriodRunsFromFirstJanuaryToTheNextAfterLastYear) {
   CalendarSpan span;
   span.SetYears({.first_year = 2030, .last_year = 2032});

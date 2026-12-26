@@ -100,7 +100,7 @@ std::string_view ShapeConfigSet::FixedConfigurationLabel(std::string_view key) {
               {kSundayShapesKey, "Sunday Shapes"},
               {kMonthsShapesKey, "Months Shapes"},
               {kYearsShapesKey, "Years Shapes"},
-              {kCoverageKey, "Annual Coverage"},
+              {kCoverageKey, "Coverage"},
           },
   };
   const auto* found = std::ranges::find(

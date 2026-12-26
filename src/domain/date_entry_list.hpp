@@ -30,8 +30,6 @@ class DateEntryList {
 
   [[nodiscard]] bool IsEmpty() const;
 
-  [[nodiscard]] std::size_t YearSpan() const;
-
   [[nodiscard]] int FirstYear() const;
 
   [[nodiscard]] int LastYear() const;

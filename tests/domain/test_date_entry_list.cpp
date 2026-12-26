@@ -235,7 +235,6 @@ TEST(DateEntryListCharacterisation, SpanUsesTheLastDayNotTheEndDate) {
 
   EXPECT_EQ(list.FirstYear(), 2030);
   EXPECT_EQ(list.LastYear(), 2030);
-  EXPECT_EQ(list.YearSpan(), 1U);
 }
 
 TEST(DateEntryListCharacterisation, EmptyListReportsZeroYears) {
@@ -245,5 +244,4 @@ TEST(DateEntryListCharacterisation, EmptyListReportsZeroYears) {
   EXPECT_TRUE(list.IsEmpty());
   EXPECT_EQ(list.FirstYear(), 0);
   EXPECT_EQ(list.LastYear(), 0);
-  EXPECT_EQ(list.YearSpan(), 0U);
 }

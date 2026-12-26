@@ -2,7 +2,6 @@
 
 #include <QtCore/QObject>
 #include <cstddef>
-#include <cstdint>
 #include <vector>
 
 #include "domain/date.hpp"
@@ -98,7 +97,6 @@ TEST(DateEntryStoreTest, SpanReflectsFirstAndLastYear) {
 
   EXPECT_EQ(store.Get().FirstYear(), 2030);
   EXPECT_EQ(store.Get().LastYear(), 2034);
-  EXPECT_EQ(store.Get().YearSpan(), 5U);
 }
 
 TEST(DateEntryStoreTest, EmitsSignalOnReceive) {
@@ -199,8 +197,12 @@ TEST(DateEntryBarsTest, ProducesOneBarPerIntervalWithinYear) {
   EXPECT_EQ(bars.GetNumberBars(), 2U);
 }
 
-// A bar keeps its entry whole; each year's coverage counts only its own part.
-TEST(DateEntryBarsTest, CountsEachYearsPartOfAYearSpanningInterval) {
+DatePeriod YearOf(int year) {
+  return {Date::FromYmd(year, 1, 1), Date::FromYmd(year + 1, 1, 1)};
+}
+
+// A bar keeps its entry whole; a period counts only its own part.
+TEST(DateEntryBarsTest, CountsThePartOfAnEntryWithinThePeriod) {
   DateEntryBars bars;
   SeedDefaultCategory(bars);
   DateEntry entry;
@@ -213,9 +215,15 @@ TEST(DateEntryBarsTest, CountsEachYearsPartOfAYearSpanningInterval) {
 
   ASSERT_EQ(bars.GetNumberBars(), 1U);
   EXPECT_EQ(bars.GetBar(0).Period(), entry.GetDateInterval());
-  ASSERT_EQ(bars.GetSpan(), 2U);
-  EXPECT_EQ(bars.GetCoveredDays(0), 12);
-  EXPECT_EQ(bars.GetCoveredDays(1), 9);
+  EXPECT_EQ(bars.CoveredDaysIn(YearOf(2030)), 12);
+  EXPECT_EQ(bars.CoveredDaysIn(YearOf(2031)), 9);
+  EXPECT_EQ(bars.CoveredDaysIn(YearOf(2032)), 0);
+  EXPECT_EQ(bars.CoveredDaysIn(DatePeriod(Date::FromYmd(2030, 1, 1),
+                                          Date::FromYmd(2032, 1, 1))),
+            21);
+  EXPECT_EQ(bars.CoveredDaysIn(DatePeriod(Date::FromYmd(2030, 12, 25),
+                                          Date::FromYmd(2030, 12, 28))),
+            3);
 }
 
 // A single day on January 1st is the half-open period [Jan 1, Jan 2): one
@@ -236,35 +244,22 @@ TEST(DateEntryBarsTest, SingleDayOnJanuaryFirstProducesOneBar) {
   ASSERT_EQ(bars.GetNumberBars(), 1U);
   EXPECT_EQ(bars.GetBar(0).Period().Begin().Year(), 2030);
   EXPECT_EQ(bars.GetBar(0).Period().LengthDays(), 1);
-  EXPECT_EQ(bars.GetCoveredDays(0), 1);
+  EXPECT_EQ(bars.CoveredDaysIn(YearOf(2030)), 1);
 }
 
-// Regression: the entry with the latest Begin() does not necessarily have the
-// latest End(). GetLastYear() and GetSpan() must maximise across every entry,
-// or ProcessCoveredDays writes past the end of covered_days_ for the yearly
-// bars of the multi-year entry.
-TEST(DateEntryBarsTest, LastYearComesFromLatestEndNotLatestBegin) {
+// The entry with the latest Begin() does not necessarily have the latest End().
+TEST(DateEntryBarsTest, AnEntryWithinAnotherAddsNoDay) {
   DateEntryBars bars;
   SeedDefaultCategory(bars);
   DateEntry long_entry;
   long_entry.SetDateInterval(
       DatePeriod(Date::FromYmd(2000, 1, 1), Date::FromYmd(2010, 1, 1)));
-  std::vector<DateEntry> input;
-  input.push_back(long_entry);
-  input.push_back(MakeEntry(2001, 6, 1, 6, 10));
 
-  bars.ReceiveDateEntries(input);
+  bars.ReceiveDateEntries({long_entry, MakeEntry(2001, 6, 1, 6, 10)});
 
-  EXPECT_EQ(bars.GetFirstYear(), 2000);
-  EXPECT_EQ(bars.GetLastYear(), 2009);
-  ASSERT_EQ(bars.GetSpan(), 10U);
-
-  std::int64_t total = 0;
-  for (size_t index = 0; index < bars.GetSpan(); ++index) {
-    total += bars.GetCoveredDays(index);
-  }
-  // The second entry lies within the first one and adds no day.
-  EXPECT_EQ(total, long_entry.GetDateInterval().LengthDays());
+  EXPECT_EQ(bars.CoveredDaysIn(long_entry.GetDateInterval()),
+            long_entry.GetDateInterval().LengthDays());
+  EXPECT_EQ(bars.CoveredDaysIn(YearOf(2009)), 365);
 }
 
 TEST(DateEntryBarsTest, ADayCountsOnceHoweverManyEntriesOverlap) {
@@ -283,9 +278,8 @@ TEST(DateEntryBarsTest, ADayCountsOnceHoweverManyEntriesOverlap) {
       MakeEntry(2031, 1, 1, 1, 5),    // 2 of them new
   });
 
-  ASSERT_EQ(bars.GetSpan(), 2U);
-  EXPECT_EQ(bars.GetCoveredDays(0), 18);
-  EXPECT_EQ(bars.GetCoveredDays(1), 4);
+  EXPECT_EQ(bars.CoveredDaysIn(YearOf(2030)), 18);
+  EXPECT_EQ(bars.CoveredDaysIn(YearOf(2031)), 4);
 }
 
 // Null periods (no contained day) carry no data and are filtered out.
