@@ -1,12 +1,20 @@
 #include <gtest/gtest.h>
 
 #include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtWidgets/QAbstractButton>
+#include <QtWidgets/QCheckBox>
 #include <QtWidgets/QTabBar>
 #include <QtWidgets/QTabWidget>
+#include <QtWidgets/QTableWidget>
+#include <QtWidgets/QWidget>
 
 #include "application/app_config.hpp"
+#include "domain/date_category.hpp"
 #include "domain/date_format.hpp"
+#include "presentation/date_panel.hpp"
 #include "presentation/main_window.hpp"
+#include "presentation/random_panel.hpp"
 
 namespace {
 
@@ -24,6 +32,16 @@ class MainWindowTest : public testing::Test {
                                                    .maximize_on_start = false},
                      date_formatter_};
 };
+
+void ClickButton(const QWidget& panel, const QString& label) {
+  for (auto* button : panel.findChildren<QAbstractButton*>()) {
+    if (button->text() == label) {
+      button->click();
+      return;
+    }
+  }
+  FAIL() << "no button labelled " << label.toStdString();
+}
 
 }  // namespace
 
@@ -85,4 +103,18 @@ TEST_F(MainWindowTest, RevealingAnEntryBringsItsTableToTheFront) {
 
   EXPECT_EQ(window().findChild<QTabWidget*>()->currentWidget(),
             &window().DataTable());
+}
+
+// Regression: a row still being typed survived the entries it stood between.
+TEST_F(MainWindowTest, RandomEntriesThatReplaceClearAwayUnfinishedRows) {
+  const auto& table = *window().DataTable().findChild<QTableWidget*>();
+  window().DataTable().ReceiveDateCategories({DateCategory("Default")});
+  ClickButton(window().DataTable(), "Add Row");
+
+  ClickButton(window().Random(), "Create Entries");
+  EXPECT_EQ(table.rowCount(), 1);
+
+  window().Random().findChild<QCheckBox*>()->setChecked(true);
+  ClickButton(window().Random(), "Create Entries");
+  EXPECT_EQ(table.rowCount(), 0);
 }

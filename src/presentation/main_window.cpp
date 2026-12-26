@@ -22,6 +22,7 @@
 #include "../application/app_config.hpp"
 #include "../domain/date_format.hpp"
 #include "../domain/png_export_config.hpp"
+#include "../domain/random_date_entries.hpp"
 #include "calendar_panel.hpp"
 #include "categories_panel.hpp"
 #include "csv_import_panel.hpp"
@@ -199,6 +200,12 @@ void MainWindow::CreatePanels(QTabWidget* tabs) {
   csv_import_panel_ = csv_import_panel;
   auto* random_panel = MakeOwned<RandomPanel>(tabs);
   random_panel_ = random_panel;
+  connect(random_panel, &RandomPanel::RandomEntriesRequested, data_table_panel,
+          [data_table_panel](const RandomEntriesRequest& request) {
+            if (request.replaces_entries) {
+              data_table_panel->RemoveInvalidRows();
+            }
+          });
   auto* png_export_panel = MakeOwned<PngExportPanel>(tabs);
   png_export_panel_ = png_export_panel;
   auto* scene_tree_panel = MakeOwned<SceneTreePanel>(tabs);
