@@ -10,6 +10,7 @@
 #include <QtCore/QPointer>
 #include <QtCore/QString>
 #include <QtCore/QTimer>
+#include <QtCore/QVariant>
 #include <QtCore/Qt>
 #include <QtGui/QColor>
 #include <QtWidgets/QAbstractItemView>
@@ -343,10 +344,8 @@ void DateTablePanel::SendDateEntries() {
 }
 
 void DateTablePanel::ShowPeriod(int row, const DatePeriod& period) {
-  SetCellText(row, ColumnIndex(Columns::first_date),
-              locale_formatter_.Format(period.Begin()));
-  SetCellText(row, ColumnIndex(Columns::second_date),
-              locale_formatter_.Format(period.Last()));
+  ShowDate({.row = row, .column = Columns::first_date}, period.Begin());
+  ShowDate({.row = row, .column = Columns::second_date}, period.Last());
   SetCellText(row, ColumnIndex(Columns::duration),
               std::to_string(period.LengthDays()));
 }
@@ -367,13 +366,13 @@ void DateTablePanel::UpdateDeleteButton() {
   delete_button()->setEnabled(!SelectedRows().empty());
 }
 
-DatePeriod DateTablePanel::PeriodInRow(int row) {
+DatePeriod DateTablePanel::PeriodInRow(int row) const {
   return PeriodFromInclusiveDates(
       DateInCell({.row = row, .column = Columns::first_date}).value_or(Date()),
       DateInCell({.row = row, .column = Columns::second_date}));
 }
 
-std::vector<int> DateTablePanel::ValidRows() {
+std::vector<int> DateTablePanel::ValidRows() const {
   std::vector<int> valid_rows;
   for (int row = 0; row < table()->rowCount(); ++row) {
     if (!PeriodInRow(row).IsNull()) {
@@ -500,12 +499,25 @@ void DateTablePanel::MarkCell(CellIndex cell, const QString& fault) {
   item->setToolTip(fault + " The calendar leaves this row out.");
 }
 
-std::optional<Date> DateTablePanel::DateInCell(CellIndex cell) {
-  const std::string text = CellText(cell.row, ColumnIndex(cell.column));
-  if (QString::fromStdString(text).trimmed().isEmpty()) {
+void DateTablePanel::ShowDate(CellIndex cell, const Date& date) {
+  SetCellText(cell.row, ColumnIndex(cell.column),
+              locale_formatter_.Format(date));
+  KeepDate(cell, date);
+}
+
+void DateTablePanel::KeepDate(CellIndex cell, const Date& date) {
+  table()
+      ->item(cell.row, ColumnIndex(cell.column))
+      ->setData(kDateRole, QVariant::fromValue(date));
+}
+
+std::optional<Date> DateTablePanel::DateInCell(CellIndex cell) const {
+  const QTableWidgetItem* item =
+      table()->item(cell.row, ColumnIndex(cell.column));
+  if (item->text().trimmed().isEmpty()) {
     return std::nullopt;
   }
-  return locale_formatter_.Parse(text);
+  return item->data(kDateRole).value<Date>();
 }
 
 void DateTablePanel::ShowCategory(int row, int number) {
@@ -540,12 +552,17 @@ void DateTablePanel::OnItemChanged(const QTableWidgetItem* item) {
 
   // A parseable date gets written back in the canonical spelling; anything
   // else stays as typed, so the user sees what they wrote.
-  const std::string edited_string = item->text().toStdString();
-  const Date edited_date = locale_formatter_.Parse(edited_string);
+  const CellIndex cell{
+      .row = item->row(),
+      .column = static_cast<Columns>(column),
+  };
+  const Date edited_date = locale_formatter_.Parse(item->text().toStdString());
   {
     const domain::detail::ScopedReentryFlag guard(filling_);
     if (edited_date.IsValid()) {
-      SetCellText(item->row(), column, locale_formatter_.Format(edited_date));
+      ShowDate(cell, edited_date);
+    } else {
+      KeepDate(cell, edited_date);
     }
     MarkDatesAtFault(item->row());
   }

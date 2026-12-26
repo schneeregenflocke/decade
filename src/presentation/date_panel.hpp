@@ -82,6 +82,7 @@ class DateTablePanel : public TablePanelBase {
   };
 
   static constexpr int kCategoryNumberRole = Qt::UserRole;
+  static constexpr int kDateRole = Qt::UserRole;
 
   static constexpr int ColumnIndex(Columns column) {
     return static_cast<int>(column);
@@ -99,11 +100,11 @@ class DateTablePanel : public TablePanelBase {
   void UpdateDeleteButton();
 
   // Null where the row is no entry: half-typed, or with a date nobody can read.
-  [[nodiscard]] DatePeriod PeriodInRow(int row);
+  [[nodiscard]] DatePeriod PeriodInRow(int row) const;
 
   // The rows holding a usable period, in ascending order: the row of entry i
   // is the i-th of them.
-  [[nodiscard]] std::vector<int> ValidRows();
+  [[nodiscard]] std::vector<int> ValidRows() const;
 
   // ValidRows, and a row that holds no period keeps its two date cells and
   // loses its derived columns.
@@ -147,8 +148,15 @@ class DateTablePanel : public TablePanelBase {
   // An empty `fault` takes the mark away.
   void MarkCell(CellIndex cell, const QString& fault);
 
-  // Nothing where the cell is empty.
-  std::optional<Date> DateInCell(CellIndex cell);
+  // The cell keeps the date beside its text, so nobody reads the text a second
+  // time: by then the locale may spell dates another way.
+  void ShowDate(CellIndex cell, const Date& date);
+
+  void KeepDate(CellIndex cell, const Date& date);
+
+  // Nothing where the cell is empty, an invalid date where nobody could read
+  // the text.
+  [[nodiscard]] std::optional<Date> DateInCell(CellIndex cell) const;
 
   // The cell shows the category's name and holds its number beside it: a name
   // may change or occur twice. A number without a category shows the default
