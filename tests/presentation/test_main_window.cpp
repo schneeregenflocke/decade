@@ -105,6 +105,15 @@ TEST_F(MainWindowTest, RevealingAnEntryBringsItsTableToTheFront) {
             &window().DataTable());
 }
 
+TEST_F(MainWindowTest, RevealingAnEntryKeepsAnOpenSceneTree) {
+  ASSERT_TRUE(window().SelectTab("Scene"));
+
+  window().RevealEntry(0);
+
+  EXPECT_EQ(window().findChild<QTabWidget*>()->currentWidget(),
+            &window().SceneTree());
+}
+
 // Regression: a row still being typed survived the entries it stood between.
 TEST_F(MainWindowTest, RandomEntriesThatReplaceClearAwayUnfinishedRows) {
   const auto& table = *window().DataTable().findChild<QTableWidget*>();

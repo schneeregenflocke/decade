@@ -16,10 +16,12 @@ namespace {
 
 using Gesture = InteractionController::Gesture;
 
-// Two bars side by side on the x axis, nothing elsewhere. A bar's path is
-// "entry <index>", which is all the controller passes on.
+// Two bars side by side on the x axis, a node of two cells beyond them,
+// nothing elsewhere. A bar's path is "entry <index>".
 constexpr glm::vec2 kFirstBar{0.5F, 0.0F};
 constexpr glm::vec2 kSecondBar{1.5F, 0.0F};
+constexpr glm::vec2 kFirstCell{2.5F, 0.0F};
+constexpr glm::vec2 kSecondCell{3.5F, 0.0F};
 constexpr glm::vec2 kNothing{5.0F, 0.0F};
 
 // The controller wired to its topics the way app_binder does it, the selection
@@ -40,17 +42,18 @@ struct ControllerFixture {
       }
       return std::nullopt;
     });
-    controller.SetHoverSource(
+    controller.SetElementSource(
         [](glm::vec2 point) -> std::optional<HoveredElement> {
           if (point == kNothing) {
             return std::nullopt;
           }
-          return HoveredElement{.node_path = "cells",
-                                .box = static_cast<std::size_t>(point.x)};
+          const auto index = static_cast<std::size_t>(point.x);
+          if (index < 2) {
+            return HoveredElement{.node_path = "entry " + std::to_string(index),
+                                  .box = std::nullopt};
+          }
+          return HoveredElement{.node_path = "cells", .box = index - 2};
         });
-    controller.SetPathSource([](PickId picked) -> std::optional<std::string> {
-      return "entry " + std::to_string(picked.index);
-    });
     QObject::connect(&hovered_topic, &domain::HoveredElementTopic::Published,
                      [this](const std::optional<HoveredElement>& hovered) {
                        hovers.push_back(hovered);
@@ -110,11 +113,21 @@ TEST(InteractionControllerTest, AClickOnASelectedBarTakesThatOneOut) {
   EXPECT_EQ(fixture.published, Paths{});
 }
 
+// The selection knows nodes, not their boxes.
+TEST(InteractionControllerTest, AClickOnACellSelectsItsNode) {
+  ControllerFixture fixture;
+  fixture.controller.OnClick(kFirstCell, Gesture::kReplace);
+  EXPECT_EQ(fixture.published, Paths{"cells"});
+
+  fixture.controller.OnClick(kSecondCell, Gesture::kReplace);
+  EXPECT_EQ(fixture.published, Paths{});
+}
+
 TEST(InteractionControllerTest, AClickNamesWhatItSelected) {
   ControllerFixture fixture;
 
   EXPECT_EQ(fixture.controller.OnClick(kSecondBar, Gesture::kReplace),
-            (PickId{.kind = PickId::Kind::kBar, .index = 1}));
+            "entry 1");
   EXPECT_EQ(fixture.controller.OnClick(kSecondBar, Gesture::kReplace),
             std::nullopt);
   EXPECT_EQ(fixture.controller.OnClick(kNothing, Gesture::kReplace),
@@ -151,16 +164,16 @@ TEST(InteractionControllerTest, LeavingTheCanvasEndsTheHover) {
   fixture.controller.OnPointerLeave();
   fixture.controller.OnPointerMove(kFirstBar);
 
-  const HoveredElement cell{.node_path = "cells", .box = 0};
+  const HoveredElement bar{.node_path = "entry 0", .box = std::nullopt};
   EXPECT_EQ(fixture.hovers, (std::vector<std::optional<HoveredElement>>{
-                                cell, std::nullopt, cell}));
+                                bar, std::nullopt, bar}));
 }
 
 TEST(InteractionControllerTest, EveryBoxOfANodeIsAHoverOfItsOwn) {
   ControllerFixture fixture;
-  fixture.controller.OnPointerMove({0.2F, 0.0F});
-  fixture.controller.OnPointerMove({0.8F, 0.0F});
-  fixture.controller.OnPointerMove(kSecondBar);
+  fixture.controller.OnPointerMove({2.2F, 0.0F});
+  fixture.controller.OnPointerMove({2.8F, 0.0F});
+  fixture.controller.OnPointerMove(kSecondCell);
 
   EXPECT_EQ(fixture.hovers,
             (std::vector<std::optional<HoveredElement>>{

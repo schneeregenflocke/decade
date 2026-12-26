@@ -26,12 +26,8 @@ void InteractionController::SetPickSource(PickSource pick_source) {
   pick_source_ = std::move(pick_source);
 }
 
-void InteractionController::SetHoverSource(HoverSource hover_source) {
-  hover_source_ = std::move(hover_source);
-}
-
-void InteractionController::SetPathSource(PathSource path_source) {
-  path_source_ = std::move(path_source);
+void InteractionController::SetElementSource(ElementSource element_source) {
+  element_source_ = std::move(element_source);
 }
 
 void InteractionController::ReceiveSelectedNodes(
@@ -40,7 +36,7 @@ void InteractionController::ReceiveSelectedNodes(
 }
 
 void InteractionController::OnPointerMove(glm::vec2 page_point) {
-  SetHovered(hover_source_ ? hover_source_(page_point) : std::nullopt);
+  SetHovered(ElementAt(page_point));
 }
 
 void InteractionController::OnPointerLeave() { SetHovered(std::nullopt); }
@@ -71,31 +67,31 @@ bool InteractionController::IsSelected(const std::string& path) const {
   return std::ranges::contains(selected_paths_, path);
 }
 
-std::optional<PickId> InteractionController::OnClick(glm::vec2 page_point,
-                                                     Gesture gesture) {
-  const std::optional<PickId> hit = Pick(page_point);
-  const std::optional<std::string> path =
-      hit.has_value() && path_source_ ? path_source_(*hit) : std::nullopt;
-  if (!path.has_value()) {
+std::optional<std::string> InteractionController::OnClick(glm::vec2 page_point,
+                                                          Gesture gesture) {
+  const std::optional<HoveredElement> element = ElementAt(page_point);
+  if (!element.has_value()) {
     if (gesture == Gesture::kReplace) {
       selected_topic_.Publish({});
     }
     return std::nullopt;
   }
+  const std::string& path = element->node_path;
   std::vector<std::string> selection = selected_paths_;
-  const bool deselects = std::erase(selection, *path) > 0;
+  const bool deselects = std::erase(selection, path) > 0;
   if (!deselects) {
     if (gesture == Gesture::kReplace) {
       selection.clear();
     }
-    selection.push_back(*path);
+    selection.push_back(path);
   }
   selected_topic_.Publish(selection);
-  return deselects ? std::nullopt : hit;
+  return deselects ? std::nullopt : std::optional(path);
 }
 
 bool InteractionController::OnDoubleClick(glm::vec2 page_point) {
-  const std::optional<PickId> hit = Pick(page_point);
+  const std::optional<PickId> hit =
+      pick_source_ ? pick_source_(page_point) : std::nullopt;
   if (!hit.has_value() || hit->kind != PickId::Kind::kTitle) {
     return false;
   }
@@ -103,9 +99,7 @@ bool InteractionController::OnDoubleClick(glm::vec2 page_point) {
   return true;
 }
 
-std::optional<PickId> InteractionController::Pick(glm::vec2 page_point) const {
-  if (!pick_source_) {
-    return std::nullopt;
-  }
-  return pick_source_(page_point);
+std::optional<HoveredElement> InteractionController::ElementAt(
+    glm::vec2 page_point) const {
+  return element_source_ ? element_source_(page_point) : std::nullopt;
 }

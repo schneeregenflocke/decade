@@ -70,8 +70,8 @@ class CalendarPage {
   // element's PickId.
   [[nodiscard]] std::optional<PickId> Pick(glm::vec2 page_point) const;
 
-  // What is drawn at a point in page space: a pickable element whole, or else
-  // the box painted last.
+  // What is drawn at a point in page space: a date entry whole, or else the
+  // box painted last.
   [[nodiscard]] std::optional<HoveredElement> ElementAt(
       glm::vec2 page_point) const;
 

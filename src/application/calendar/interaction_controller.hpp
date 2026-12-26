@@ -14,9 +14,9 @@
 #include "graphics/pick_id.hpp"
 
 // Application: it turns pointer input into events on the scene. The canvas
-// delivers points in page space, the controller tests them through an
-// injectable pick source (so it knows neither CalendarPage nor PhysicsWorld)
-// and reports:
+// delivers points in page space, the controller asks injectable sources
+// what stands there (so it knows neither CalendarPage nor PhysicsWorld) and
+// reports:
 //
 //   * movement     -> hover, on a real change alone; leaving the canvas ends
 //                     it;
@@ -28,9 +28,8 @@
 class InteractionController {
  public:
   using PickSource = std::function<std::optional<PickId>(glm::vec2)>;
-  // Everything drawn can be hovered, more than can be picked.
-  using HoverSource = std::function<std::optional<HoveredElement>(glm::vec2)>;
-  using PathSource = std::function<std::optional<std::string>(PickId)>;
+  // Everything drawn can be hovered and selected, more than can be picked.
+  using ElementSource = std::function<std::optional<HoveredElement>(glm::vec2)>;
 
   // What a click does to an element not selected yet: alone it replaces the
   // selection, with Shift it joins it. On a selected element both take that one
@@ -43,10 +42,7 @@ class InteractionController {
 
   void SetPickSource(PickSource pick_source);
 
-  void SetHoverSource(HoverSource hover_source);
-
-  // Translates a hit element into the path of its scene node.
-  void SetPathSource(PathSource path_source);
+  void SetElementSource(ElementSource element_source);
 
   // The selection as it stands, whoever changed it last; a toggle starts from
   // it.
@@ -59,8 +55,8 @@ class InteractionController {
   [[nodiscard]] bool IsSelected(const std::string& path) const;
 
   // A click on nothing cancels the selection, unless it extends. The return
-  // value is the element the click selected; empty where it selected none.
-  std::optional<PickId> OnClick(glm::vec2 page_point, Gesture gesture);
+  // value is the path the click selected; empty where it selected none.
+  std::optional<std::string> OnClick(glm::vec2 page_point, Gesture gesture);
 
   // The return value says whether there is a title to edit; anywhere else a
   // double click is two clicks.
@@ -69,14 +65,14 @@ class InteractionController {
  private:
   void SetHovered(const std::optional<HoveredElement>& hovered);
 
-  [[nodiscard]] std::optional<PickId> Pick(glm::vec2 page_point) const;
+  [[nodiscard]] std::optional<HoveredElement> ElementAt(
+      glm::vec2 page_point) const;
 
   domain::HoveredElementTopic& hovered_topic_;
   domain::NodePathsTopic& selected_topic_;
   application::EditRequestTopic& edit_requested_topic_;
   PickSource pick_source_;
-  HoverSource hover_source_;
-  PathSource path_source_;
+  ElementSource element_source_;
   std::optional<HoveredElement> hovered_;
   std::vector<std::string> selected_paths_;
 };

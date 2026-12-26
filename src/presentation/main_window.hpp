@@ -90,7 +90,7 @@ class MainWindow : public QMainWindow {
   [[nodiscard]] bool SelectTab(const std::string& label);
 
   // Brings the entries table to the front and scrolls to the row of the date
-  // entry.
+  // entry. An open scene tree stays in front, because it shows the entry too.
   void RevealEntry(std::size_t entry);
 
   // Asks before the window closes; false keeps it open. A callback rather than

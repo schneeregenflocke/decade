@@ -38,7 +38,6 @@
 #include "calendar/text_input_event.hpp"
 #include "calendar/title_text_editor.hpp"
 #include "event_bus.hpp"
-#include "graphics/pick_id.hpp"
 #include "interaction_topics.hpp"
 #include "project_document.hpp"
 #include "state_burst.hpp"
@@ -281,7 +280,7 @@ void BindEntrySelection(const QObject& scope, EventBus& bus,
 // free day is the entry editor's; whatever is left reaches the controller.
 //
 // Whoever selects or drags a bar in the canvas works on its entry, so the
-// window brings the entry's row to the front.
+// window reveals the entry.
 //
 // These stay plain callbacks rather than signals: a pick source answers with a
 // hit, and a Qt signal carries no return value.
@@ -296,10 +295,8 @@ void BindInteraction(QObject& scope, EventBus& bus,
 
   const auto pick = [page](glm::vec2 point) { return page->Pick(point); };
   controller->SetPickSource(pick);
-  controller->SetHoverSource(
+  controller->SetElementSource(
       [page](glm::vec2 point) { return page->ElementAt(point); });
-  controller->SetPathSource(
-      [page](const PickId& picked) { return page->NodePathFor(picked); });
   editor->SetPickSource(pick);
   editor->SetCaretIndexSource(
       [page](glm::vec2 point) { return page->TitleCaretIndexAt(point); });
@@ -337,12 +334,15 @@ void BindInteraction(QObject& scope, EventBus& bus,
                           : TextEditBuffer::Selection::kReplace);
       });
   components.gl_canvas.SetClickCallback(
-      [controller, window](glm::vec2 point, bool extend) {
+      [controller, page, window](glm::vec2 point, bool extend) {
         const auto selected = controller->OnClick(
             point, extend ? InteractionController::Gesture::kExtend
                           : InteractionController::Gesture::kReplace);
-        if (selected && selected->kind == PickId::Kind::kBar) {
-          window->RevealEntry(selected->index);
+        if (!selected) {
+          return;
+        }
+        for (const std::size_t entry : page->EntriesAt({*selected})) {
+          window->RevealEntry(entry);
         }
       });
 
@@ -426,8 +426,7 @@ void ReleaseCallbacks(const CallbackTargets& targets) {
   targets.gl_canvas.SetEditingQuery(nullptr);
   targets.gl_canvas.SetSelectedTextSource(nullptr);
   targets.interaction_controller.SetPickSource(nullptr);
-  targets.interaction_controller.SetHoverSource(nullptr);
-  targets.interaction_controller.SetPathSource(nullptr);
+  targets.interaction_controller.SetElementSource(nullptr);
   targets.title_text_editor.SetPickSource(nullptr);
   targets.title_text_editor.SetCaretIndexSource(nullptr);
   targets.date_entry_editor.SetCalendar(std::nullopt);

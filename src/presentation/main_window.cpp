@@ -115,7 +115,9 @@ bool MainWindow::SelectTab(const std::string& label) {
 }
 
 void MainWindow::RevealEntry(std::size_t entry) {
-  tabs_->setCurrentWidget(data_table_panel_);
+  if (tabs_->currentWidget() != scene_tree_panel_) {
+    tabs_->setCurrentWidget(data_table_panel_);
+  }
   data_table_panel_->ScrollToEntry(entry);
 }
 

@@ -157,7 +157,7 @@ TEST(SceneTreePanelTest, ASelectionFromOutsideOpensACollapsedGroup) {
   EXPECT_TRUE(shown.RowIsVisible("entry 150"));
 }
 
-// Behind another tab the tree has no size yet to scroll by.
+// The scene tab may stand behind another one while the canvas selects.
 TEST(SceneTreePanelTest, ASelectionMadeWhileHiddenIsInViewOnceShown) {
   ShownTree shown;
   shown.panel.hide();

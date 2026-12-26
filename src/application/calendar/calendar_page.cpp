@@ -148,7 +148,9 @@ std::optional<PickId> CalendarPage::Pick(glm::vec2 page_point) const {
 
 std::optional<HoveredElement> CalendarPage::ElementAt(
     glm::vec2 page_point) const {
-  if (const auto picked = Pick(page_point)) {
+  // The title is left to what is drawn: its text and its frame are two nodes.
+  if (const auto picked = Pick(page_point);
+      picked && picked->kind == PickId::Kind::kBar) {
     return NodePathFor(*picked).transform([](std::string path) {
       return HoveredElement{.node_path = std::move(path), .box = std::nullopt};
     });
