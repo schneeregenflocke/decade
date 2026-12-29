@@ -49,7 +49,8 @@ RandomPanel::RandomPanel(QWidget* parent) : QWidget(parent) {
   const RandomEntriesRequest defaults;
   const int year = QDate::currentDate().year();
 
-  first_day_ = DayField(QDate(year, 1, 1), this);
+  // Two years, so that the page shows more than one row at once.
+  first_day_ = DayField(QDate(year - 1, 1, 1), this);
   last_day_ = DayField(QDate(year, kDecember, kLastOfDecember), this);
   last_day_->setMinimumDate(first_day_->date());
   ShowDaysInLocale();

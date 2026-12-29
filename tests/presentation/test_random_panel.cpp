@@ -5,6 +5,7 @@
 #include <QtCore/QObject>
 #include <QtCore/Qt>
 #include <QtTest/QTest>
+#include <QtWidgets/QCheckBox>
 #include <QtWidgets/QDateEdit>
 #include <QtWidgets/QDoubleSpinBox>
 #include <QtWidgets/QPushButton>
@@ -15,7 +16,7 @@
 #include "domain/random_date_entries.hpp"
 #include "presentation/random_panel.hpp"
 
-TEST(RandomPanelTest, TheButtonAsksForTheChosenWindowAndProbability) {
+TEST(RandomPanelTest, TheButtonAsksForWhatTheFieldsHold) {
   RandomPanel panel(nullptr);
   std::optional<RandomEntriesRequest> request;
   QObject::connect(
@@ -27,6 +28,7 @@ TEST(RandomPanelTest, TheButtonAsksForTheChosenWindowAndProbability) {
   days[0]->setDate(QDate(2030, 3, 1));
   days[1]->setDate(QDate(2030, 3, 31));
   panel.findChild<QDoubleSpinBox*>()->setValue(0.25);
+  panel.findChild<QCheckBox*>()->setChecked(false);
 
   QTest::mouseClick(panel.findChild<QPushButton*>(), Qt::LeftButton);
 
@@ -35,6 +37,17 @@ TEST(RandomPanelTest, TheButtonAsksForTheChosenWindowAndProbability) {
             DatePeriod(Date::FromYmd(2030, 3, 1), Date::FromYmd(2030, 4, 1)));
   EXPECT_DOUBLE_EQ(request->probability, 0.25);
   EXPECT_FALSE(request->replaces_entries);
+}
+
+TEST(RandomPanelTest, StartsWithTwoYearsThatReplaceTheEntries) {
+  const RandomPanel panel(nullptr);
+  const auto days = panel.findChildren<QDateEdit*>();
+  ASSERT_EQ(days.size(), 2);
+  const int year = QDate::currentDate().year();
+
+  EXPECT_EQ(days[0]->date(), QDate(year - 1, 1, 1));
+  EXPECT_EQ(days[1]->date(), QDate(year, 12, 31));
+  EXPECT_TRUE(panel.findChild<QCheckBox*>()->isChecked());
 }
 
 TEST(RandomPanelTest, TheDaysNameTheirCentury) {

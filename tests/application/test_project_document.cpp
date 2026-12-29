@@ -385,6 +385,7 @@ TEST(ProjectDocumentTest, RandomEntriesJoinThePresentOnesOrReplaceThem) {
       .window =
           DatePeriod(Date::FromYmd(2030, 1, 1), Date::FromYmd(2031, 1, 1)),
       .probability = 0.5,
+      .replaces_entries = false,
   };
 
   document.CreateRandomEntries(request);

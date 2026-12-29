@@ -120,10 +120,12 @@ TEST_F(MainWindowTest, RandomEntriesThatReplaceClearAwayUnfinishedRows) {
   window().DataTable().ReceiveDateCategories({DateCategory("Default")});
   ClickButton(window().DataTable(), "Add Row");
 
+  auto* replaces_entries = window().Random().findChild<QCheckBox*>();
+  replaces_entries->setChecked(false);
   ClickButton(window().Random(), "Create Entries");
   EXPECT_EQ(table.rowCount(), 1);
 
-  window().Random().findChild<QCheckBox*>()->setChecked(true);
+  replaces_entries->setChecked(true);
   ClickButton(window().Random(), "Create Entries");
   EXPECT_EQ(table.rowCount(), 0);
 }

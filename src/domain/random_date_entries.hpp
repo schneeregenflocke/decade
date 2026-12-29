@@ -19,7 +19,7 @@ struct RandomEntriesRequest {
 
   DatePeriod window;
   double probability{kDefaultProbability};
-  bool replaces_entries{false};
+  bool replaces_entries{true};
 };
 
 // The entries follow one another without overlap, and the end of the window
