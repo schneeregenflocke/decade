@@ -17,10 +17,10 @@ void MainMenu::AttachTo(QMainWindow& window) {
   file_menu->addSeparator();
   actions_.save_project = file_menu->addAction("&Save");
   actions_.save_project->setShortcut(QKeySequence::Save);
-  actions_.save_project_as = file_menu->addAction("Save &As...");
+  actions_.save_project_as = file_menu->addAction("Save &as...");
   file_menu->addSeparator();
-  actions_.import_csv = file_menu->addAction("&Import csv...");
-  actions_.export_csv = file_menu->addAction("&Export csv...");
+  actions_.import_csv = file_menu->addAction("&Import CSV...");
+  actions_.export_csv = file_menu->addAction("&Export CSV...");
   file_menu->addSeparator();
   actions_.export_png = file_menu->addAction(ExportPngLabel());
   file_menu->addSeparator();
@@ -28,7 +28,7 @@ void MainMenu::AttachTo(QMainWindow& window) {
   actions_.quit->setShortcut(QKeySequence::Quit);
 
   QMenu* help_menu = menu_bar->addMenu("&Help");
-  actions_.license_info = help_menu->addAction("&Open Source Licenses");
+  actions_.license_info = help_menu->addAction("&Open source licenses");
 }
 
 void MainMenu::ShowExportPngDpi(int dpi) {
@@ -39,5 +39,5 @@ void MainMenu::ShowExportPngDpi(int dpi) {
 }
 
 QString MainMenu::ExportPngLabel() const {
-  return QString("&Export png (%1 dpi)...").arg(export_png_dpi_);
+  return QString("&Export PNG (%1 dpi)...").arg(export_png_dpi_);
 }

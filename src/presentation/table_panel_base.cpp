@@ -44,8 +44,8 @@ TablePanelBase::TablePanelBase(QWidget* parent,
   table_->setFont(table_font);
   FitColumnsToEveryChange();
 
-  add_button_ = MakeOwned<QPushButton>("Add Row", this);
-  delete_button_ = MakeOwned<QPushButton>("Delete Row", this);
+  add_button_ = MakeOwned<QPushButton>("Add row", this);
+  delete_button_ = MakeOwned<QPushButton>("Delete row", this);
   delete_button_->setEnabled(false);
 }
 

@@ -11,7 +11,7 @@ class QPushButton;
 class QTableWidget;
 
 // Common scaffolding shared by the two data-table panels (date entries and date
-// categories): a QTableWidget sitting below an "Add Row" / "Delete Row" button
+// categories): a QTableWidget sitting below an "Add row" / "Delete row" button
 // row. The base owns the three widgets and lays them out; subclasses choose the
 // selection mode and columns, fill the rows and decide what Add/Delete actually
 // do (single vs. multi selection, what a new/removed row means) by connecting

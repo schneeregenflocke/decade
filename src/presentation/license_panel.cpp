@@ -34,7 +34,7 @@ QString AsQString(std::span<const unsigned char> text) {
 
 LicenseInformationDialog::LicenseInformationDialog(QWidget* parent)
     : QDialog(parent) {
-  setWindowTitle("Open Source Licenses Information");
+  setWindowTitle("Open source licenses information");
   resize(kDefaultWidth, kDefaultHeight);
 
   license_select_list_ = MakeOwned<QListWidget>(this);

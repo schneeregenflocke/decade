@@ -18,7 +18,7 @@
 // text, a column header, a label beside a combo box.
 //
 // The next step is armed before the current one runs. A step that opens a
-// modal dialogue (a file dialogue behind File -> Save As) returns only once the
+// modal dialogue (a file dialogue behind File -> Save as) returns only once the
 // dialogue closes; the armed timer fires inside the dialogue's event loop, so
 // the following step can fill the dialogue in.
 //

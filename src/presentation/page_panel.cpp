@@ -24,7 +24,7 @@
 PageSetupPanel::PageSetupPanel(QWidget* parent) : QWidget(parent) {
   constexpr int kBorderPx = 5;
 
-  auto* page_setup_button = MakeOwned<QPushButton>("Page Setup...", this);
+  auto* page_setup_button = MakeOwned<QPushButton>("Page setup...", this);
 
   page_width_spin_ = MakeOwned<QDoubleSpinBox>(this);
   page_width_spin_->setRange(kMinPageSizeMm, kMaxPageSizeMm);

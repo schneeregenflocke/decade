@@ -118,14 +118,14 @@ TEST_F(MainWindowTest, RevealingAnEntryKeepsAnOpenSceneTree) {
 TEST_F(MainWindowTest, RandomEntriesThatReplaceClearAwayUnfinishedRows) {
   const auto& table = *window().DataTable().findChild<QTableWidget*>();
   window().DataTable().ReceiveDateCategories({DateCategory("Default")});
-  ClickButton(window().DataTable(), "Add Row");
+  ClickButton(window().DataTable(), "Add row");
 
   auto* replaces_entries = window().Random().findChild<QCheckBox*>();
   replaces_entries->setChecked(false);
-  ClickButton(window().Random(), "Create Entries");
+  ClickButton(window().Random(), "Create entries");
   EXPECT_EQ(table.rowCount(), 1);
 
   replaces_entries->setChecked(true);
-  ClickButton(window().Random(), "Create Entries");
+  ClickButton(window().Random(), "Create entries");
   EXPECT_EQ(table.rowCount(), 0);
 }

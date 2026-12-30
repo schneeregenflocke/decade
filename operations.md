@@ -144,13 +144,13 @@ One step per line, words split at blanks, a double-quoted word may hold blanks, 
 - `choose <label> <entry>` — opens the combo box beside the label and picks the entry by keyboard.
 - `pick-color <row> <#rrggbb>` — clicks the row's Color button, types the value into the dialogue's HTML field, clicks OK.
 - `menu <menu> <entry>` — opens a menu of the menu bar and clicks the entry; an ellipsis and the mnemonic `&` do not count.
-- `file-dialog <path>` — types the path into the open file dialogue and confirms. For a file that exists, `click Yes` has to follow and answer whether to replace it. After `menu File "Import csv"` the entries wait in the CSV tab for `click "Transfer to Entries…"` and `click Yes`.
+- `file-dialog <path>` — types the path into the open file dialogue and confirms. For a file that exists, `click Yes` has to follow and answer whether to replace it. After `menu File "Import CSV"` the entries wait in the CSV tab for `click "Transfer to entries…"` and `click Yes`.
 - `wait <ms>` — holds the next step back.
 - `quit` — closes the window without a question about unsaved changes. A dialogue still open gets cancelled. `menu File Exit` asks as it asks a person; `click Save`, `click Discard` or `click Cancel` answers.
 
-A step that opens a modal dialogue (File → Save As) returns only once the dialogue closes, which is why the runner arms the next step before it runs the current one; that step fills the dialogue in from inside its event loop — `file-dialog <path>` follows `menu File "Save As"`. A script run switches native dialogues off (`Qt::AA_DontUseNativeDialogs`): a native one lives outside the application, a portal under Wayland, where no step reaches its fields.
+A step that opens a modal dialogue (File → Save as) returns only once the dialogue closes, which is why the runner arms the next step before it runs the current one; that step fills the dialogue in from inside its event loop — `file-dialog <path>` follows `menu File "Save as"`. A script run switches native dialogues off (`Qt::AA_DontUseNativeDialogs`): a native one lives outside the application, a portal under Wayland, where no step reaches its fields.
 
-`click Export` in the PNG Export tab returns once the page is rendered, while the compression runs on in the background. Hold `quit` back with a `wait` until the file is there: closing stops the writer and removes the unfinished file.
+`click Export` in the PNG export tab returns once the page is rendered, while the compression runs on in the background. Hold `quit` back with a `wait` until the file is there: closing stops the writer and removes the unfinished file.
 
 The run needs a display, like every run that reaches the canvas. Watch it on the session, and keep stderr in a file so a Qt warning stays readable next to the step that caused it; `QT_FATAL_WARNINGS=1` turns the first warning into an abort:
 

@@ -253,7 +253,7 @@ void MainWindow::CreatePanels(QTabWidget* tabs) {
   tabs->addTab(locale_setup_panel, "Locale");
   tabs->addTab(shape_setup_panel, "Shapes");
   tabs->addTab(calendar_setup_panel, "Timeframe");
-  tabs->addTab(png_export_panel, "PNG Export");
+  tabs->addTab(png_export_panel, "PNG export");
   tabs->addTab(scene_tree_panel, "Scene");
 }
 

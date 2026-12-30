@@ -101,14 +101,14 @@ void FontPanel::ReceiveFontConfig(const FontConfig& font_config) {
 void FontPanel::ChooseFont() {
   bool accepted = false;
   const QFont chosen = QFontDialog::getFont(&accepted, QFontFrom(font_config_),
-                                            this, "Choose Font");
+                                            this, "Choose font");
   if (!accepted) {
     return;
   }
   const FontConfig font_config = FontConfigFrom(chosen);
   if (drawn_family_source_) {
     if (const auto family = drawn_family_source_(font_config); !family) {
-      QMessageBox::warning(this, "Choose Font",
+      QMessageBox::warning(this, "Choose font",
                            QString::fromStdString(family.error()));
       return;
     }

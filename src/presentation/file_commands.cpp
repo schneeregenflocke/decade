@@ -105,12 +105,12 @@ void FileCommands::OpenProject() {
   if (!MayLeaveProject()) {
     return;
   }
-  const std::string file_path = AskOpenPath("Open File", kProjectFile.filter);
+  const std::string file_path = AskOpenPath("Open file", kProjectFile.filter);
   if (file_path.empty()) {
     return;
   }
   if (const auto error = document_.LoadProject(file_path)) {
-    Report("Open File", error);
+    Report("Open file", error);
     return;
   }
   window_.DataTable().RemoveInvalidRows();
@@ -124,7 +124,7 @@ bool FileCommands::SaveProject() {
 }
 
 bool FileCommands::SaveProjectAs() {
-  const std::string file_path = AskSavePath("Save File", kProjectFile);
+  const std::string file_path = AskSavePath("Save file", kProjectFile);
   if (file_path.empty()) {
     return false;
   }
@@ -133,7 +133,7 @@ bool FileCommands::SaveProjectAs() {
 
 bool FileCommands::SaveProjectTo(const std::string& file_path) {
   const auto error = document_.SaveProject(file_path);
-  Report("Save File", error);
+  Report("Save file", error);
   return !error.has_value();
 }
 
@@ -171,7 +171,7 @@ void FileCommands::TransferCsv() {
     question += "\nWarnings about the file: " +
                 QString::number(pending->content.warnings.size()) + ".";
   }
-  if (QMessageBox::question(&window_, "Transfer to Entries", question,
+  if (QMessageBox::question(&window_, "Transfer to entries", question,
                             QMessageBox::Yes | QMessageBox::No,
                             QMessageBox::No) != QMessageBox::Yes) {
     return;

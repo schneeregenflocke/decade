@@ -25,7 +25,7 @@
 #include "../domain/locale_format.hpp"
 #include "table_panel_base.hpp"
 
-// The panel is the user-facing boundary for date intervals: the "To Date"
+// The panel is the user-facing boundary for date intervals: the "To date"
 // column shows and accepts the *inclusive* end date, while every DateEntry
 // sent or received carries the internal half-open period [begin, end). The
 // conversion happens exactly here (PeriodFromInclusiveDates on input, Last()

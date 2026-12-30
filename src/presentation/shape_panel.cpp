@@ -89,13 +89,13 @@ void ShapeSetupPanel::CreateDetailFields(QWidget* detail_widget) {
   auto* form_layout = MakeOwned<QFormLayout>();
   form_layout->setContentsMargins(kBorderPx, kBorderPx, kBorderPx, kBorderPx);
   form_layout->addRow("Color", color_.data());
-  form_layout->addRow("Outline Visible", outline_visible_.data());
-  form_layout->addRow("Outline Color", outline_color_.data());
-  form_layout->addRow("Outline Opacity", outline_alpha_.data());
-  form_layout->addRow("Fill Visible", fill_visible_.data());
-  form_layout->addRow("Fill Color", fill_color_.data());
-  form_layout->addRow("Fill Opacity", fill_alpha_.data());
-  form_layout->addRow("Line Width (mm)", line_width_.data());
+  form_layout->addRow("Outline visible", outline_visible_.data());
+  form_layout->addRow("Outline color", outline_color_.data());
+  form_layout->addRow("Outline opacity", outline_alpha_.data());
+  form_layout->addRow("Fill visible", fill_visible_.data());
+  form_layout->addRow("Fill color", fill_color_.data());
+  form_layout->addRow("Fill opacity", fill_alpha_.data());
+  form_layout->addRow("Line width (mm)", line_width_.data());
   detail_widget->setLayout(form_layout);
 
   // One handler for every field: the configuration gets rebuilt from the

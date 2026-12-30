@@ -280,11 +280,11 @@ void SceneTreePanel::RefreshDetail() {
   QTreeWidgetItem* node_category = AppendCategory("Node");
   AppendText(node_category, "Name", QString::fromStdString(node.name));
   AppendText(node_category, "Shape", ShapeKindLabel(node.shape_kind));
-  AppendText(node_category, "Draw Layer", QString::number(node.draw_layer));
+  AppendText(node_category, "Draw layer", QString::number(node.draw_layer));
   AppendText(node_category, "Children", QString::number(detail.child_count));
   AppendText(node_category, "Style ID", QString::fromStdString(node.style_id));
   if (!node.style_inherited_from.empty()) {
-    AppendText(node_category, "Style Inherited From",
+    AppendText(node_category, "Style inherited from",
                QString::fromStdString(node.style_inherited_from));
   }
 
@@ -303,8 +303,8 @@ void SceneTreePanel::AppendGeometryCategory(const SceneNodeValues& node) {
     return;
   }
   QTreeWidgetItem* category = AppendCategory("Geometry");
-  AppendText(category, "Local Bounds (mm)", BoundsLabel(*node.local_bounds));
-  AppendText(category, "Page Bounds (mm)", BoundsLabel(*node.world_bounds));
+  AppendText(category, "Local bounds (mm)", BoundsLabel(*node.local_bounds));
+  AppendText(category, "Page bounds (mm)", BoundsLabel(*node.world_bounds));
 }
 
 void SceneTreePanel::AppendTextCategory(const SceneNodeValues& node) {
@@ -314,12 +314,12 @@ void SceneTreePanel::AppendTextCategory(const SceneNodeValues& node) {
   QTreeWidgetItem* category = AppendCategory("Text");
   AppendText(category, "Content",
              QString::fromStdString(node.text_detail->text));
-  AppendText(category, "Font Size (pt)",
+  AppendText(category, "Font size (pt)",
              QString::number(static_cast<double>(domain::PointsFromMillimetres(
                                  node.text_detail->size_millimetres)),
                              'f', 2));
   AppendText(
-      category, "Font Size (mm)",
+      category, "Font size (mm)",
       QString::number(static_cast<double>(node.text_detail->size_millimetres),
                       'f', 2));
 }
@@ -335,15 +335,15 @@ void SceneTreePanel::AppendStyleCategory(const std::string& style_id) {
   }
 
   QTreeWidgetItem* category = AppendCategory("Style");
-  AppendText(category, "Outline Visible",
+  AppendText(category, "Outline visible",
              config.OutlineVisible() ? "true" : "false");
-  AppendColor(category, "Outline Color", config.OutlineColorDisabled());
-  AppendText(category, "Fill Visible", config.FillVisible() ? "true" : "false");
-  AppendColor(category, "Fill Color", config.FillColorDisabled());
+  AppendColor(category, "Outline color", config.OutlineColorDisabled());
+  AppendText(category, "Fill visible", config.FillVisible() ? "true" : "false");
+  AppendColor(category, "Fill color", config.FillColorDisabled());
   // The configured values, not those cleaned up by visibility: what stands
   // here should match what the user set.
   AppendText(
-      category, "Line Width",
+      category, "Line width",
       QString::number(static_cast<double>(config.LineWidthDisabled()), 'f', 2));
 }
 

@@ -96,12 +96,12 @@ TEST_F(CsvPanelTest, ShowsWhatWaitsAndOffersItsTransfer) {
   int requested = 0;
   QObject::connect(&panel(), &CsvPanel::TransferRequested,
                    [&requested] { ++requested; });
-  EXPECT_FALSE(Button("Transfer to Entries…")->isEnabled());
+  EXPECT_FALSE(Button("Transfer to entries…")->isEnabled());
 
   panel().ReceivePendingImport(OneEntryAndOneWarning());
 
   EXPECT_TRUE(Shows("trips.csv: 1 entry, 1 warning. Not yet in the project."));
-  const auto* entries = Table("From Date");
+  const auto* entries = Table("From date");
   ASSERT_EQ(entries->rowCount(), 1);
   EXPECT_EQ(entries->item(0, 0)->text(), "10. Juni 2030");
   EXPECT_EQ(entries->item(0, 1)->text(), "21. Juni 2030");
@@ -109,12 +109,12 @@ TEST_F(CsvPanelTest, ShowsWhatWaitsAndOffersItsTransfer) {
   ASSERT_EQ(warnings->rowCount(), 1);
   EXPECT_EQ(warnings->item(0, 0)->text(), "3");
   EXPECT_EQ(warnings->item(0, 1)->text(), "Left out: no date.");
-  QTest::mouseClick(Button("Transfer to Entries…"), Qt::LeftButton);
+  QTest::mouseClick(Button("Transfer to entries…"), Qt::LeftButton);
   EXPECT_EQ(requested, 1);
 
   panel().ReceivePendingImport(std::nullopt);
 
-  EXPECT_FALSE(Button("Transfer to Entries…")->isEnabled());
+  EXPECT_FALSE(Button("Transfer to entries…")->isEnabled());
   EXPECT_EQ(entries->rowCount(), 0);
   EXPECT_EQ(warnings->rowCount(), 0);
 }
@@ -125,7 +125,7 @@ TEST_F(CsvPanelTest, AFileWithoutAnEntryOffersNoTransfer) {
 
   panel().ReceivePendingImport(pending);
 
-  EXPECT_FALSE(Button("Transfer to Entries…")->isEnabled());
+  EXPECT_FALSE(Button("Transfer to entries…")->isEnabled());
   EXPECT_EQ(Table("Row")->rowCount(), 1);
 }
 
@@ -140,5 +140,5 @@ TEST_F(CsvPanelTest, NamesTheLocaleOfTheProject) {
   panel().ReceiveLocaleConfig(config);
 
   EXPECT_EQ(locale->currentText(), "As the project: English (United States)");
-  EXPECT_EQ(Table("From Date")->item(0, 0)->text(), "Jun 10, 2030");
+  EXPECT_EQ(Table("From date")->item(0, 0)->text(), "Jun 10, 2030");
 }

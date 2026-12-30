@@ -74,13 +74,13 @@ CsvPanel::CsvPanel(QWidget* parent, const LocaleFormatter& locale_formatter)
       "The transfer sets the calendar title to the imported file's name, "
       "without its extension.");
 
-  auto* import_button = MakeOwned<QPushButton>("Import File…", this);
-  auto* export_button = MakeOwned<QPushButton>("Export File…", this);
-  transfer_button_ = MakeOwned<QPushButton>("Transfer to Entries…", this);
+  auto* import_button = MakeOwned<QPushButton>("Import file…", this);
+  auto* export_button = MakeOwned<QPushButton>("Export file…", this);
+  transfer_button_ = MakeOwned<QPushButton>("Transfer to entries…", this);
 
   summary_ = MakeOwned<QLabel>(this);
   summary_->setWordWrap(true);
-  entries_ = MakeReadOnlyTable({"From Date", "To Date"}, this);
+  entries_ = MakeReadOnlyTable({"From date", "To date"}, this);
   warnings_ = MakeReadOnlyTable({"Row", "Warning"}, this);
 
   auto* form = MakeOwned<QFormLayout>();

@@ -69,7 +69,7 @@ RandomPanel::RandomPanel(QWidget* parent) : QWidget(parent) {
   replaces_entries_ = MakeOwned<QCheckBox>(this);
   replaces_entries_->setChecked(defaults.replaces_entries);
 
-  auto* create_button = MakeOwned<QPushButton>("Create Entries", this);
+  auto* create_button = MakeOwned<QPushButton>("Create entries", this);
 
   auto* form = MakeOwned<QFormLayout>();
   form->addRow("First day", first_day_.data());

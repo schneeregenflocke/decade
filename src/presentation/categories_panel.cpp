@@ -94,7 +94,7 @@ void DateCategoriesTablePanel::OpenColorDialog(int row) {
   const auto current =
       table()->item(row, kColorColumn)->data(Qt::UserRole).value<QColor>();
   auto* dialog = MakeOwned<QColorDialog>(current, this);
-  dialog->setWindowTitle("Choose Category Colour");
+  dialog->setWindowTitle("Choose category colour");
   dialog->setAttribute(Qt::WA_DeleteOnClose);
   connect(
       dialog, &QColorDialog::colorSelected, this,

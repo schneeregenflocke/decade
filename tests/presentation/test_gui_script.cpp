@@ -22,7 +22,7 @@ TEST(GuiScriptTest, SplitsStepsAndKeepsQuotedWordsWhole) {
 }
 
 TEST(GuiScriptTest, AnUnknownCommandFailsTheWholeScriptWithItsLine) {
-  const auto steps = ParseGuiScript("tab Entries\nclik \"Add Row\"\n");
+  const auto steps = ParseGuiScript("tab Entries\nclik \"Add row\"\n");
 
   ASSERT_FALSE(steps.has_value());
   EXPECT_EQ(steps.error().line, 2);
@@ -35,7 +35,7 @@ TEST(GuiScriptTest, AWrongArgumentCountFails) {
 }
 
 TEST(GuiScriptTest, AnUnclosedQuoteFails) {
-  EXPECT_FALSE(ParseGuiScript("click \"Add Row\n").has_value());
+  EXPECT_FALSE(ParseGuiScript("click \"Add row\n").has_value());
 }
 
 TEST(GuiScriptTest, RowListsExpandRanges) {

@@ -24,7 +24,7 @@ namespace {
 class GuiScriptRunnerTest : public testing::Test {
  protected:
   GuiScriptRunnerTest() {
-    QObject::connect(window_.menuBar()->addMenu("File")->addAction("Save As"),
+    QObject::connect(window_.menuBar()->addMenu("File")->addAction("Save as"),
                      &QAction::triggered, &window_, [this] {
                        chosen_ = QFileDialog::getSaveFileName(
                                      &window_, "Save", QString(), QString(),
@@ -75,7 +75,7 @@ TEST_F(GuiScriptRunnerTest, AFailingStepEndsTheRunWithExitCodeOne) {
 TEST_F(GuiScriptRunnerTest, AFileDialogTakesAPathThatIsFree) {
   const std::string path = testing::TempDir() + "decade_script_free.json";
 
-  EXPECT_EQ(ExitCodeOf("menu File \"Save As\"\nfile-dialog " + path + "\nquit"),
+  EXPECT_EQ(ExitCodeOf("menu File \"Save as\"\nfile-dialog " + path + "\nquit"),
             0);
   EXPECT_EQ(Chosen(), path);
 }
@@ -85,7 +85,7 @@ TEST_F(GuiScriptRunnerTest, AFileDialogTakesAPathThatIsFree) {
 TEST_F(GuiScriptRunnerTest, AFileDialogHeldOpenByAQuestionFails) {
   const std::string path = ExistingFile("decade_script_unanswered.json");
 
-  EXPECT_EQ(ExitCodeOf("menu File \"Save As\"\nfile-dialog " + path + "\nquit"),
+  EXPECT_EQ(ExitCodeOf("menu File \"Save as\"\nfile-dialog " + path + "\nquit"),
             1);
   EXPECT_EQ(Chosen(), "");
 }
@@ -93,7 +93,7 @@ TEST_F(GuiScriptRunnerTest, AFileDialogHeldOpenByAQuestionFails) {
 TEST_F(GuiScriptRunnerTest, AnAnsweredQuestionLetsTheFileDialogClose) {
   const std::string path = ExistingFile("decade_script_answered.json");
 
-  EXPECT_EQ(ExitCodeOf("menu File \"Save As\"\nfile-dialog " + path +
+  EXPECT_EQ(ExitCodeOf("menu File \"Save as\"\nfile-dialog " + path +
                        "\nclick Yes\nquit"),
             0);
   EXPECT_EQ(Chosen(), path);
