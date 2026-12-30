@@ -1,7 +1,7 @@
 # CI on forgejo.blem.ch (the mirror github-mirror/decade). One job per compiler: GCC
 # builds what ships and carries the sanitizer gate, clang carries clang-tidy —
 # a tool that parses with clang's frontend and needs a clang database.
-# `runner-laptop-omen` binds both jobs EXCLUSIVELY to the CI runner on
+# `runner-omen` binds both jobs EXCLUSIVELY to the CI runner on
 # the laptop omen — the heavy C++ build never runs on rpi4, an RPi 4 with 4 GB of
 # RAM whose job container is capped at 1200 MB.
 # Triggered by the mirror sync, which a GitHub webhook sets off on every push.
@@ -11,7 +11,7 @@ on:
     branches: [main]
 
 # The compiler cache lives in a volume on omen, allowed by the runner's config in
-# stacks (forgejo-runner-shared/conf/laptop-omen.yaml). CMake reads the launchers
+# stacks (forgejo-runner/conf/runner-omen.yaml). CMake reads the launchers
 # from the environment, so the nested sanitizer build takes them over too.
 # Direct mode stays off: ccache 4.12.3 of ubuntu:26.04 misses a change to an
 # #embed file there and hands back the old object (measured 2026-12-25); 4.14 fixes it.
@@ -28,7 +28,7 @@ env:
 # developer machines run, comes from apt.llvm.org, its key bound to that source.
 jobs:
   gcc:
-    runs-on: runner-laptop-omen
+    runs-on: runner-omen
     container:
       image: ubuntu:26.04
       volumes:
@@ -70,7 +70,7 @@ jobs:
         run: cmake --build build --target sanitize-address
 
   clang:
-    runs-on: runner-laptop-omen
+    runs-on: runner-omen
     container:
       image: ubuntu:26.04
       volumes:
