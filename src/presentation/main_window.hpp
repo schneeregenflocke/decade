@@ -32,6 +32,7 @@
 #include "png_export_panel.hpp"
 #include "random_panel.hpp"
 #include "scene_tree_panel.hpp"
+#include "selection_panel.hpp"
 #include "shape_panel.hpp"
 #include "title_panel.hpp"
 #include "window_screenshot.hpp"
@@ -79,6 +80,7 @@ class MainWindow : public QMainWindow {
   [[nodiscard]] FontPanel& Font();
   [[nodiscard]] ShapeSetupPanel& ShapeSetup();
   [[nodiscard]] SceneTreePanel& SceneTree();
+  [[nodiscard]] SelectionPanel& Selection();
   [[nodiscard]] GLCanvas& Canvas();
 
   // The menu entry names the resolution it exports at.
@@ -96,7 +98,8 @@ class MainWindow : public QMainWindow {
   [[nodiscard]] bool SelectTab(const std::string& label);
 
   // Brings the entries table to the front and scrolls to the row of the date
-  // entry. An open scene tree stays in front, because it shows the entry too.
+  // entry. An open scene tree or selection tab stays in front, because it shows
+  // the entry too.
   void RevealEntry(std::size_t entry);
 
   // What an import read stands in the one, what it transferred in the other.
@@ -165,6 +168,7 @@ class MainWindow : public QMainWindow {
   QPointer<FontPanel> font_panel_;
   QPointer<DateTablePanel> data_table_panel_;
   QPointer<SceneTreePanel> scene_tree_panel_;
+  QPointer<SelectionPanel> selection_panel_;
   QPointer<ShapeSetupPanel> shape_setup_panel_;
 
   MainMenu menu_;

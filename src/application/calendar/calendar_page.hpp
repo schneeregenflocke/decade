@@ -76,9 +76,9 @@ class CalendarPage {
   // element's PickId.
   [[nodiscard]] std::optional<PickId> Pick(glm::vec2 page_point) const;
 
-  // What is drawn at a point in page space: a date entry whole, or else the
-  // box painted last.
-  [[nodiscard]] std::optional<HoveredElement> ElementAt(
+  // What is drawn at a point in page space, in the order it takes the hover: a
+  // date entry by its bar, then whatever is painted last.
+  [[nodiscard]] std::vector<HoveredElement> ElementsAt(
       glm::vec2 page_point) const;
 
   // Highlights the hovered element in place (no rebuild) and repaints.

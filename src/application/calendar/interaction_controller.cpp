@@ -14,11 +14,22 @@
 #include "../interaction_topics.hpp"
 #include "graphics/pick_id.hpp"
 
+namespace {
+
+std::optional<HoveredElement> FirstOf(
+    const std::vector<HoveredElement>& elements) {
+  return elements.empty() ? std::nullopt : std::optional(elements.front());
+}
+
+}  // namespace
+
 InteractionController::InteractionController(
     domain::HoveredElementTopic& hovered_topic,
+    domain::ElementsAtPointerTopic& at_pointer_topic,
     domain::NodePathsTopic& selected_topic,
     application::EditRequestTopic& edit_requested_topic)
     : hovered_topic_(hovered_topic),
+      at_pointer_topic_(at_pointer_topic),
       selected_topic_(selected_topic),
       edit_requested_topic_(edit_requested_topic) {}
 
@@ -36,10 +47,20 @@ void InteractionController::ReceiveSelectedNodes(
 }
 
 void InteractionController::OnPointerMove(glm::vec2 page_point) {
-  SetHovered(ElementAt(page_point));
+  SetElementsAtPointer(ElementsAt(page_point));
 }
 
-void InteractionController::OnPointerLeave() { SetHovered(std::nullopt); }
+void InteractionController::OnPointerLeave() { SetElementsAtPointer({}); }
+
+void InteractionController::SetElementsAtPointer(
+    const std::vector<HoveredElement>& elements) {
+  if (elements == at_pointer_) {
+    return;
+  }
+  at_pointer_ = elements;
+  at_pointer_topic_.Publish(at_pointer_);
+  SetHovered(FirstOf(at_pointer_));
+}
 
 void InteractionController::SetHovered(
     const std::optional<HoveredElement>& hovered) {
@@ -69,7 +90,7 @@ bool InteractionController::IsSelected(const std::string& path) const {
 
 std::optional<std::string> InteractionController::OnClick(glm::vec2 page_point,
                                                           Gesture gesture) {
-  const std::optional<HoveredElement> element = ElementAt(page_point);
+  const std::optional<HoveredElement> element = FirstOf(ElementsAt(page_point));
   if (!element.has_value()) {
     if (gesture == Gesture::kReplace) {
       selected_topic_.Publish({});
@@ -99,7 +120,8 @@ bool InteractionController::OnDoubleClick(glm::vec2 page_point) {
   return true;
 }
 
-std::optional<HoveredElement> InteractionController::ElementAt(
+std::vector<HoveredElement> InteractionController::ElementsAt(
     glm::vec2 page_point) const {
-  return element_source_ ? element_source_(page_point) : std::nullopt;
+  return element_source_ ? element_source_(page_point)
+                         : std::vector<HoveredElement>{};
 }

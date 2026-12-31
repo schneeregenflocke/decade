@@ -154,16 +154,19 @@ std::optional<PickId> CalendarPage::Pick(glm::vec2 page_point) const {
   return physics_world_.Raycast(page_point);
 }
 
-std::optional<HoveredElement> CalendarPage::ElementAt(
+std::vector<HoveredElement> CalendarPage::ElementsAt(
     glm::vec2 page_point) const {
+  std::vector<HoveredElement> elements = scene_composer_.ElementsAt(page_point);
   // The title is left to what is drawn: its text and its frame are two nodes.
   if (const auto picked = Pick(page_point);
       picked && picked->kind == PickId::Kind::kBar) {
-    return NodePathFor(*picked).transform([](std::string path) {
-      return HoveredElement{.node_path = std::move(path), .box = std::nullopt};
-    });
+    if (const auto path = NodePathFor(*picked)) {
+      const HoveredElement entry{.node_path = *path, .box = std::nullopt};
+      std::erase(elements, entry);
+      elements.insert(elements.begin(), entry);
+    }
   }
-  return scene_composer_.ElementAt(page_point);
+  return elements;
 }
 
 void CalendarPage::ReceiveHovered(

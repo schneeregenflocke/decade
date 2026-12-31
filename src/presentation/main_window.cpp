@@ -39,6 +39,7 @@
 #include "png_export_panel.hpp"
 #include "random_panel.hpp"
 #include "scene_tree_panel.hpp"
+#include "selection_panel.hpp"
 #include "shape_panel.hpp"
 #include "side_tab_widget.hpp"
 #include "text_copy_menu.hpp"
@@ -110,6 +111,8 @@ ShapeSetupPanel& MainWindow::ShapeSetup() { return *shape_setup_panel_; }
 
 SceneTreePanel& MainWindow::SceneTree() { return *scene_tree_panel_; }
 
+SelectionPanel& MainWindow::Selection() { return *selection_panel_; }
+
 GLCanvas& MainWindow::Canvas() { return *gl_canvas_; }
 
 bool MainWindow::SelectTab(const std::string& label) {
@@ -124,7 +127,8 @@ bool MainWindow::SelectTab(const std::string& label) {
 }
 
 void MainWindow::RevealEntry(std::size_t entry) {
-  if (tabs_->currentWidget() != scene_tree_panel_) {
+  const QWidget* open_tab = tabs_->currentWidget();
+  if (open_tab != scene_tree_panel_ && open_tab != selection_panel_) {
     tabs_->setCurrentWidget(data_table_panel_);
   }
   data_table_panel_->ScrollToEntry(entry);
@@ -230,6 +234,8 @@ void MainWindow::CreatePanels(QTabWidget* tabs) {
   png_export_panel_ = png_export_panel;
   auto* scene_tree_panel = MakeOwned<SceneTreePanel>(tabs);
   scene_tree_panel_ = scene_tree_panel;
+  auto* selection_panel = MakeOwned<SelectionPanel>(tabs);
+  selection_panel_ = selection_panel;
   auto* shape_setup_panel = MakeOwned<ShapeSetupPanel>(tabs);
   shape_setup_panel_ = shape_setup_panel;
 
@@ -255,6 +261,7 @@ void MainWindow::CreatePanels(QTabWidget* tabs) {
   tabs->addTab(calendar_setup_panel, "Timeframe");
   tabs->addTab(png_export_panel, "PNG export");
   tabs->addTab(scene_tree_panel, "Scene");
+  tabs->addTab(selection_panel, "Selection");
 }
 
 void MainWindow::InitMenu() {

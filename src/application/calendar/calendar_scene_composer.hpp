@@ -28,6 +28,7 @@
 #include "graphics/pick_id.hpp"
 #include "graphics/rect.hpp"
 #include "graphics/scene.hpp"
+#include "graphics/scene_graph.hpp"
 #include "legend_section.hpp"
 #include "scene_highlighter.hpp"
 #include "section_context.hpp"
@@ -92,9 +93,10 @@ class CalendarSceneComposer {
   [[nodiscard]] std::optional<std::string> NodePathFor(
       const PickId& picked) const;
 
-  // The box painted last at a point in page space. A member of an entry stands
-  // for the entry; the overlays stand beside the page and never count.
-  [[nodiscard]] std::optional<HoveredElement> ElementAt(
+  // What is painted at a point in page space, the last painted first. A member
+  // of an entry stands for the entry, which counts once; the overlays stand
+  // beside the page and never count.
+  [[nodiscard]] std::vector<HoveredElement> ElementsAt(
       glm::vec2 page_point) const;
 
   // The cursor index a click in page space means within the title line.
@@ -119,6 +121,9 @@ class CalendarSceneComposer {
       const std::string& path) const;
 
  private:
+  [[nodiscard]] std::optional<HoveredElement> ElementOf(
+      const SceneHit& hit) const;
+
   [[nodiscard]] glm::vec2 InPrintArea(glm::vec2 page_point) const;
 
   static constexpr float kOne = 1.0F;

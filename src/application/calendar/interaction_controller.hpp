@@ -18,8 +18,9 @@
 // what stands there (so it knows neither CalendarPage nor PhysicsWorld) and
 // reports:
 //
-//   * movement     -> hover, on a real change alone; leaving the canvas ends
-//                     it;
+//   * movement     -> what stands under the pointer, and its first element as
+//                     the hover, each on a real change alone; leaving the
+//                     canvas ends both;
 //   * click        -> selection, as node paths — the same notion of selection
 //                     the scene tree and the entries table use;
 //   * double click -> please edit.
@@ -28,8 +29,9 @@
 class InteractionController {
  public:
   using PickSource = std::function<std::optional<PickId>(glm::vec2)>;
-  // Everything drawn can be hovered and selected, more than can be picked.
-  using ElementSource = std::function<std::optional<HoveredElement>(glm::vec2)>;
+  // Everything drawn can be hovered and selected, more than can be picked. The
+  // first element takes the hover and the click.
+  using ElementSource = std::function<std::vector<HoveredElement>(glm::vec2)>;
 
   // What a click does to an element not selected yet: alone it replaces the
   // selection, with Shift it joins it. On a selected element both take that one
@@ -37,6 +39,7 @@ class InteractionController {
   enum class Gesture : std::uint8_t { kReplace, kExtend };
 
   InteractionController(domain::HoveredElementTopic& hovered_topic,
+                        domain::ElementsAtPointerTopic& at_pointer_topic,
                         domain::NodePathsTopic& selected_topic,
                         application::EditRequestTopic& edit_requested_topic);
 
@@ -63,16 +66,20 @@ class InteractionController {
   bool OnDoubleClick(glm::vec2 page_point);
 
  private:
+  void SetElementsAtPointer(const std::vector<HoveredElement>& elements);
+
   void SetHovered(const std::optional<HoveredElement>& hovered);
 
-  [[nodiscard]] std::optional<HoveredElement> ElementAt(
+  [[nodiscard]] std::vector<HoveredElement> ElementsAt(
       glm::vec2 page_point) const;
 
   domain::HoveredElementTopic& hovered_topic_;
+  domain::ElementsAtPointerTopic& at_pointer_topic_;
   domain::NodePathsTopic& selected_topic_;
   application::EditRequestTopic& edit_requested_topic_;
   PickSource pick_source_;
   ElementSource element_source_;
+  std::vector<HoveredElement> at_pointer_;
   std::optional<HoveredElement> hovered_;
   std::vector<std::string> selected_paths_;
 };

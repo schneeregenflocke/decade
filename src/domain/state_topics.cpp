@@ -87,6 +87,11 @@ void HoveredElementTopic::Publish(
   emit Published(hovered);
 }
 
+void ElementsAtPointerTopic::Publish(
+    const std::vector<HoveredElement>& elements) {
+  emit Published(elements);
+}
+
 void NodePathsTopic::Publish(const std::vector<std::string>& node_paths) {
   emit Published(node_paths);
 }

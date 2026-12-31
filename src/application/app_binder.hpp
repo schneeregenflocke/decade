@@ -24,6 +24,7 @@
 #include "../presentation/png_export_panel.hpp"
 #include "../presentation/random_panel.hpp"
 #include "../presentation/scene_tree_panel.hpp"
+#include "../presentation/selection_panel.hpp"
 #include "../presentation/shape_panel.hpp"
 #include "../presentation/title_panel.hpp"
 #include "calendar/calendar_page.hpp"
@@ -63,6 +64,7 @@ struct AppComponents {
   PngExportPanel& png_export_panel;
   FontPanel& font_panel;
   SceneTreePanel& scene_tree_panel;
+  SelectionPanel& selection_panel;
   ShapeSetupPanel& shape_setup_panel;
 
   MainWindow& main_window;

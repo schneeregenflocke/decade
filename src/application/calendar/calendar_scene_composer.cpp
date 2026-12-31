@@ -201,26 +201,33 @@ std::optional<std::string> CalendarSceneComposer::NodePathFor(
   return FindNodePath(scene_.Root(), *node);
 }
 
-std::optional<HoveredElement> CalendarSceneComposer::ElementAt(
+std::vector<HoveredElement> CalendarSceneComposer::ElementsAt(
     glm::vec2 page_point) const {
-  const auto hit = nodes_.page.Node()->TopmostAt(page_point);
-  if (!hit) {
-    return std::nullopt;
+  std::vector<HoveredElement> elements;
+  for (const SceneHit& hit : nodes_.page.Node()->HitsAt(page_point)) {
+    if (const auto element = ElementOf(hit);
+        element && !std::ranges::contains(elements, *element)) {
+      elements.push_back(*element);
+    }
   }
+  return elements;
+}
+
+std::optional<HoveredElement> CalendarSceneComposer::ElementOf(
+    const SceneHit& hit) const {
   const auto& entries = nodes_.date_bars->GetChildren();
   const auto entry = std::ranges::find_if(entries, [&](const auto& candidate) {
-    return std::ranges::contains(candidate->GetChildren(), hit->node,
+    return std::ranges::contains(candidate->GetChildren(), hit.node,
                                  &std::shared_ptr<SceneNode>::get);
   });
   const bool in_entry = entry != entries.end();
-  const auto path =
-      FindNodePath(scene_.Root(), in_entry ? **entry : *hit->node);
+  const auto path = FindNodePath(scene_.Root(), in_entry ? **entry : *hit.node);
   if (!path) {
     return std::nullopt;
   }
   return HoveredElement{
       .node_path = *path,
-      .box = in_entry ? std::nullopt : std::optional(hit->box),
+      .box = in_entry ? std::nullopt : std::optional(hit.box),
   };
 }
 

@@ -190,6 +190,18 @@ class HoveredElementTopic : public QObject {
   void Published(const std::optional<HoveredElement>& hovered);
 };
 
+// Everything drawn under the pointer, the hovered element first and the rest in
+// the order they would take its place.
+class ElementsAtPointerTopic : public QObject {
+  Q_OBJECT
+
+ public:
+  void Publish(const std::vector<HoveredElement>& elements);
+
+ signals:
+  void Published(const std::vector<HoveredElement>& elements);
+};
+
 // The stable paths of the selected scene nodes; empty means nothing is
 // selected.
 class NodePathsTopic : public QObject {

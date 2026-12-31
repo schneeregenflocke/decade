@@ -32,6 +32,7 @@
 #include "../presentation/png_export_panel.hpp"
 #include "../presentation/random_panel.hpp"
 #include "../presentation/scene_tree_panel.hpp"
+#include "../presentation/selection_panel.hpp"
 #include "../presentation/shape_panel.hpp"
 #include "../presentation/title_panel.hpp"
 #include "calendar/calendar_page.hpp"
@@ -321,7 +322,7 @@ void BindInteraction(QObject& scope, EventBus& bus,
   const auto pick = [page](glm::vec2 point) { return page->Pick(point); };
   controller->SetPickSource(pick);
   controller->SetElementSource(
-      [page](glm::vec2 point) { return page->ElementAt(point); });
+      [page](glm::vec2 point) { return page->ElementsAt(point); });
   editor->SetPickSource(pick);
   editor->SetCaretIndexSource(
       [page](glm::vec2 point) { return page->TitleCaretIndexAt(point); });
@@ -413,6 +414,10 @@ void BindInteraction(QObject& scope, EventBus& bus,
                    });
   Connect(scope, bus.hovered, &domain::HoveredElementTopic::Published,
           components.calendar_page, &CalendarPage::ReceiveHovered);
+  Connect(scope, bus.elements_at_pointer,
+          &domain::ElementsAtPointerTopic::Published,
+          components.selection_panel,
+          &SelectionPanel::ReceiveElementsAtPointer);
   Connect(scope, bus.edit_requested, &application::EditRequestTopic::Published,
           components.title_text_editor, &TitleTextEditor::Begin);
   Connect(scope, bus.text_edit, &domain::TextEditTopic::Published,

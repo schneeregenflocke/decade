@@ -33,6 +33,7 @@ struct EventBus {
   domain::CalendarMetricsTopic calendar_metrics;
   domain::SceneSnapshotTopic scene_snapshot;
   domain::HoveredElementTopic hovered;
+  domain::ElementsAtPointerTopic elements_at_pointer;
   domain::NodePathsTopic selected_nodes;
   // A double click on an element: please edit this one.
   application::EditRequestTopic edit_requested;
