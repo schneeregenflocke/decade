@@ -1,6 +1,7 @@
 #include "app_binder.hpp"
 
 #include <QtCore/QObject>
+#include <QtCore/QPoint>
 #include <cstddef>
 #include <glm/ext/vector_float2.hpp>
 #include <optional>
@@ -372,6 +373,15 @@ void BindInteraction(QObject& scope, EventBus& bus,
         }
       });
 
+  components.gl_canvas.SetContextMenuCallback(
+      [page, window](glm::vec2 point, QPoint position) {
+        window->OpenElementMenu(page->ElementsAt(point), position);
+      });
+  QObject::connect(window, &MainWindow::ElementChosen, &scope,
+                   [selected_nodes](const std::string& path) {
+                     selected_nodes->Publish({path});
+                   });
+
   components.gl_canvas.SetDoubleClickCallback([controller, editor,
                                                entry_editor](glm::vec2 point) {
     return editor->OnDoubleClick(point) || entry_editor->OnDoubleClick(point) ||
@@ -451,6 +461,7 @@ void ReleaseCallbacks(const CallbackTargets& targets) {
   targets.gl_canvas.SetPointerLeaveCallback(nullptr);
   targets.gl_canvas.SetPrimaryDownCallback(nullptr);
   targets.gl_canvas.SetClickCallback(nullptr);
+  targets.gl_canvas.SetContextMenuCallback(nullptr);
   targets.gl_canvas.SetDoubleClickCallback(nullptr);
   targets.gl_canvas.SetDragCallbacks(std::nullopt);
   targets.gl_canvas.SetTextInputCallback(nullptr);

@@ -1,6 +1,7 @@
 #ifndef MAIN_WINDOW_HPP
 #define MAIN_WINDOW_HPP
 
+#include <QtCore/QPoint>
 #include <QtCore/QPointer>
 #include <QtCore/QString>
 #include <QtCore/QTimer>
@@ -14,8 +15,10 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "../application/app_config.hpp"
+#include "../domain/hovered_element.hpp"
 #include "../domain/locale_format.hpp"
 #include "../domain/png_export_config.hpp"
 #include "calendar_panel.hpp"
@@ -102,6 +105,11 @@ class MainWindow : public QMainWindow {
   // the entry too.
   void RevealEntry(std::size_t entry);
 
+  // Offers the elements at a position on the screen, first to last. The chosen
+  // one gets reported, and the scene tree comes to the front to show it.
+  void OpenElementMenu(const std::vector<HoveredElement>& elements,
+                       const QPoint& position);
+
   // What an import read stands in the one, what it transferred in the other.
   void OpenCsvTab();
   void OpenEntriesTab();
@@ -124,6 +132,8 @@ class MainWindow : public QMainWindow {
 
  signals:
   void FileCommandRequested(FileCommand command);
+
+  void ElementChosen(const std::string& node_path);
 
   // Fires while the window is still whole, so whoever holds wiring onto its
   // children can dissolve it before the children go.

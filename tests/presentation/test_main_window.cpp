@@ -2,15 +2,24 @@
 
 #include <QtCore/QObject>
 #include <QtCore/QString>
+#include <QtCore/Qt>
+#include <QtGui/QAction>
+#include <QtTest/QTest>
 #include <QtWidgets/QAbstractButton>
+#include <QtWidgets/QApplication>
 #include <QtWidgets/QCheckBox>
+#include <QtWidgets/QMenu>
 #include <QtWidgets/QTabBar>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QTableWidget>
 #include <QtWidgets/QWidget>
+#include <optional>
+#include <string>
+#include <vector>
 
 #include "application/app_config.hpp"
 #include "domain/date_category.hpp"
+#include "domain/hovered_element.hpp"
 #include "domain/locale_format.hpp"
 #include "presentation/date_panel.hpp"
 #include "presentation/main_window.hpp"
@@ -121,6 +130,36 @@ TEST_F(MainWindowTest, RevealingAnEntryKeepsAnOpenSelectionTab) {
 
   EXPECT_EQ(window().findChild<QTabWidget*>()->currentWidget(),
             &window().Selection());
+}
+
+TEST_F(MainWindowTest, TheElementMenuReportsTheChoiceAndOpensTheSceneTree) {
+  std::vector<std::string> chosen;
+  QObject::connect(
+      &window(), &MainWindow::ElementChosen,
+      [&chosen](const std::string& path) { chosen.push_back(path); });
+
+  window().OpenElementMenu(
+      {{.node_path = "root/Page/entry 1", .box = std::nullopt},
+       {.node_path = "root/Page", .box = 0}},
+      {});
+  auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+  ASSERT_NE(menu, nullptr);
+  const auto choices = menu->actions();
+  ASSERT_EQ(choices.size(), 2);
+  EXPECT_EQ(choices[0]->text(), "entry 1");
+  EXPECT_EQ(choices[1]->text(), "Page");
+  QTest::mouseClick(menu, Qt::LeftButton, {},
+                    menu->actionGeometry(choices[1]).center());
+
+  EXPECT_EQ(chosen, std::vector<std::string>{"root/Page"});
+  EXPECT_EQ(window().findChild<QTabWidget*>()->currentWidget(),
+            &window().SceneTree());
+}
+
+TEST_F(MainWindowTest, NothingToChooseOpensNoMenu) {
+  window().OpenElementMenu({}, {});
+
+  EXPECT_EQ(QApplication::activePopupWidget(), nullptr);
 }
 
 // Regression: a row still being typed survived the entries it stood between.

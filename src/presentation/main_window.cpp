@@ -3,13 +3,16 @@
 #include <QtCore/qtmetamacros.h>
 
 #include <QtCore/QFileInfo>
+#include <QtCore/QPoint>
 #include <QtCore/QPointer>
 #include <QtCore/QString>
 #include <QtCore/QTimer>
 #include <QtCore/Qt>
+#include <QtGui/QAction>
 #include <QtGui/QCloseEvent>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMainWindow>
+#include <QtWidgets/QMenu>
 #include <QtWidgets/QSplitter>
 #include <QtWidgets/QTabWidget>
 #include <QtWidgets/QWidget>
@@ -18,8 +21,10 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "../application/app_config.hpp"
+#include "../domain/hovered_element.hpp"
 #include "../domain/locale_config.hpp"
 #include "../domain/locale_format.hpp"
 #include "../domain/png_export_config.hpp"
@@ -132,6 +137,29 @@ void MainWindow::RevealEntry(std::size_t entry) {
     tabs_->setCurrentWidget(data_table_panel_);
   }
   data_table_panel_->ScrollToEntry(entry);
+}
+
+void MainWindow::OpenElementMenu(const std::vector<HoveredElement>& elements,
+                                 const QPoint& position) {
+  if (elements.empty()) {
+    return;
+  }
+  auto* menu = MakeOwned<QMenu>(this);
+  menu->setAttribute(Qt::WA_DeleteOnClose);
+  for (const HoveredElement& element : elements) {
+    const QAction* choice =
+        menu->addAction(QString::fromStdString(element.node_path)
+                            .section('/', -1)
+                            .replace('&', "&&"));
+    connect(choice, &QAction::triggered, this,
+            [this, path = element.node_path] {
+              emit ElementChosen(path);
+              tabs_->setCurrentWidget(scene_tree_panel_);
+            });
+  }
+  // Bold: the one a left click selects.
+  menu->setDefaultAction(menu->actions().constFirst());
+  menu->popup(position);
 }
 
 void MainWindow::OpenCsvTab() { tabs_->setCurrentWidget(csv_panel_); }

@@ -8,6 +8,7 @@
 #include <epoxy/gl.h>
 
 #include <QtCore/QEvent>
+#include <QtCore/QPoint>
 #include <QtCore/QPointF>
 #include <QtCore/QString>
 #include <QtGui/QClipboard>
@@ -115,6 +116,10 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   void SetClickCallback(std::function<void(glm::vec2, bool)> callback);
 
   void SetDoubleClickCallback(std::function<bool(glm::vec2)> callback);
+
+  // A click of the right button: where it went in page space and on the screen.
+  // Travelling the drag distance makes it a pan.
+  void SetContextMenuCallback(std::function<void(glm::vec2, QPoint)> callback);
 
   // Dragging an element with the left button, in page space. A drag that finds
   // no element pans the view instead.
@@ -271,6 +276,8 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   // more.
   void FollowPress(const QPointF& position);
 
+  [[nodiscard]] static bool IsDrag(const QPointF& from, const QPointF& to);
+
   void BeginElementDrag(const QPointF& position);
 
   void MoveElement(const QPointF& position);
@@ -318,6 +325,10 @@ class GLCanvas : public QOpenGLWidget, public application::RenderSurface {
   std::function<void(const TextInputEvent&)> on_text_input_;
   std::function<bool()> is_editing_;
   std::function<std::string()> selected_text_;
+
+  std::function<void(glm::vec2, QPoint)> on_context_menu_;
+  // Where the right button went down, while its release would make a click.
+  std::optional<QPointF> context_menu_press_;
 
   std::optional<DragCallbacks> drag_callbacks_;
   ElementDrag element_drag_{ElementDrag::kNone};

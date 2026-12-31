@@ -115,6 +115,11 @@ void GLCanvas::SetDoubleClickCallback(std::function<bool(glm::vec2)> callback) {
   on_double_click_ = std::move(callback);
 }
 
+void GLCanvas::SetContextMenuCallback(
+    std::function<void(glm::vec2, QPoint)> callback) {
+  on_context_menu_ = std::move(callback);
+}
+
 void GLCanvas::SetDragCallbacks(std::optional<DragCallbacks> callbacks) {
   drag_callbacks_ = std::move(callbacks);
   element_drag_ = ElementDrag::kNone;
@@ -231,6 +236,10 @@ void GLCanvas::paintEvent(QPaintEvent* event) {
 }
 
 void GLCanvas::mousePressEvent(QMouseEvent* event) {
+  // A second button beside the right one means something else.
+  context_menu_press_ = event->buttons() == Qt::RightButton
+                            ? std::optional(event->position())
+                            : std::nullopt;
   if (event->button() == Qt::LeftButton) {
     setFocus();
     PressPrimary(*event);
@@ -248,9 +257,19 @@ void GLCanvas::mouseReleaseEvent(QMouseEvent* event) {
     }
   }
   HandlePointer(PhysicalPosition(event->position()), false, 0);
+  if (event->button() == Qt::RightButton) {
+    const auto press = std::exchange(context_menu_press_, std::nullopt);
+    if (press && !IsDrag(*press, event->position()) && on_context_menu_) {
+      on_context_menu_(PagePoint(event->position()),
+                       event->globalPosition().toPoint());
+    }
+  }
 }
 
 void GLCanvas::mouseMoveEvent(QMouseEvent* event) {
+  if (context_menu_press_ && IsDrag(*context_menu_press_, event->position())) {
+    context_menu_press_.reset();
+  }
   if (event->buttons().testFlag(Qt::LeftButton)) {
     FollowPress(event->position());
   } else {
@@ -508,10 +527,13 @@ void GLCanvas::PressPrimary(const QMouseEvent& event) {
 }
 
 void GLCanvas::FollowPress(const QPointF& position) {
-  if ((position - press_position_).manhattanLength() >=
-      QApplication::startDragDistance()) {
+  if (IsDrag(press_position_, position)) {
     awaits_click_ = false;
   }
+}
+
+bool GLCanvas::IsDrag(const QPointF& from, const QPointF& to) {
+  return (to - from).manhattanLength() >= QApplication::startDragDistance();
 }
 
 void GLCanvas::BeginElementDrag(const QPointF& position) {

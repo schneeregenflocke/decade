@@ -2,6 +2,7 @@
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QEvent>
+#include <QtCore/QPoint>
 #include <QtCore/QPointF>
 #include <QtCore/QString>
 #include <QtCore/Qt>
@@ -113,6 +114,26 @@ class GLCanvasDragTest : public testing::Test {
   int clicks_{0};
 };
 
+// A canvas counting the menus the right button asks for.
+class GLCanvasContextMenuTest : public testing::Test {
+ protected:
+  GLCanvasContextMenuTest() {
+    canvas_.SetContextMenuCallback([this](glm::vec2, QPoint) { ++menus_; });
+  }
+
+  void Send(QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons held,
+            double x = kPressedAt) {
+    const QPointF position(x, 10.0);
+    QMouseEvent event(type, position, position, button, held, Qt::NoModifier);
+    QCoreApplication::sendEvent(&canvas_, &event);
+  }
+
+  static constexpr double kPressedAt = 10.0;
+
+  GLCanvas canvas_{nullptr};
+  int menus_{0};
+};
+
 // Lets a test start the canvas the way Qt does. No context is current here.
 class StartedCanvas : public GLCanvas {
  public:
@@ -199,6 +220,35 @@ TEST(GLCanvasTest, ReportsWhereThePointerEnters) {
   QCoreApplication::sendEvent(&canvas, &enter);
 
   EXPECT_EQ(reported, 1);
+}
+
+TEST_F(GLCanvasContextMenuTest, ARightClickAsksOnceForAMenu) {
+  Send(QEvent::MouseButtonPress, Qt::RightButton, Qt::RightButton);
+  EXPECT_EQ(menus_, 0);
+  Send(QEvent::MouseMove, Qt::NoButton, Qt::RightButton, kPressedAt + 1);
+  Send(QEvent::MouseButtonRelease, Qt::RightButton, Qt::NoButton,
+       kPressedAt + 1);
+
+  EXPECT_EQ(menus_, 1);
+}
+
+TEST_F(GLCanvasContextMenuTest, APanWithTheRightButtonAsksForNone) {
+  const double far_away = kPressedAt + QApplication::startDragDistance();
+  Send(QEvent::MouseButtonPress, Qt::RightButton, Qt::RightButton);
+  Send(QEvent::MouseMove, Qt::NoButton, Qt::RightButton, far_away);
+  Send(QEvent::MouseMove, Qt::NoButton, Qt::RightButton);
+  Send(QEvent::MouseButtonRelease, Qt::RightButton, Qt::NoButton);
+
+  EXPECT_EQ(menus_, 0);
+}
+
+TEST_F(GLCanvasContextMenuTest, ARightClickDuringALeftPressAsksForNone) {
+  Send(QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
+  Send(QEvent::MouseButtonPress, Qt::RightButton,
+       Qt::LeftButton | Qt::RightButton);
+  Send(QEvent::MouseButtonRelease, Qt::RightButton, Qt::LeftButton);
+
+  EXPECT_EQ(menus_, 0);
 }
 
 TEST_F(GLCanvasDragTest, AnElementFollowsThePointerUntilTheRelease) {
