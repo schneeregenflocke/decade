@@ -28,7 +28,7 @@ void ColorButton::SetOnChanged(std::function<void()> on_changed) {
 }
 
 void ColorButton::PickColor() {
-  const QColor picked = QColorDialog::getColor(color_, this, "Choose Colour");
+  const QColor picked = QColorDialog::getColor(color_, this, "Choose colour");
   if (!picked.isValid()) {
     return;
   }

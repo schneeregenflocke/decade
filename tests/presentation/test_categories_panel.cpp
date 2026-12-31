@@ -60,7 +60,7 @@ class WiredCategoriesPanel {
   // route a real one does — hit test, grab, focus — instead of being handed to
   // the button directly.
   void ClickAddRow() {
-    QPushButton* add_row = ButtonLabelled("Add Row");
+    QPushButton* add_row = ButtonLabelled("Add row");
     ASSERT_NE(add_row, nullptr);
     QTest::mouseClick(add_row, Qt::LeftButton);
   }

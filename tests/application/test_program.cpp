@@ -175,12 +175,25 @@ TEST_F(ProgramOnDisplayTest, WhatTheCommandLineAsksForInVainFailsTheRun) {
   }
 }
 
+TEST_F(ProgramOnDisplayTest, AScriptChoosesEveryCalendarView) {
+  const Outcome outcome = Play(
+      "tab Timeframe\n"
+      "choose \"Calendar view\" \"One quarter per row\"\n"
+      "choose \"Calendar view\" \"One half-year per row\"\n"
+      "choose \"Calendar view\" \"One year per row\"\n"
+      "choose \"Calendar view\" \"Two years per row\"\n"
+      "choose \"Calendar view\" \"All years in one row\"\n"
+      "tab \"PNG export\"\nquit\n");
+
+  EXPECT_EQ(outcome.exit_code, 0) << outcome.errors;
+}
+
 TEST_F(ProgramOnDisplayTest, AScriptSavesAProjectThatLoadsAgain) {
   const QString project = Path("plan.json");
 
   const Outcome saving = Play(
       "tab Categories\nedit-cell 1 Name Trips\n"
-      "menu File \"Save As\"\nfile-dialog " +
+      "menu File \"Save as\"\nfile-dialog " +
           project.toStdString() + "\nmenu File Exit\n",
       {kSampleDates});
 
@@ -204,13 +217,13 @@ TEST_F(ProgramOnDisplayTest, TheChosenLocaleTravelsWithTheProject) {
 
   const Outcome saving = Play(
       "tab Locale\nchoose Locale \"English (United States)\"\n"
-      "tab Entries\nedit-cell 1 \"From Date\" 9/20/1998\n"
-      "menu File \"Save As\"\nfile-dialog " +
+      "tab Entries\nedit-cell 1 \"From date\" 9/20/1998\n"
+      "menu File \"Save as\"\nfile-dialog " +
           project.toStdString() + "\nmenu File Exit\n",
       {kSampleDates});
   ASSERT_EQ(saving.exit_code, 0) << saving.errors;
 
-  const Outcome loading = Play("menu File \"Export csv\"\nfile-dialog " +
+  const Outcome loading = Play("menu File \"Export CSV\"\nfile-dialog " +
                                    table.toStdString() + "\nmenu File Exit\n",
                                {project});
   ASSERT_EQ(loading.exit_code, 0) << loading.errors;
@@ -226,11 +239,11 @@ TEST_F(ProgramOnDisplayTest, AnImportReachesTheEntriesOnceConfirmed) {
   const QString american = Path("american.csv");
   const std::string import_swiss =
       "tab CSV\nchoose Locale \"German (Switzerland)\"\n"
-      "menu File \"Import csv\"\nfile-dialog " +
-      swiss.toStdString() + "\nclick \"Transfer to Entries…\"\n";
+      "menu File \"Import CSV\"\nfile-dialog " +
+      swiss.toStdString() + "\nclick \"Transfer to entries…\"\n";
   const std::string export_american =
       "tab CSV\nchoose Locale \"English (United States)\"\n"
-      "click \"Export File…\"\nfile-dialog " +
+      "click \"Export file…\"\nfile-dialog " +
       american.toStdString() + "\nquit\n";
   const auto exported = [&american] {
     std::ifstream file(american.toStdString());

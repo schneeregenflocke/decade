@@ -50,7 +50,7 @@ TEST(ReadableTextTest, ATabReadsUnderThePointer) {
 
 TEST(ReadableTextTest, ATableReadsItsHeaderAndItsCells) {
   QTableWidget table(1, 2);
-  table.setHorizontalHeaderLabels({"From Date", "To Date"});
+  table.setHorizontalHeaderLabels({"From date", "To date"});
   table.setItem(0, 1,
                 std::make_unique<QTableWidgetItem>("24.12.2026").release());
   table.resize(400, 200);
@@ -58,7 +58,7 @@ TEST(ReadableTextTest, ATableReadsItsHeaderAndItsCells) {
   const QHeaderView& header = *table.horizontalHeader();
   const QPoint second_section(header.sectionViewportPosition(1) + 2, 2);
 
-  EXPECT_EQ(ReadableTextAt(*header.viewport(), second_section), "To Date");
+  EXPECT_EQ(ReadableTextAt(*header.viewport(), second_section), "To date");
   EXPECT_EQ(
       ReadableTextAt(*table.viewport(),
                      table.visualRect(table.model()->index(0, 1)).center()),

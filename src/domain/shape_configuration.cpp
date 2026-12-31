@@ -93,13 +93,13 @@ std::string_view ShapeConfigSet::FixedConfigurationLabel(std::string_view key) {
   static constexpr std::array<std::pair<std::string_view, std::string_view>, 8>
       kLabels{
           {
-              {kPageMarginKey, "Page Margin"},
-              {kTitleFrameKey, "Title Frame"},
-              {kCalendarLabelsKey, "Calendar Labels"},
-              {kDayShapesKey, "Day Shapes"},
-              {kSundayShapesKey, "Sunday Shapes"},
-              {kMonthsShapesKey, "Months Shapes"},
-              {kYearsShapesKey, "Years Shapes"},
+              {kPageMarginKey, "Page margin"},
+              {kTitleFrameKey, "Title frame"},
+              {kCalendarLabelsKey, "Calendar labels"},
+              {kDayShapesKey, "Day shapes"},
+              {kSundayShapesKey, "Sunday shapes"},
+              {kMonthsShapesKey, "Months shapes"},
+              {kYearsShapesKey, "Years shapes"},
               {kCoverageKey, "Coverage"},
           },
   };

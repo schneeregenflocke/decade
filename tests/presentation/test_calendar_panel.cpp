@@ -120,12 +120,12 @@ TEST(CalendarSetupPanelTest, ChoosingAViewReportsIt) {
   auto* view = FieldLabelled<QComboBox>(panel, "Calendar view");
   ASSERT_NE(view, nullptr);
   ASSERT_EQ(view->count(), static_cast<int>(kCalendarViews.size()));
-  ASSERT_EQ(view->currentText(), "One Year per Row");
+  ASSERT_EQ(view->currentText(), "One year per row");
   view->setFocus();
 
   QTest::keyClick(view, Qt::Key_Down);
 
-  EXPECT_EQ(view->currentText(), "Two Years per Row");
+  EXPECT_EQ(view->currentText(), "Two years per row");
   EXPECT_EQ(reported, std::vector{CalendarView::kTwoYearsPerRow});
 }
 

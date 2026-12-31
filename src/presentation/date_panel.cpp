@@ -87,8 +87,8 @@ DateTablePanel::DateTablePanel(QWidget* parent,
     : TablePanelBase(parent, QAbstractItemView::ExtendedSelection),
       locale_formatter_(locale_formatter) {
   InitColumns({
-      {.label = "From Date", .editable = true},
-      {.label = "To Date", .editable = true},
+      {.label = "From date", .editable = true},
+      {.label = "To date", .editable = true},
       {.label = "Number", .editable = false},
       {.label = "Category", .editable = false},
       {.label = "Duration", .editable = false},

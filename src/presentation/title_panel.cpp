@@ -30,8 +30,8 @@ TitleSetupPanel::TitleSetupPanel(QWidget* parent) : QWidget(parent) {
 
   auto* form_layout = MakeOwned<QFormLayout>();
   form_layout->setContentsMargins(kBorderPx, kBorderPx, kBorderPx, kBorderPx);
-  form_layout->addRow("Area Height", area_height_spin_.data());
-  form_layout->addRow("Font Size (pt)", font_size_spin_.data());
+  form_layout->addRow("Area height", area_height_spin_.data());
+  form_layout->addRow("Font size (pt)", font_size_spin_.data());
   form_layout->addRow("Color", text_color_button_.data());
   form_layout->addRow("Opacity", alpha_slider_.data());
   setLayout(form_layout);

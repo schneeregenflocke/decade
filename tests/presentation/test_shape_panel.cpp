@@ -156,7 +156,7 @@ TEST(ShapeSetupPanelTest, AFixedRowReadsAsItsLabelNotItsKey) {
   const int row = wired.RowKeyed(ToQString(ShapeConfigSet::kPageMarginKey));
 
   ASSERT_GE(row, 0);
-  EXPECT_EQ(wired.LabelOf(row), "Page Margin");
+  EXPECT_EQ(wired.LabelOf(row), "Page margin");
 }
 
 TEST(ShapeSetupPanelTest, ACategoryRowReadsAsItsCategoryName) {

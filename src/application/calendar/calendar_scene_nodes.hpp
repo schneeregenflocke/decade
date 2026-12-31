@@ -42,69 +42,69 @@ struct CalendarSceneNodes {
   static constexpr std::string_view kPageName = "Page";
   ShapeNode<FillShape> page;
 
-  static constexpr std::string_view kSelectionOverlayName = "Selection Overlay";
+  static constexpr std::string_view kSelectionOverlayName = "Selection overlay";
   ShapeNode<BoxesShape> selection_overlay;
 
-  static constexpr std::string_view kHoverOverlayName = "Hover Overlay";
+  static constexpr std::string_view kHoverOverlayName = "Hover overlay";
   ShapeNode<BoxesShape> hover_overlay;
 
-  static constexpr std::string_view kPrintAreaName = "Print Area";
+  static constexpr std::string_view kPrintAreaName = "Print area";
   ShapeNode<BoxesShape> print_area;
 
-  static constexpr std::string_view kTitleFrameName = "Title Frame";
+  static constexpr std::string_view kTitleFrameName = "Title frame";
   ShapeNode<BoxesShape> title_area;
 
-  static constexpr std::string_view kTitleTextName = "Title Text";
+  static constexpr std::string_view kTitleTextName = "Title text";
   ShapeNode<FontShape> title_text;
 
-  static constexpr std::string_view kTitleSelectionName = "Title Selection";
+  static constexpr std::string_view kTitleSelectionName = "Title selection";
   ShapeNode<FillShape> title_selection;
 
-  static constexpr std::string_view kTitleCaretName = "Title Caret";
+  static constexpr std::string_view kTitleCaretName = "Title caret";
   ShapeNode<FillShape> title_caret;
 
-  static constexpr std::string_view kRowLabelsName = "Row Labels";
+  static constexpr std::string_view kRowLabelsName = "Row labels";
   ShapeNode<BoxesShape> row_labels;
 
-  static constexpr std::string_view kColumnLabelsName = "Column Labels";
+  static constexpr std::string_view kColumnLabelsName = "Column labels";
   ShapeNode<BoxesShape> column_labels;
 
-  static constexpr std::string_view kYearCellsName = "Year Cells";
+  static constexpr std::string_view kYearCellsName = "Year cells";
   ShapeNode<BoxesShape> year_cells;
 
-  static constexpr std::string_view kMonthCellsName = "Month Cells";
+  static constexpr std::string_view kMonthCellsName = "Month cells";
   ShapeNode<BoxesShape> month_cells;
 
-  static constexpr std::string_view kDayCellsName = "Day Cells";
+  static constexpr std::string_view kDayCellsName = "Day cells";
   ShapeNode<BoxesShape> day_cells;
 
-  static constexpr std::string_view kSundayCellsName = "Sunday Cells";
+  static constexpr std::string_view kSundayCellsName = "Sunday cells";
   ShapeNode<BoxesShape> sunday_cells;
 
-  static constexpr std::string_view kDateBarsName = "Date Bars";
+  static constexpr std::string_view kDateBarsName = "Date bars";
   std::shared_ptr<SceneNode> date_bars;
 
   static constexpr std::string_view kCoverageName = "Coverage";
   ShapeNode<BoxesShape> coverage;
 
-  static constexpr std::string_view kCoverageLabelsName = "Coverage Labels";
+  static constexpr std::string_view kCoverageLabelsName = "Coverage labels";
   std::shared_ptr<SceneNode> coverage_labels;
 
-  static constexpr std::string_view kLegendFrameName = "Legend Frame";
+  static constexpr std::string_view kLegendFrameName = "Legend frame";
   // The legend frame is a leaf with no later updates, so it has no handle here;
   // its name constant lives with the others to keep them all in one place.
 
-  static constexpr std::string_view kLegendEntriesName = "Legend Entries";
+  static constexpr std::string_view kLegendEntriesName = "Legend entries";
   std::shared_ptr<SceneNode> legend_entries;
 
-  static constexpr std::string_view kLegendLabelsName = "Legend Labels";
+  static constexpr std::string_view kLegendLabelsName = "Legend labels";
   std::shared_ptr<SceneNode> legend_labels;
 
   static constexpr std::string_view kColumnLabelTextsName =
-      "Column Label Texts";
+      "Column label texts";
   std::shared_ptr<SceneNode> column_label_texts;
 
-  static constexpr std::string_view kRowLabelTextsName = "Row Label Texts";
+  static constexpr std::string_view kRowLabelTextsName = "Row label texts";
   std::shared_ptr<SceneNode> row_label_texts;
 };
 

@@ -5,15 +5,15 @@
 std::string_view CalendarViewName(CalendarView view) {
   switch (view) {
     case CalendarView::kYearPerRow:
-      return "One Year per Row";
+      return "One year per row";
     case CalendarView::kAllYearsInOneRow:
-      return "All Years in One Row";
+      return "All years in one row";
     case CalendarView::kQuarterPerRow:
-      return "One Quarter per Row";
+      return "One quarter per row";
     case CalendarView::kHalfYearPerRow:
-      return "One Half-Year per Row";
+      return "One half-year per row";
     case CalendarView::kTwoYearsPerRow:
-      return "Two Years per Row";
+      return "Two years per row";
   }
   return {};
 }

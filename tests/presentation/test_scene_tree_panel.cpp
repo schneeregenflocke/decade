@@ -36,10 +36,10 @@ SceneNodeSnapshot TreeOfEntries(int count) {
   for (int number = 1; number <= count; ++number) {
     entries.push_back(Node("entry " + std::to_string(number)));
   }
-  return Node("root", {Node("Date Bars", std::move(entries))});
+  return Node("root", {Node("Date bars", std::move(entries))});
 }
 
-// root -> Date Bars -> entry 1, entry 2, shown and listening to what the
+// root -> Date bars -> entry 1, entry 2, shown and listening to what the
 // panel reports.
 struct ShownTree {
   SceneTreePanel panel{nullptr};
@@ -47,7 +47,7 @@ struct ShownTree {
 
   ShownTree() {
     panel.ReceiveSceneSnapshot(
-        Node("root", {Node("Date Bars", {Node("entry 1"), Node("entry 2")})}));
+        Node("root", {Node("Date bars", {Node("entry 1"), Node("entry 2")})}));
     QObject::connect(&panel, &SceneTreePanel::SelectedNodesChanged,
                      [this](const Paths& paths) { reported = paths; });
     constexpr int kWidth = 500;
@@ -96,13 +96,13 @@ TEST(SceneTreePanelTest, ControlClicksSelectSeveralNodes) {
   shown.Click("entry 2", Qt::ControlModifier);
 
   EXPECT_EQ(shown.reported,
-            (Paths{"root/Date Bars/entry 1", "root/Date Bars/entry 2"}));
+            (Paths{"root/Date bars/entry 1", "root/Date bars/entry 2"}));
 }
 
 TEST(SceneTreePanelTest, ASelectionFromOutsideIsShownWithoutBeingReported) {
   ShownTree shown;
   shown.panel.ReceiveSelectedNodes(
-      {"root/Date Bars/entry 1", "root/Date Bars/entry 2"});
+      {"root/Date bars/entry 1", "root/Date bars/entry 2"});
 
   ASSERT_NE(shown.ItemNamed("entry 1"), nullptr);
   EXPECT_TRUE(shown.ItemNamed("entry 1")->isSelected());
@@ -113,9 +113,9 @@ TEST(SceneTreePanelTest, ASelectionFromOutsideIsShownWithoutBeingReported) {
 TEST(SceneTreePanelTest, ARebuildKeepsTheSelection) {
   ShownTree shown;
   shown.panel.ReceiveSelectedNodes(
-      {"root/Date Bars/entry 1", "root/Date Bars/entry 2"});
+      {"root/Date bars/entry 1", "root/Date bars/entry 2"});
   shown.panel.ReceiveSceneSnapshot(
-      Node("root", {Node("Date Bars", {Node("entry 1"), Node("entry 2")})}));
+      Node("root", {Node("Date bars", {Node("entry 1"), Node("entry 2")})}));
 
   ASSERT_NE(shown.ItemNamed("entry 1"), nullptr);
   EXPECT_TRUE(shown.ItemNamed("entry 1")->isSelected());
@@ -126,10 +126,10 @@ TEST(SceneTreePanelTest, ARebuildKeepsTheSelection) {
 // The entries table selects a new entry before the scene has drawn it.
 TEST(SceneTreePanelTest, ASelectionMayPrecedeItsNode) {
   ShownTree shown;
-  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 3"});
+  shown.panel.ReceiveSelectedNodes({"root/Date bars/entry 3"});
 
   shown.panel.ReceiveSceneSnapshot(
-      Node("root", {Node("Date Bars", {Node("entry 1"), Node("entry 3")})}));
+      Node("root", {Node("Date bars", {Node("entry 1"), Node("entry 3")})}));
 
   ASSERT_NE(shown.ItemNamed("entry 3"), nullptr);
   EXPECT_TRUE(shown.ItemNamed("entry 3")->isSelected());
@@ -140,10 +140,10 @@ TEST(SceneTreePanelTest, ASelectionFromOutsideScrollsToItsRow) {
   ShownTree shown;
   shown.panel.ReceiveSceneSnapshot(TreeOfEntries(kMoreThanFit));
 
-  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 150"});
+  shown.panel.ReceiveSelectedNodes({"root/Date bars/entry 150"});
   EXPECT_TRUE(shown.RowIsVisible("entry 150"));
 
-  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 1"});
+  shown.panel.ReceiveSelectedNodes({"root/Date bars/entry 1"});
   EXPECT_TRUE(shown.RowIsVisible("entry 1"));
 }
 
@@ -152,7 +152,7 @@ TEST(SceneTreePanelTest, ASelectionFromOutsideOpensACollapsedGroup) {
   shown.panel.ReceiveSceneSnapshot(TreeOfEntries(kMoreThanFit));
   shown.ItemNamed("root  •")->setExpanded(false);
 
-  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 150"});
+  shown.panel.ReceiveSelectedNodes({"root/Date bars/entry 150"});
 
   EXPECT_TRUE(shown.RowIsVisible("entry 150"));
 }
@@ -162,7 +162,7 @@ TEST(SceneTreePanelTest, ASelectionMadeWhileHiddenIsInViewOnceShown) {
   ShownTree shown;
   shown.panel.hide();
   shown.panel.ReceiveSceneSnapshot(TreeOfEntries(kMoreThanFit));
-  shown.panel.ReceiveSelectedNodes({"root/Date Bars/entry 150"});
+  shown.panel.ReceiveSelectedNodes({"root/Date bars/entry 150"});
   constexpr int kWidth = 500;
   constexpr int kLowHeight = 150;
   shown.panel.resize(kWidth, kLowHeight);

@@ -10,7 +10,7 @@ TEST(MainMenuTest, TheExportLabelStartsAtTheDefaultDpi) {
   MainMenu menu;
   menu.AttachTo(window);
 
-  EXPECT_EQ(menu.Actions().export_png->text(), "&Export png (300 dpi)...");
+  EXPECT_EQ(menu.Actions().export_png->text(), "&Export PNG (300 dpi)...");
 }
 
 TEST(MainMenuTest, TheExportLabelFollowsTheDpi) {
@@ -20,5 +20,5 @@ TEST(MainMenuTest, TheExportLabelFollowsTheDpi) {
 
   menu.ShowExportPngDpi(600);
 
-  EXPECT_EQ(menu.Actions().export_png->text(), "&Export png (600 dpi)...");
+  EXPECT_EQ(menu.Actions().export_png->text(), "&Export PNG (600 dpi)...");
 }

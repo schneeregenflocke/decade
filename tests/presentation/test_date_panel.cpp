@@ -242,7 +242,7 @@ TEST(DateTablePanelSelectionTest, SelectedRowsReportTheirEntries) {
 TEST(DateTablePanelSelectionTest, AHalfTypedRowIsNoEntry) {
   ShownEntries shown;
   shown.ClickRow(0);
-  shown.Click("Add Row");
+  shown.Click("Add row");
   EXPECT_EQ(shown.reported, Entries{});
 
   shown.ClickRow(0);
@@ -304,7 +304,7 @@ TEST(DateTablePanelSelectionTest, ThePanelIgnoresTheEchoOfItsOwnSelection) {
   EXPECT_EQ(shown.SelectedRows(), std::vector<int>{1});
 }
 
-// Regression: the selection stayed on the row, so "Delete Row" hit whichever
+// Regression: the selection stayed on the row, so "Delete row" hit whichever
 // entry had moved there.
 TEST(DateTablePanelSelectionTest, TheSelectionFollowsItsEntry) {
   ShownEntries shown;
@@ -347,7 +347,7 @@ TEST(DateTablePanelSelectionTest, AnEntryThatIsGoneLeavesTheSelection) {
 
 TEST(DateTablePanelSelectionTest, AHalfTypedRowStaysSelected) {
   ShownEntries shown;
-  shown.Click("Add Row");
+  shown.Click("Add row");
   ASSERT_EQ(shown.SelectedRows(), std::vector<int>{3});
 
   shown.Panel().ReceiveDateEntries(
